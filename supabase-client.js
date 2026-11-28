@@ -234,8 +234,94 @@
 
     async fetchResults(limit = 50, nipFilter = null) {
       try {
-        let q = `assessment_results?select=*&status=neq.PRE_ASSESSMENT_PROGRESS&status=neq.MEDIA_RECORDING&order=created_at.desc&limit=${limit}`;
+        let q = `assessment_results?select=*&status=neq.PRE_ASSESSMENT_PROGRESS&status=neq.MEDIA_RECORDING&status=neq.ACTIVITY_LOG&order=created_at.desc&limit=${limit}`;
         if (nipFilter) q += `&participant_nip=eq.${encodeURIComponent(nipFilter)}`;
+        const data = await rest(q);
+        return { ok: true, data: data || [] };
+      } catch (err) {
+        return { ok: false, data: [], reason: err.message };
+      }
+    },
+
+    async logActivity({ nip, fullName, role = "pegawai", grade = "-", unit = "-", category = "SYSTEM", action = "", detail = "", meta = null }) {
+      const ua = (navigator && navigator.userAgent) || "";
+      const isMobile = /Android|iPhone|iPad|Mobile/i.test(ua);
+      const browser = /Edg\//i.test(ua)
+        ? "Edge"
+        : /Chrome\//i.test(ua)
+        ? "Chrome"
+        : /Firefox\//i.test(ua)
+        ? "Firefox"
+        : /Safari\//i.test(ua)
+        ? "Safari"
+        : "Browser";
+      const device = `${isMobile ? "Mobile" : "Desktop"} • ${browser}`;
+      const nowIso = new Date().toISOString();
+      const detailsPayload = {
+        category: String(category || "SYSTEM").toUpperCase(),
+        action: String(action || "Aktivitas"),
+        detail: String(detail || ""),
+        role: String(role || "pegawai"),
+        device,
+        meta: meta || null,
+        timestamp: nowIso
+      };
+
+      try {
+        const localKey = "simeta_activity_logs_local_v1";
+        const prev = JSON.parse(localStorage.getItem(localKey) || "[]");
+        prev.unshift({
+          id: `loc-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+          created_at: nowIso,
+          participant_nip: String(nip || "-"),
+          participant_name: String(fullName || "Anonim"),
+          grade: String(grade || "-"),
+          unit: String(unit || "-"),
+          status: "ACTIVITY_LOG",
+          details: detailsPayload
+        });
+        localStorage.setItem(localKey, JSON.stringify(prev.slice(0, 120)));
+      } catch {}
+
+      try {
+        await rest("assessment_results", {
+          method: "POST",
+          headers: { Prefer: "return=minimal" },
+          body: JSON.stringify([
+            {
+              participant_name: String(fullName || "Anonim"),
+              participant_nip: String(nip || "-"),
+              grade: String(grade || "-"),
+              unit: String(unit || "-"),
+              score: 0,
+              status: "ACTIVITY_LOG",
+              details: detailsPayload
+            }
+          ])
+        });
+        return { ok: true };
+      } catch (err) {
+        return { ok: false, reason: err.message };
+      }
+    },
+
+    async fetchActivityLogs(limit = 300) {
+      try {
+        const q = `assessment_results?select=*&status=eq.ACTIVITY_LOG&order=created_at.desc&limit=${limit}`;
+        const data = await rest(q);
+        return { ok: true, data: data || [] };
+      } catch (err) {
+        let local = [];
+        try {
+          local = JSON.parse(localStorage.getItem("simeta_activity_logs_local_v1") || "[]");
+        } catch {}
+        return { ok: false, data: local, reason: err.message };
+      }
+    },
+
+    async fetchPreProgressEvents(limit = 100) {
+      try {
+        const q = `assessment_results?select=*&status=eq.PRE_ASSESSMENT_PROGRESS&order=created_at.desc&limit=${limit}`;
         const data = await rest(q);
         return { ok: true, data: data || [] };
       } catch (err) {

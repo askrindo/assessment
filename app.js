@@ -204,6 +204,25 @@
     return JSON.parse(localStorage.getItem("askrindo_sim_history_v2") || "[]");
   }
 
+  function trackActivity(category, action, detail = "", meta = null, userOverride = null) {
+    if (!window.SupabaseService || typeof window.SupabaseService.logActivity !== "function") return;
+    const u = userOverride || state.currentUser || {};
+    try {
+      window.SupabaseService.logActivity({
+        nip: u.nip || state.participantNip || "-",
+        fullName: u.full_name || state.participantName || "Tamu / Anonim",
+        role: u.role || "pegawai",
+        grade: u.role === "admin" ? "ADMIN" : u.grade || state.selectedGrade || "-",
+        unit: u.unit || state.unitFilter || "-",
+        category,
+        action,
+        detail,
+        meta
+      });
+    } catch {}
+  }
+  window.trackSimetaActivity = trackActivity;
+
   // ======================== ANTI-REPEAT THEME TRACKER & FULL FEEDBACK ARCHIVE ========================
   const COMPLETED_THEMES_KEY = "simeta_completed_themes_v1";
   const BURNOUT_SEED_KEY = "simeta_burnout_seed_v1";
@@ -376,6 +395,12 @@
     };
 
     saveHistory(entry);
+    trackActivity(
+      "ASSESSMENT",
+      "Selesai Simulasi & Skor",
+      `Skor ${entry.score}/100 • BARS ${Number(entry.compositeBars || 0).toFixed(2)}/5 (${entry.status}) — Tema: "${entry.scenarioTitle}" (${entry.grade}).`,
+      { score: entry.score, compositeBars: entry.compositeBars, scenarioId: entry.scenarioId }
+    );
     let cloudOk = false;
     if (window.SupabaseService) {
       const r = await window.SupabaseService.saveResult(entry);
@@ -540,6 +565,7 @@
           btn.textContent = "Memeriksa...";
           const res = await window.SupabaseService.login(nip, pw);
           if (!res.ok) {
+            trackActivity("AUTH", "Login Gagal", `Percobaan masuk NIP "${nip}" gagal: ${res.reason}`, { nip }, { nip, full_name: `Percobaan (${nip})`, role: "guest", grade: "-", unit: "-" });
             msg = res.reason;
             draw();
             return;
@@ -556,6 +582,13 @@
           } else if (window.SimetaAI && typeof window.SimetaAI.clearAdminAuthHash === "function") {
             window.SimetaAI.clearAdminAuthHash();
           }
+          trackActivity(
+            "AUTH",
+            "Login Berhasil",
+            res.user.role === "admin"
+              ? "Masuk sebagai Administrator SDM ke Panel Admin."
+              : `Masuk ke portal SIMETA (${res.user.grade} • ${res.user.unit}).`
+          );
           updateTopbarSession();
           if (res.user.role === "admin") renderAdminPanel();
           else renderHome();
@@ -610,6 +643,13 @@
             draw();
             return;
           }
+          trackActivity(
+            "AUTH",
+            "Registrasi Pegawai Baru",
+            `Mendaftar akun baru ${full_name} (NIP: ${nip}, ${grade}, ${unit}) — menunggu verifikasi Admin.`,
+            { nip, grade, unit },
+            { nip, full_name, role: "pegawai", grade, unit }
+          );
           mode = "login";
           msg = `✓ Pendaftaran untuk NIP ${nip} (${full_name}) berhasil! Akun Anda menunggu verifikasi & aktivasi oleh Admin sebelum dapat login.`;
           draw();
@@ -739,12 +779,14 @@
     const btnHomePb = document.getElementById("btnHomeOpenPlaybook");
     if (btnHomePb) {
       btnHomePb.addEventListener("click", () => {
+        trackActivity("LEARNING", "Buka Playbook PortrAI", "Membuka panduan video interaktif PortrAI (5 modul).");
         if (window.PortraiPlaybook) window.PortraiPlaybook.openModal("playbook", "GM of Earth Manufacturing");
       });
     }
     const btnHomeOv = document.getElementById("btnHomeOpenOverview");
     if (btnHomeOv) {
       btnHomeOv.addEventListener("click", () => {
+        trackActivity("LEARNING", "Buka Profil AMBOJA", "Membaca booklet Company Overview AMBOJA (10 halaman).");
         if (window.PortraiPlaybook) window.PortraiPlaybook.openModal("overview", "GM of Earth Manufacturing");
       });
     }
@@ -756,6 +798,7 @@
         window.SimetaAI.openScenarioGeneratorModal({
           gradeId: targetG,
           onLaunchScenario: (gId, customScenario) => {
+            trackActivity("ASSESSMENT", "Generate Skenario AI", `Menciptakan & memulai skenario dinamis: ${customScenario.title || "Skenario AI"} (${gId}).`, { gradeId: gId });
             state.selectedGrade = gId;
             state.fullFlow = false;
             state.flowResults = {};
@@ -974,6 +1017,7 @@
           persistPreProgress(gradeId);
         },
         onResetProgress: async () => {
+          trackActivity("ASSESSMENT", "Reset Progres Pra-Asesmen", `Mereset progres Pre-Assessment untuk grade ${gradeId}.`);
           if (state.currentUser && window.SupabaseService) {
             await window.SupabaseService.clearPreProgress({
               nip: state.currentUser.nip,
@@ -1020,6 +1064,7 @@
     state.flowResults = {};
     state.preAssessment = { personalityDone: false, capDone: false, focusArea: null };
     state.preFlow = null;
+    trackActivity("ASSESSMENT", "Mulai Alur Asesmen Penuh", `Memulai sesi Pre-Assessment & Simulasi penuh (${gradeId} • Unit: ${state.unitFilter} • Mode: ${state.examMode}).`);
     await hydratePreProgress(gradeId);
     openPreAssessmentLobby(gradeId);
   }
@@ -1080,6 +1125,17 @@
         return;
       }
     }
+    const methodLabels = {
+      potrai: "Simulasi PortrAI Virtual Office",
+      casestudy: "Studi Kasus Tertulis (Case Study)",
+      presentation: "Presentasi & Pitching Video",
+      cap: "CAP / Competency-Based STAR Interview",
+      personality: "Personality Inventory (DIVE V.2 / OCEAN)",
+      cognitive: "Tes Kognitif / Psikometri",
+      psychometric: "Tes Kognitif / Psikometri",
+      move: "Tes MOVE / Numerik & Logika"
+    };
+    trackActivity("ASSESSMENT", "Mulai Instrumen Latihan", `Membuka ${methodLabels[methodId] || methodId} (${gradeId} • Unit: ${state.unitFilter}).`, { methodId, gradeId });
     if (methodId === "potrai") renderPotrai(gradeId);
     else if (methodId === "casestudy") renderCaseStudy(gradeId, gradeId === "BOD-5" ? "written-only" : "full");
     else if (methodId === "presentation") renderSelfPresentation(gradeId);
@@ -1165,6 +1221,14 @@
       pool = pool.map((p) => ({ ...p, durationSec: 3600 })); // 60 mnt/skenario x 3 = 180 mnt
     }
     if (typeof window.renderPortraiVirtualOffice === "function") {
+      if (pool[0]) {
+        trackActivity(
+          "ASSESSMENT",
+          customScenario ? "Mulai Simulasi PortrAI (AI)" : "Mulai Simulasi PortrAI",
+          `Tema: "${pool[0].title}" (${gradeId} • ${pool.length} skenario).`,
+          { scenarioId: pool[0].id, gradeId }
+        );
+      }
       window.renderPortraiVirtualOffice({
         root,
         gradeId,
@@ -1177,6 +1241,7 @@
         renderReport,
         onSaveScenarioResult: persistScenarioDossier,
         onSwitchTheme: async (currentItem) => {
+          trackActivity("ASSESSMENT", "Ganti Tema Skenario", `Mengganti tema dari "${currentItem && currentItem.title ? currentItem.title : "-"}" ke tema baru (${gradeId}).`);
           const nextSkip = [...skipSet, currentItem.id].filter(Boolean);
           const unseenNow = combinedPool.filter(
             (s) => !isThemeCompleted(s, completedThemes) && !nextSkip.includes(s.id)
@@ -3778,6 +3843,12 @@
         }
       };
       saveHistory(entry);
+      trackActivity(
+        "ASSESSMENT",
+        "Selesai Laporan Asesmen",
+        `Skor akhir ${totalAvg}/100 (${status.text}) — ${primaryTitle} (${state.selectedGrade}).`,
+        { score: totalAvg, grade: state.selectedGrade }
+      );
       if (window.SupabaseService) {
         window.SupabaseService.saveResult(entry).then((r) => {
           const el = document.getElementById("supaSaveInfo");
@@ -4026,30 +4097,183 @@
     });
   }
 
-  // ======================== ADMIN PANEL (KELOLA PEGAWAI & AI ENGINE) ========================
+  // ======================== ADMIN PANEL (KELOLA PEGAWAI, HISTORY LOG & AI ENGINE) ========================
   async function renderAdminPanel(initialTab = "users") {
     if (!state.currentUser || state.currentUser.role !== "admin") return renderHome();
     clearTimer();
-    let adminTab = ["users", "results", "media", "ai"].includes(initialTab) ? initialTab : "users"; // users | results | media | ai
+    let adminTab = ["users", "results", "media", "logs", "ai"].includes(initialTab) ? initialTab : "users"; // users | results | media | logs | ai
     let users = [];
     let results = [];
     let mediaList = [];
+    let rawActivityLogs = [];
+    let preProgressLogs = [];
     let searchQ = "";
     let gradeFilter = "Semua";
+    let logSearchQ = "";
+    let logUserFilter = "Semua";
+    let logCatFilter = "Semua";
+    let logRangeFilter = "all"; // all | today | 7d | 30d
+    let logVisibleLimit = 60;
     let statusMsg = "";
     let editingId = null;
 
     async function loadData() {
-      const uRes = await window.SupabaseService.fetchAllUsers();
-      if (uRes.ok) users = uRes.data;
-      const rRes = await window.SupabaseService.fetchResults(200, null);
-      if (rRes.ok) results = rRes.data;
-      if (typeof window.SupabaseService.fetchMediaRecords === "function") {
-        const mRes = await window.SupabaseService.fetchMediaRecords(100);
-        if (mRes.ok) mediaList = mRes.data;
-      }
+      const [uRes, rRes, mRes, aRes, pRes] = await Promise.all([
+        window.SupabaseService.fetchAllUsers(),
+        window.SupabaseService.fetchResults(200, null),
+        typeof window.SupabaseService.fetchMediaRecords === "function"
+          ? window.SupabaseService.fetchMediaRecords(100)
+          : Promise.resolve({ ok: false, data: [] }),
+        typeof window.SupabaseService.fetchActivityLogs === "function"
+          ? window.SupabaseService.fetchActivityLogs(300)
+          : Promise.resolve({ ok: false, data: [] }),
+        typeof window.SupabaseService.fetchPreProgressEvents === "function"
+          ? window.SupabaseService.fetchPreProgressEvents(100)
+          : Promise.resolve({ ok: false, data: [] })
+      ]);
+      if (uRes && uRes.ok) users = uRes.data;
+      if (rRes && rRes.ok) results = rRes.data;
+      if (mRes && mRes.ok) mediaList = mRes.data;
+      if (aRes && Array.isArray(aRes.data)) rawActivityLogs = aRes.data;
+      if (pRes && pRes.ok && Array.isArray(pRes.data)) preProgressLogs = pRes.data;
       draw();
     }
+
+    function buildUnifiedActivityLogs() {
+      const items = [];
+      const seenKeys = new Set();
+      const pushUnique = (entry) => {
+        const tsMs = new Date(entry.created_at).getTime() || 0;
+        const minuteBucket = Math.floor(tsMs / 60000);
+        const key = `${entry.nip}|${entry.category}|${entry.action}|${minuteBucket}`;
+        if (seenKeys.has(key)) return;
+        seenKeys.add(key);
+        items.push({ ...entry, tsMs });
+      };
+
+      // 1. Real-time explicit ACTIVITY_LOG rows from Supabase
+      rawActivityLogs.forEach((row) => {
+        const d = row && row.details && typeof row.details === "object" ? row.details : {};
+        pushUnique({
+          id: `act-${row.id || row.created_at}`,
+          created_at: row.created_at || d.timestamp || new Date().toISOString(),
+          nip: row.participant_nip || "-",
+          name: row.participant_name || "Anonim",
+          role: d.role || (row.grade === "ADMIN" ? "admin" : "pegawai"),
+          grade: row.grade || "-",
+          unit: row.unit || "-",
+          category: String(d.category || "SYSTEM").toUpperCase(),
+          action: d.action || "Aktivitas Sistem",
+          detail: d.detail || "-",
+          device: d.device || "-",
+          source: "live"
+        });
+      });
+
+      // 2. Reconstruct historical assessment completions (already in DB)
+      results.forEach((r) => {
+        const d = r && r.details && !Array.isArray(r.details) ? r.details : null;
+        const title = (d && d.scenarioTitle) || r.unit || "Simulasi Assessment";
+        const bars = d && d.compositeBars ? ` • BARS ${Number(d.compositeBars).toFixed(2)}/5` : "";
+        pushUnique({
+          id: `res-${r.id || r.created_at}`,
+          created_at: r.created_at,
+          nip: r.participant_nip || "-",
+          name: r.participant_name || "Peserta",
+          role: "pegawai",
+          grade: r.grade || "-",
+          unit: r.unit || "-",
+          category: "ASSESSMENT",
+          action: "Selesai Simulasi & Skor",
+          detail: `Skor ${r.score}/100${bars} (${r.status}) — ${title}`,
+          device: "Riwayat Server",
+          source: "archive"
+        });
+      });
+
+      // 3. Reconstruct historical media recordings
+      mediaList.forEach((m) => {
+        const d = m && m.details && typeof m.details === "object" ? m.details : {};
+        pushUnique({
+          id: `med-${m.id || m.created_at}`,
+          created_at: m.created_at,
+          nip: m.participant_nip || "-",
+          name: m.participant_name || "Peserta",
+          role: "pegawai",
+          grade: m.grade || "-",
+          unit: m.unit || "-",
+          category: "MEDIA",
+          action: d.mediaType === "video" ? "Rekaman Video Presentasi" : "Rekaman Suara Telepon",
+          detail: `${d.activity || "Rekaman Asesmen"} • Durasi ${d.durationSec || 0} detik`,
+          device: "Media Recorder",
+          source: "archive"
+        });
+      });
+
+      // 4. Reconstruct Pre-Assessment checkpoints
+      preProgressLogs.forEach((p) => {
+        const d = p && p.details && typeof p.details === "object" ? p.details : {};
+        if (d.cleared) return;
+        const doneParts = [];
+        if (d.preAssessment && d.preAssessment.personalityDone) doneParts.push("DIVE V.2");
+        if (d.preAssessment && d.preAssessment.capDone) doneParts.push("CAP STAR");
+        if (d.flowResults && typeof d.flowResults.psychometric === "number") doneParts.push("Psikometri");
+        if (d.flowResults && typeof d.flowResults.move === "number") doneParts.push("MOVE");
+        pushUnique({
+          id: `pre-${p.id || p.created_at}`,
+          created_at: p.created_at,
+          nip: p.participant_nip || "-",
+          name: p.participant_name || "Peserta",
+          role: "pegawai",
+          grade: p.grade || "-",
+          unit: p.unit || "-",
+          category: "ASSESSMENT",
+          action: "Checkpoint Pre-Assessment",
+          detail: doneParts.length > 0 ? `Menyimpan progres: ${doneParts.join(", ")}` : "Menyimpan progres lobi pra-asesmen",
+          device: "Server Sync",
+          source: "archive"
+        });
+      });
+
+      // 5. Reconstruct account registrations from app_users
+      users.forEach((u) => {
+        if (!u.created_at) return;
+        pushUnique({
+          id: `usr-${u.id}`,
+          created_at: u.created_at,
+          nip: u.nip || "-",
+          name: u.full_name || "User",
+          role: u.role || "pegawai",
+          grade: u.role === "admin" ? "ADMIN" : u.grade || "-",
+          unit: u.unit || "-",
+          category: "AUTH",
+          action: "Akun Terdaftar",
+          detail: `Akun ${u.role === "admin" ? "Administrator" : `Pegawai (${u.grade} • ${u.unit})`} — Status: ${u.is_active ? "Aktif" : "Menunggu Verifikasi"}`,
+          device: "Database User",
+          source: "archive"
+        });
+      });
+
+      items.sort((a, b) => b.tsMs - a.tsMs);
+      return items;
+    }
+
+    function formatRelativeTime(iso) {
+      const diffSec = Math.max(0, Math.floor((Date.now() - (new Date(iso).getTime() || Date.now())) / 1000));
+      if (diffSec < 60) return "Baru saja";
+      if (diffSec < 3600) return `${Math.floor(diffSec / 60)} mnt lalu`;
+      if (diffSec < 86400) return `${Math.floor(diffSec / 3600)} jam lalu`;
+      const days = Math.floor(diffSec / 86400);
+      if (days < 30) return `${days} hari lalu`;
+      return `${Math.floor(days / 30)} bln lalu`;
+    }
+
+    const escHtml = (s) =>
+      String(s || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
 
     function draw() {
       const filteredUsers = users.filter((u) => {
@@ -4066,14 +4290,52 @@
 
       const filteredResults = results.filter((r) => gradeFilter === "Semua" || r.grade === gradeFilter);
       const filteredMedia = mediaList.filter((m) => gradeFilter === "Semua" || m.grade === gradeFilter);
+      const allLogs = buildUnifiedActivityLogs();
+
+      const nowMs = Date.now();
+      const startOfToday = new Date();
+      startOfToday.setHours(0, 0, 0, 0);
+      const todayMs = startOfToday.getTime();
+
+      const distinctLogUsersMap = new Map();
+      allLogs.forEach((l) => {
+        if (l.nip && l.nip !== "-" && !distinctLogUsersMap.has(l.nip)) {
+          distinctLogUsersMap.set(l.nip, l.name || l.nip);
+        }
+      });
+      const distinctLogUsers = Array.from(distinctLogUsersMap.entries()).sort((a, b) => a[1].localeCompare(b[1]));
+
+      const filteredLogs = allLogs.filter((l) => {
+        if (logUserFilter !== "Semua" && l.nip !== logUserFilter) return false;
+        if (logCatFilter !== "Semua" && l.category !== logCatFilter) return false;
+        if (logRangeFilter === "today" && l.tsMs < todayMs) return false;
+        if (logRangeFilter === "7d" && l.tsMs < nowMs - 7 * 86400000) return false;
+        if (logRangeFilter === "30d" && l.tsMs < nowMs - 30 * 86400000) return false;
+        if (logSearchQ.trim()) {
+          const q = logSearchQ.trim().toLowerCase();
+          const hay = `${l.nip} ${l.name} ${l.grade} ${l.unit} ${l.category} ${l.action} ${l.detail} ${l.device}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+
+      const todayCount = allLogs.filter((l) => l.tsMs >= todayMs).length;
+      const authAndExamCount = allLogs.filter((l) => l.category === "AUTH" || l.category === "ASSESSMENT").length;
+      const catMeta = {
+        AUTH: { label: "🔐 Akun & Login", cls: "auth" },
+        ASSESSMENT: { label: "🎯 Simulasi & Ujian", cls: "assessment" },
+        LEARNING: { label: "📚 Materi & Playbook", cls: "learning" },
+        MEDIA: { label: "🎥 Rekaman Media", cls: "media" },
+        ADMIN: { label: "🛡️ Aksi Admin", cls: "admin" }
+      };
 
       root.innerHTML = `
         <div class="card">
           <div class="assess-header">
             <div>
               <span class="grade-badge amber">Panel Administrator SDM</span>
-              <h2 style="font-size:22px;color:var(--primary);">Kelola Data User Pegawai &amp; Rekap Asesmen</h2>
-              <p style="font-size:12.5px;color:var(--text-muted);margin-top:4px;">Akun Administrator khusus untuk pengelolaan user pegawai, verifikasi akun, pemantauan rekap hasil, serta review rekaman video &amp; suara peserta.</p>
+              <h2 style="font-size:22px;color:var(--primary);">Kelola Data User Pegawai, History Log &amp; Rekap Asesmen</h2>
+              <p style="font-size:12.5px;color:var(--text-muted);margin-top:4px;">Akun Administrator khusus untuk pengelolaan user pegawai, verifikasi akun, pemantauan rekap hasil, audit history log seluruh aktivitas user, review rekaman media, serta konfigurasi AI Engine.</p>
             </div>
           </div>
 
@@ -4081,6 +4343,7 @@
             <button class="potrai-tab ${adminTab === "users" ? "active" : ""}" data-atab="users">Data User Pegawai (${users.length})</button>
             <button class="potrai-tab ${adminTab === "results" ? "active" : ""}" data-atab="results">Rekap Hasil Asesmen (${results.length})</button>
             <button class="potrai-tab ${adminTab === "media" ? "active" : ""}" data-atab="media" style="display:inline-flex;align-items:center;gap:6px;">${ic("video", 15)} Rekaman Video &amp; Suara (${mediaList.length})</button>
+            <button class="potrai-tab ${adminTab === "logs" ? "active" : ""}" data-atab="logs" style="display:inline-flex;align-items:center;gap:6px;">${ic("clock", 15)} History Log (${allLogs.length})</button>
             <button class="potrai-tab ${adminTab === "ai" ? "active" : ""}" data-atab="ai" style="display:inline-flex;align-items:center;gap:6px;">${ic("brain", 15)} Pengaturan AI Engine</button>
           </div>
 
@@ -4243,6 +4506,110 @@
               </table>
             </div>
           `
+              : adminTab === "logs"
+              ? `
+            <div class="admin-log-kpis">
+              <div class="admin-log-kpi kpi-indigo">
+                <div class="kpi-label">Total Aktivitas Tercatat</div>
+                <div class="kpi-val">${allLogs.length}</div>
+                <div class="kpi-sub">Tersaring saat ini: ${filteredLogs.length} log</div>
+              </div>
+              <div class="admin-log-kpi kpi-cyan">
+                <div class="kpi-label">User Aktif Unik</div>
+                <div class="kpi-val">${distinctLogUsers.length}</div>
+                <div class="kpi-sub">Pegawai &amp; Admin tercatat</div>
+              </div>
+              <div class="admin-log-kpi kpi-emerald">
+                <div class="kpi-label">Aktivitas Hari Ini</div>
+                <div class="kpi-val">${todayCount}</div>
+                <div class="kpi-sub">Update real-time ke server</div>
+              </div>
+              <div class="admin-log-kpi kpi-rose">
+                <div class="kpi-label">Login &amp; Sesi Asesmen</div>
+                <div class="kpi-val">${authAndExamCount}</div>
+                <div class="kpi-sub">Audit jejak masuk &amp; ujian</div>
+              </div>
+            </div>
+
+            <div class="admin-log-toolbar">
+              <input type="text" id="logSearchInput" class="select-input" style="flex:1;min-width:210px;" placeholder="Cari NIP, nama user, aktivitas, atau detail..." value="${escHtml(logSearchQ)}" />
+              <select id="logUserSelect" class="select-input" style="min-width:190px;">
+                <option value="Semua" ${logUserFilter === "Semua" ? "selected" : ""}>Semua User (${distinctLogUsers.length})</option>
+                ${distinctLogUsers
+                  .map(([uNip, uName]) => `<option value="${escHtml(uNip)}" ${logUserFilter === uNip ? "selected" : ""}>${escHtml(uName)} (${escHtml(uNip)})</option>`)
+                  .join("")}
+              </select>
+              <select id="logCatSelect" class="select-input" style="min-width:170px;">
+                <option value="Semua" ${logCatFilter === "Semua" ? "selected" : ""}>Semua Kategori</option>
+                <option value="AUTH" ${logCatFilter === "AUTH" ? "selected" : ""}>🔐 Akun &amp; Login</option>
+                <option value="ASSESSMENT" ${logCatFilter === "ASSESSMENT" ? "selected" : ""}>🎯 Simulasi &amp; Ujian</option>
+                <option value="LEARNING" ${logCatFilter === "LEARNING" ? "selected" : ""}>📚 Materi &amp; Playbook</option>
+                <option value="MEDIA" ${logCatFilter === "MEDIA" ? "selected" : ""}>🎥 Rekaman Media</option>
+                <option value="ADMIN" ${logCatFilter === "ADMIN" ? "selected" : ""}>🛡️ Aksi Admin</option>
+              </select>
+              <select id="logRangeSelect" class="select-input" style="min-width:140px;">
+                <option value="all" ${logRangeFilter === "all" ? "selected" : ""}>Semua Waktu</option>
+                <option value="today" ${logRangeFilter === "today" ? "selected" : ""}>Hari Ini</option>
+                <option value="7d" ${logRangeFilter === "7d" ? "selected" : ""}>7 Hari Terakhir</option>
+                <option value="30d" ${logRangeFilter === "30d" ? "selected" : ""}>30 Hari Terakhir</option>
+              </select>
+              <button type="button" class="btn btn-outline-dark btn-sm" id="btnRefreshLogs" style="height:40px;">🔄 Refresh</button>
+              <button type="button" class="btn btn-primary btn-sm" id="btnExportLogsCsv" style="height:40px;">⬇ Export CSV Log</button>
+            </div>
+
+            ${
+              filteredLogs.length === 0
+                ? `<div class="memo-box"><p>Tidak ada catatan aktivitas yang sesuai dengan filter saat ini.</p></div>`
+                : `
+              <div style="overflow-x:auto;">
+                <table class="data-table admin-log-table">
+                  <thead>
+                    <tr>
+                      <th style="width:155px;">Waktu</th>
+                      <th style="width:205px;">User</th>
+                      <th style="width:150px;">Kategori</th>
+                      <th style="width:190px;">Aktivitas</th>
+                      <th>Detail &amp; Keterangan</th>
+                      <th style="width:125px;">Perangkat</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    ${filteredLogs
+                      .slice(0, logVisibleLimit)
+                      .map((l) => {
+                        const cm = catMeta[l.category] || { label: `• ${l.category}`, cls: "system" };
+                        const dtStr = l.created_at ? new Date(l.created_at).toLocaleString("id-ID") : "-";
+                        return `
+                      <tr>
+                        <td style="white-space:nowrap;">
+                          <div style="font-weight:700;font-size:12px;color:#0f172a;">${escHtml(dtStr)}</div>
+                          <div style="font-size:11px;color:#64748b;">${escHtml(formatRelativeTime(l.created_at))}</div>
+                        </td>
+                        <td>
+                          <div style="font-weight:800;font-size:12.5px;color:var(--primary);">${escHtml(l.name)}</div>
+                          <div style="font-size:11px;color:#64748b;">NIP: <strong>${escHtml(l.nip)}</strong> • ${l.role === "admin" ? `<span style="color:#b45309;font-weight:700;">ADMIN</span>` : escHtml(l.grade)}</div>
+                        </td>
+                        <td><span class="log-cat-pill ${cm.cls}">${cm.label}</span></td>
+                        <td style="font-weight:700;font-size:12.5px;color:#1e293b;">${escHtml(l.action)}</td>
+                        <td style="font-size:12.5px;color:#334155;line-height:1.45;">${escHtml(l.detail)}</td>
+                        <td style="font-size:11.5px;color:#64748b;white-space:nowrap;">${escHtml(l.device)}</td>
+                      </tr>
+                    `;
+                      })
+                      .join("")}
+                  </tbody>
+                </table>
+              </div>
+              ${
+                filteredLogs.length > logVisibleLimit
+                  ? `<div style="text-align:center;margin-top:14px;">
+                       <button type="button" class="btn btn-outline-dark btn-sm" id="btnLoadMoreLogs">Tampilkan Lebih Banyak (${filteredLogs.length - logVisibleLimit} tersisa)</button>
+                     </div>`
+                  : ""
+              }
+            `
+            }
+          `
               : adminTab === "ai"
               ? `
             <div id="adminAiPanelMount"></div>
@@ -4363,6 +4730,9 @@
             return;
           }
           const res = await window.SupabaseService.createUser({ nip, full_name, password, role, grade, unit, is_active: true, allow_all_grades });
+          if (res.ok) {
+            trackActivity("ADMIN", "Admin: Tambah User", `Menambahkan akun ${full_name} (NIP: ${nip}, Role: ${role}, Grade: ${grade}, Unit: ${unit}).`);
+          }
           statusMsg = res.ok ? `✓ User ${nip} (${full_name}) berhasil ditambahkan.` : `✕ Gagal: ${res.reason}`;
           await loadData();
         });
@@ -4372,6 +4742,9 @@
             const id = b.getAttribute("data-verify-user");
             const nip = b.getAttribute("data-nip");
             const res = await window.SupabaseService.updateUser(id, { is_active: true });
+            if (res.ok) {
+              trackActivity("ADMIN", "Admin: Verifikasi User", `Memverifikasi & mengaktifkan akun NIP ${nip}.`);
+            }
             statusMsg = res.ok ? `✓ Akun ${nip} berhasil diverifikasi & diaktifkan.` : `✕ Gagal verifikasi: ${res.reason}`;
             await loadData();
           });
@@ -4419,6 +4792,10 @@
               role: roleVal,
               is_active: document.getElementById("editActive").value === "true"
             });
+            if (res.ok) {
+              const targetU = users.find((x) => String(x.id) === String(id));
+              trackActivity("ADMIN", "Admin: Edit User", `Memperbarui profil user ${targetU ? `${targetU.full_name} (${targetU.nip})` : id} — Role: ${roleVal}.`);
+            }
             editingId = null;
             statusMsg = res.ok ? "✓ Data pegawai berhasil diperbarui." : `✕ Gagal update: ${res.reason}`;
             await loadData();
@@ -4444,6 +4821,9 @@
             });
             if (!newPw || newPw.length < 6) return;
             const res = await window.SupabaseService.updateUser(id, { password: newPw });
+            if (res.ok) {
+              trackActivity("ADMIN", "Admin: Reset Password", `Mereset password untuk akun NIP ${nip}.`);
+            }
             statusMsg = res.ok ? `✓ Password ${nip} berhasil direset.` : `✕ Gagal reset: ${res.reason}`;
             draw();
           });
@@ -4468,6 +4848,9 @@
             });
             if (!ok) return;
             const res = await window.SupabaseService.deleteUser(id);
+            if (res.ok) {
+              trackActivity("ADMIN", "Admin: Hapus User", `Menghapus permanen akun NIP ${nip}.`);
+            }
             statusMsg = res.ok ? `✓ User ${nip} berhasil dihapus.` : `✕ Gagal hapus: ${res.reason}`;
             await loadData();
           });
@@ -4476,6 +4859,7 @@
         const btnExp = document.getElementById("btnExportCsv");
         if (btnExp) {
           btnExp.addEventListener("click", () => {
+            trackActivity("ADMIN", "Admin: Export CSV Rekap", `Mengunduh CSV Rekap Hasil Asesmen (${filteredResults.length} baris).`);
             const header = "Waktu,NIP,Nama,Grade,Unit,Skor,Status\n";
             const rows = filteredResults
               .map((r) => `"${new Date(r.created_at).toLocaleString("id-ID")}","${r.participant_nip}","${r.participant_name}","${r.grade}","${r.unit}",${r.score},"${r.status}"`)
@@ -4488,12 +4872,104 @@
             a.click();
           });
         }
+      } else if (adminTab === "logs") {
+        const sInp = document.getElementById("logSearchInput");
+        if (sInp) {
+          sInp.addEventListener("input", (e) => {
+            logSearchQ = e.target.value;
+            logVisibleLimit = 60;
+            draw();
+            const restored = document.getElementById("logSearchInput");
+            if (restored) {
+              restored.focus();
+              restored.setSelectionRange(restored.value.length, restored.value.length);
+            }
+          });
+        }
+        const uSel = document.getElementById("logUserSelect");
+        if (uSel) {
+          uSel.addEventListener("change", (e) => {
+            logUserFilter = e.target.value;
+            logVisibleLimit = 60;
+            draw();
+          });
+        }
+        const cSel = document.getElementById("logCatSelect");
+        if (cSel) {
+          cSel.addEventListener("change", (e) => {
+            logCatFilter = e.target.value;
+            logVisibleLimit = 60;
+            draw();
+          });
+        }
+        const rSel = document.getElementById("logRangeSelect");
+        if (rSel) {
+          rSel.addEventListener("change", (e) => {
+            logRangeFilter = e.target.value;
+            logVisibleLimit = 60;
+            draw();
+          });
+        }
+        const btnRef = document.getElementById("btnRefreshLogs");
+        if (btnRef) {
+          btnRef.addEventListener("click", async () => {
+            btnRef.disabled = true;
+            btnRef.textContent = "⏳ Memuat...";
+            await loadData();
+          });
+        }
+        const btnMore = document.getElementById("btnLoadMoreLogs");
+        if (btnMore) {
+          btnMore.addEventListener("click", () => {
+            logVisibleLimit += 60;
+            draw();
+          });
+        }
+        const btnExpLogs = document.getElementById("btnExportLogsCsv");
+        if (btnExpLogs) {
+          btnExpLogs.addEventListener("click", () => {
+            const escCsv = (v) => `"${String(v || "").replace(/"/g, '""')}"`;
+            const header = "Waktu,NIP,Nama,Role,Grade,Unit,Kategori,Aktivitas,Detail,Perangkat\n";
+            const rows = filteredLogs
+              .map((l) =>
+                [
+                  l.created_at ? new Date(l.created_at).toLocaleString("id-ID") : "-",
+                  l.nip,
+                  l.name,
+                  l.role,
+                  l.grade,
+                  l.unit,
+                  l.category,
+                  l.action,
+                  l.detail,
+                  l.device
+                ]
+                  .map(escCsv)
+                  .join(",")
+              )
+              .join("\n");
+            const blob = new Blob([header + rows], { type: "text/csv;charset=utf-8;" });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement("a");
+            a.href = url;
+            a.download = `simeta-history-log-${new Date().toISOString().slice(0, 10)}.csv`;
+            a.click();
+            trackActivity("ADMIN", "Admin: Export History Log", `Mengunduh audit trail CSV (${filteredLogs.length} catatan aktivitas).`);
+          });
+        }
       } else if (adminTab === "ai") {
         const aiMount = document.getElementById("adminAiPanelMount");
         if (aiMount && window.SimetaAI && typeof window.SimetaAI.renderAdminAiSettingsPanel === "function") {
           window.SimetaAI.renderAdminAiSettingsPanel(aiMount, {
             adminUser: state.currentUser,
-            onSaved: () => updateTopbarSession()
+            onSaved: (cfg) => {
+              trackActivity(
+                "ADMIN",
+                "Admin: Update AI Engine",
+                `Provider: ${cfg && cfg.provider ? cfg.provider : "-"} | Model: ${cfg && cfg.model ? cfg.model : "-"} | Kalibrasi: ${cfg && cfg.strictness ? cfg.strictness : "-"}.`
+              );
+              updateTopbarSession();
+            }
           });
         }
       }
@@ -4504,9 +4980,15 @@
 
   btnHome.addEventListener("click", renderHome);
   btnResetHome.addEventListener("click", renderHome);
-  btnHistory.addEventListener("click", renderHistory);
+  btnHistory.addEventListener("click", () => {
+    trackActivity("LEARNING", "Buka Riwayat Skor", "Melihat halaman Riwayat Skor & Feedback Simulasi.");
+    renderHistory();
+  });
   btnAdmin.addEventListener("click", () => renderAdminPanel("users"));
   btnLogout.addEventListener("click", () => {
+    if (state.currentUser) {
+      trackActivity("AUTH", "Logout", "Keluar dari sesi portal SIMETA.");
+    }
     localStorage.removeItem("askrindo_session_v1");
     if (window.SimetaAI && typeof window.SimetaAI.clearAdminAuthHash === "function") {
       window.SimetaAI.clearAdminAuthHash();
