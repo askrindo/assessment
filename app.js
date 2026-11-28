@@ -191,11 +191,191 @@
     const key = "askrindo_sim_history_v2";
     const list = JSON.parse(localStorage.getItem(key) || "[]");
     list.unshift(entry);
-    localStorage.setItem(key, JSON.stringify(list.slice(0, 20)));
+    localStorage.setItem(key, JSON.stringify(list.slice(0, 60)));
   }
 
   function getHistory() {
     return JSON.parse(localStorage.getItem("askrindo_sim_history_v2") || "[]");
+  }
+
+  // ======================== ANTI-REPEAT THEME TRACKER & FULL FEEDBACK ARCHIVE ========================
+  const COMPLETED_THEMES_KEY = "simeta_completed_themes_v1";
+  const BURNOUT_SEED_KEY = "simeta_burnout_seed_v1";
+
+  function getActiveUserKey(nipOverride) {
+    return (nipOverride || (state.currentUser && state.currentUser.nip) || "__guest__").trim().toLowerCase();
+  }
+
+  function getCompletedThemes(nipOverride) {
+    const uKey = getActiveUserKey(nipOverride);
+    let store = {};
+    try {
+      store = JSON.parse(localStorage.getItem(COMPLETED_THEMES_KEY) || "{}");
+    } catch {
+      store = {};
+    }
+    if (!Array.isArray(store[uKey])) store[uKey] = [];
+
+    // Seed tema burnout yang sudah pernah dikerjakan pengguna (hanya sekali, dapat di-reset di Riwayat Skor)
+    const seedFlag = `${BURNOUT_SEED_KEY}_${uKey}`;
+    if (!localStorage.getItem(seedFlag)) {
+      const burnoutTitle = "Penurunan Produktivitas Tim & Gejala Burnout Pasca-Restrukturisasi";
+      if (!store[uKey].some((x) => x.id === "gen4-p2" || (x.title || "").toLowerCase().includes("burnout"))) {
+        store[uKey].push({
+          id: "gen4-p2",
+          title: burnoutTitle,
+          date: "Sudah dikerjakan sebelumnya"
+        });
+        try {
+          localStorage.setItem(COMPLETED_THEMES_KEY, JSON.stringify(store));
+        } catch {}
+      }
+      try {
+        localStorage.setItem(seedFlag, "1");
+      } catch {}
+    }
+
+    // Gabungkan juga dari riwayat lokal yang memiliki scenarioTitle/scenarioId
+    const localHist = getHistory().filter((h) => !state.currentUser || !h.participantNip || h.participantNip === state.currentUser.nip);
+    localHist.forEach((h) => {
+      const d = h && h.details && !Array.isArray(h.details) ? h.details : null;
+      const tList = [];
+      if (h.scenarioTitle) tList.push({ id: h.scenarioId || "", title: h.scenarioTitle, date: h.date });
+      if (d && d.scenarioTitle) tList.push({ id: d.scenarioId || "", title: d.scenarioTitle, date: h.date });
+      if (d && Array.isArray(d.scenariosCompleted)) {
+        d.scenariosCompleted.forEach((sc) => tList.push({ id: sc.id || "", title: sc.title || "", date: h.date }));
+      }
+      tList.forEach((entry) => {
+        if (!entry.title) return;
+        const exists = store[uKey].some(
+          (x) => (entry.id && x.id === entry.id) || (x.title || "").toLowerCase() === entry.title.toLowerCase()
+        );
+        if (!exists) store[uKey].push(entry);
+      });
+    });
+
+    return store[uKey];
+  }
+
+  function markThemeCompleted(item, nipOverride) {
+    if (!item || (!item.id && !item.title)) return;
+    const uKey = getActiveUserKey(nipOverride);
+    let store = {};
+    try {
+      store = JSON.parse(localStorage.getItem(COMPLETED_THEMES_KEY) || "{}");
+    } catch {
+      store = {};
+    }
+    if (!Array.isArray(store[uKey])) store[uKey] = [];
+    const exists = store[uKey].some(
+      (x) => (item.id && x.id === item.id) || (item.title && (x.title || "").toLowerCase() === item.title.toLowerCase())
+    );
+    if (!exists) {
+      store[uKey].unshift({
+        id: item.id || "",
+        title: item.title || "Skenario Simulasi",
+        date: new Date().toLocaleString("id-ID")
+      });
+      try {
+        localStorage.setItem(COMPLETED_THEMES_KEY, JSON.stringify(store));
+      } catch {}
+    }
+  }
+
+  function unmarkThemeCompleted(matchTitle, nipOverride) {
+    const uKey = getActiveUserKey(nipOverride);
+    let store = {};
+    try {
+      store = JSON.parse(localStorage.getItem(COMPLETED_THEMES_KEY) || "{}");
+    } catch {
+      store = {};
+    }
+    if (!Array.isArray(store[uKey])) return;
+    store[uKey] = store[uKey].filter((x) => (x.title || "").toLowerCase() !== String(matchTitle || "").toLowerCase());
+    try {
+      localStorage.setItem(COMPLETED_THEMES_KEY, JSON.stringify(store));
+    } catch {}
+  }
+
+  async function syncCompletedThemesFromCloud() {
+    if (!state.currentUser || !window.SupabaseService) return getCompletedThemes();
+    try {
+      const res = await window.SupabaseService.fetchResults(50, state.currentUser.nip);
+      if (res && res.ok && Array.isArray(res.data)) {
+        res.data.forEach((row) => {
+          const d = row && row.details && !Array.isArray(row.details) ? row.details : null;
+          if (d && d.scenarioTitle) {
+            markThemeCompleted({ id: d.scenarioId || "", title: d.scenarioTitle });
+          }
+          if (d && Array.isArray(d.scenariosCompleted)) {
+            d.scenariosCompleted.forEach((sc) => markThemeCompleted({ id: sc.id || "", title: sc.title || "" }));
+          }
+        });
+      }
+    } catch {}
+    return getCompletedThemes();
+  }
+
+  function isThemeCompleted(scenario, completedList) {
+    if (!scenario) return false;
+    const list = completedList || getCompletedThemes();
+    const sId = String(scenario.id || "").toLowerCase();
+    const sTitle = String(scenario.title || "").toLowerCase().trim();
+    return list.some((x) => {
+      const xId = String(x.id || "").toLowerCase();
+      const xTitle = String(x.title || "").toLowerCase().trim();
+      return (sId && xId && sId === xId) || (sTitle && xTitle && sTitle === xTitle);
+    });
+  }
+
+  async function persistScenarioDossier({ item, dossier, gradeId }) {
+    markThemeCompleted(item);
+    const derivedStrengths = (dossier.competencies || [])
+      .filter((c) => c.score >= (dossier.targetBench || 3.6))
+      .map((c) => `[${c.name} — ${c.score.toFixed(1)}/5.0] ${c.rationale}`);
+    const derivedImprovements = (dossier.competencies || [])
+      .filter((c) => c.score < (dossier.targetBench || 3.6))
+      .map((c) => `[${c.name} — ${c.score.toFixed(1)}/5.0] ${c.rationale}`);
+
+    const entry = {
+      id: `res-${Date.now()}`,
+      date: new Date().toLocaleString("id-ID"),
+      participantName: state.participantName || (state.currentUser && state.currentUser.full_name) || "Anonim",
+      participantNip: state.participantNip || (state.currentUser && state.currentUser.nip) || "-",
+      grade: gradeId || state.selectedGrade,
+      unit: item.unit || state.unitFilter,
+      scenarioId: item.id || "",
+      scenarioTitle: item.title || "Simulasi PortrAI",
+      score: dossier.overallScore100,
+      compositeBars: dossier.compositeBars,
+      status: (dossier.readinessTier && dossier.readinessTier.label) || "Selesai",
+      details: {
+        type: "portrai_dossier",
+        mode: dossier.mode,
+        engineLabel: dossier.engineLabel,
+        scenarioId: item.id || "",
+        scenarioTitle: item.title || "Simulasi PortrAI",
+        compositeBars: dossier.compositeBars,
+        targetBench: dossier.targetBench,
+        readinessTier: dossier.readinessTier,
+        executiveSummary: dossier.executiveSummary,
+        competencies: dossier.competencies,
+        starEvidence: dossier.starEvidence,
+        idp: dossier.idp,
+        telemetry: dossier.telemetry,
+        strengths: derivedStrengths,
+        improvements: derivedImprovements,
+        scenariosCompleted: [{ id: item.id || "", title: item.title || "Simulasi PortrAI" }]
+      }
+    };
+
+    saveHistory(entry);
+    let cloudOk = false;
+    if (window.SupabaseService) {
+      const r = await window.SupabaseService.saveResult(entry);
+      cloudOk = Boolean(r && r.ok);
+    }
+    return { ok: true, cloudOk, entry };
   }
 
   // ======================== LOGIN & REGISTER ========================
@@ -470,6 +650,19 @@
             <option value="full" ${state.examMode === "full" ? "selected" : ""}>Simulasi Penuh (Standar Asli 180–240 mnt)</option>
           </select>
         </div>
+
+        <div class="home-playbook-banner">
+          <div>
+            <div class="home-pb-kicker">PANDUAN RESMI VENDOR &amp; STUDI LATAR BELAKANG PERUSAHAAN</div>
+            <div class="home-pb-title">Persiapan Sebelum Ujian: Video Playbook PortrAI &amp; Dokumen AMBOJA</div>
+            <div class="home-pb-desc">Tonton 9 video tutorial resmi penggunaan platform asesmen dan pelajari 10 halaman Latar Belakang Perusahaan Fiktif (AMBOJA) sebelum memulai simulasi.</div>
+          </div>
+          <div class="home-pb-btns">
+            <button type="button" class="btn btn-primary btn-sm" id="btnHomeOpenPlaybook">🎬 Tonton 9 Video Panduan (Playbook)</button>
+            <button type="button" class="btn btn-accent btn-sm" id="btnHomeOpenOverview">📖 Baca Latar Belakang Perusahaan (AMBOJA)</button>
+            <button type="button" class="btn btn-emerald btn-sm" id="btnHomeAiGen">⚡ Generate Kasus Baru dengan AI</button>
+          </div>
+        </div>
       </div>
 
       <div class="grid-3">
@@ -495,6 +688,35 @@
     document.getElementById("modeSelect").addEventListener("change", (e) => {
       state.examMode = e.target.value;
     });
+
+    const btnHomePb = document.getElementById("btnHomeOpenPlaybook");
+    if (btnHomePb) {
+      btnHomePb.addEventListener("click", () => {
+        if (window.PortraiPlaybook) window.PortraiPlaybook.openModal("playbook", "GM of Earth Manufacturing");
+      });
+    }
+    const btnHomeOv = document.getElementById("btnHomeOpenOverview");
+    if (btnHomeOv) {
+      btnHomeOv.addEventListener("click", () => {
+        if (window.PortraiPlaybook) window.PortraiPlaybook.openModal("overview", "GM of Earth Manufacturing");
+      });
+    }
+    const btnHomeAiGen = document.getElementById("btnHomeAiGen");
+    if (btnHomeAiGen) {
+      btnHomeAiGen.addEventListener("click", () => {
+        if (!window.SimetaAI) return;
+        const targetG = state.currentUser && state.currentUser.grade === "BOD-3" ? "BOD-3" : "BOD-4";
+        window.SimetaAI.openScenarioGeneratorModal({
+          gradeId: targetG,
+          onLaunchScenario: (gId, customScenario) => {
+            state.selectedGrade = gId;
+            state.fullFlow = false;
+            state.flowResults = {};
+            renderPotrai(gId, customScenario);
+          }
+        });
+      });
+    }
 
     document.querySelectorAll("[data-start-full]").forEach((btn) => {
       btn.addEventListener("click", () => startFullAssessment(btn.getAttribute("data-start-full")));
@@ -642,8 +864,14 @@
 
   function openPreAssessmentLobby(gradeId) {
     if (state.currentUser && state.currentUser.role === "admin") {
-      alert("Akun Admin hanya berfungsi untuk mengelola user dan tidak dapat mengerjakan assessment.");
-      renderAdminPanel();
+      window.SimetaDialog.alert({
+        variant: "primary",
+        icon: "lock",
+        badge: "AKSES ADMIN",
+        title: "Mode Administrator",
+        message: "Akun Admin hanya berfungsi untuk mengelola data pegawai dan tidak dapat mengerjakan sesi assessment.",
+        confirmText: "Buka Panel Admin"
+      }).then(() => renderAdminPanel());
       return;
     }
     state.selectedGrade = gradeId;
@@ -718,12 +946,26 @@
 
   async function startFullAssessment(gradeId) {
     if (state.currentUser && state.currentUser.role === "admin") {
-      alert("Akun Admin hanya berfungsi untuk mengelola user dan tidak dapat mengerjakan assessment.");
+      await window.SimetaDialog.alert({
+        variant: "primary",
+        icon: "lock",
+        badge: "AKSES ADMIN",
+        title: "Mode Administrator",
+        message: "Akun Admin hanya berfungsi untuk mengelola data pegawai dan tidak dapat mengerjakan sesi assessment.",
+        confirmText: "Buka Panel Admin"
+      });
       renderAdminPanel();
       return;
     }
     if (!isGradeAllowed(gradeId)) {
-      alert(`Akun Anda hanya diizinkan mengakses simulasi untuk grade ${state.currentUser.grade}.`);
+      await window.SimetaDialog.alert({
+        variant: "warning",
+        icon: "lock",
+        badge: "AKSES GRADE TERBATAS",
+        title: "Grade Tidak Sesuai Akun",
+        message: `Akun Anda hanya diizinkan mengakses simulasi untuk grade ${state.currentUser.grade}.`,
+        confirmText: "Mengerti"
+      });
       return;
     }
     state.selectedGrade = gradeId;
@@ -743,14 +985,28 @@
     launchMethod(state.selectedGrade, state.flowQueue.shift());
   }
 
-  function launchMethod(gradeId, methodId) {
+  async function launchMethod(gradeId, methodId) {
     if (state.currentUser && state.currentUser.role === "admin") {
-      alert("Akun Admin hanya berfungsi untuk mengelola user dan tidak dapat mengerjakan assessment.");
+      await window.SimetaDialog.alert({
+        variant: "primary",
+        icon: "lock",
+        badge: "AKSES ADMIN",
+        title: "Mode Administrator",
+        message: "Akun Admin hanya berfungsi untuk mengelola data pegawai dan tidak dapat mengerjakan sesi assessment.",
+        confirmText: "Buka Panel Admin"
+      });
       renderAdminPanel();
       return;
     }
     if (!isGradeAllowed(gradeId)) {
-      alert(`Akun Anda hanya diizinkan mengakses simulasi untuk grade ${state.currentUser.grade}.`);
+      await window.SimetaDialog.alert({
+        variant: "warning",
+        icon: "lock",
+        badge: "AKSES GRADE TERBATAS",
+        title: "Grade Tidak Sesuai Akun",
+        message: `Akun Anda hanya diizinkan mengakses simulasi untuk grade ${state.currentUser.grade}.`,
+        confirmText: "Mengerti"
+      });
       return;
     }
     if (
@@ -758,9 +1014,20 @@
       methodId === "potrai" &&
       (!state.preAssessment.personalityDone || !state.preAssessment.capDone)
     ) {
-      const goPre = confirm(
-        "Sesuai alur resmi DDI, peserta perlu menyelesaikan Pre-Assessment (Personality Test & CAP) terlebih dahulu untuk menentukan fokus kasus simulasi.\n\nKlik OK untuk mulai dari Pre-Assessment sekarang, atau Cancel untuk langsung latihan simulasi."
-      );
+      const goPre = await window.SimetaDialog.confirm({
+        variant: "primary",
+        icon: "compass",
+        badge: "ALUR RESMI DDI",
+        title: "Mulai dari Pre-Assessment?",
+        message:
+          "Sesuai alur resmi DDI, peserta disarankan menyelesaikan Pre-Assessment (Personality Test & CAP) terlebih dahulu untuk menentukan fokus kasus simulasi.",
+        callout: {
+          type: "info",
+          text: "Anda dapat memulai dari Pre-Assessment sekarang, atau langsung masuk ke latihan simulasi PortrAI."
+        },
+        cancelText: "Langsung Latihan Simulasi",
+        confirmText: "Mulai Pre-Assessment →"
+      });
       if (goPre) {
         startFullAssessment(gradeId);
         return;
@@ -795,9 +1062,10 @@
   }
 
   // ======================== POTRAI 5-MODUL WORKSPACE (BOD-3 & BOD-4) ========================
-  function renderPotrai(gradeId) {
+  async function renderPotrai(gradeId, customScenario = null, sessionSkipIds = []) {
     const data = GRADES[gradeId];
     const isFull = state.examMode === "full";
+    const desiredCount = isFull ? 3 : 2;
     const genPool =
       window.DATA_GENERAL && (gradeId === "BOD-3" ? window.DATA_GENERAL.potrai_bod3 : window.DATA_GENERAL.potrai_bod4)
         ? gradeId === "BOD-3"
@@ -805,8 +1073,48 @@
           : window.DATA_GENERAL.potrai_bod4
         : [];
     const combinedPool = [...data.potrai, ...genPool];
-    let pool = shuffleArray(filterPoolByUnit(combinedPool, state.unitFilter)).slice(0, isFull ? 3 : 2);
-    if (isFull) {
+    const completedThemes = await syncCompletedThemesFromCloud();
+    const skipSet = new Set(sessionSkipIds || []);
+
+    let pool = [];
+    if (customScenario) {
+      pool = [customScenario];
+    } else {
+      const unitFiltered = filterPoolByUnit(combinedPool, state.unitFilter);
+      // 1. Prioritas utama: tema di unit pilihan yang BELUM PERNAH dikerjakan
+      const unseenInUnit = shuffleArray(unitFiltered.filter((s) => !isThemeCompleted(s, completedThemes) && !skipSet.has(s.id)));
+      // 2. Cadangan: tema lintas unit pada grade yang sama yang BELUM PERNAH dikerjakan
+      const unseenInGrade = shuffleArray(
+        combinedPool.filter(
+          (s) =>
+            !isThemeCompleted(s, completedThemes) &&
+            !skipSet.has(s.id) &&
+            !unseenInUnit.some((u) => u.id === s.id)
+        )
+      );
+      pool = [...unseenInUnit, ...unseenInGrade].slice(0, desiredCount);
+
+      // 3. Jika seluruh tema bawaan sudah pernah dikerjakan, otomatis sintetis tema BARU dengan AI!
+      if (pool.length === 0 && window.SimetaAI && typeof window.SimetaAI.generateDynamicScenario === "function") {
+        const excludeTitles = completedThemes.map((x) => x.title).filter(Boolean);
+        const genRes = await window.SimetaAI.generateDynamicScenario({
+          gradeId,
+          unit: state.unitFilter,
+          universe: state.unitFilter === "Umum (Generik PortrAI)" ? "amboja" : "ifg",
+          difficulty: "high-stakes",
+          excludeTitles
+        });
+        if (genRes && genRes.ok && genRes.scenario) {
+          pool = [genRes.scenario];
+        }
+      }
+
+      if (pool.length === 0) {
+        pool = shuffleArray(combinedPool).slice(0, desiredCount);
+      }
+    }
+
+    if (isFull && !customScenario) {
       pool = pool.map((p) => ({ ...p, durationSec: 3600 })); // 60 mnt/skenario x 3 = 180 mnt
     }
     if (typeof window.renderPortraiVirtualOffice === "function") {
@@ -819,7 +1127,29 @@
         startTimer,
         clearTimer,
         nextInFlow,
-        renderReport
+        renderReport,
+        onSaveScenarioResult: persistScenarioDossier,
+        onSwitchTheme: async (currentItem) => {
+          const nextSkip = [...skipSet, currentItem.id].filter(Boolean);
+          const unseenNow = combinedPool.filter(
+            (s) => !isThemeCompleted(s, completedThemes) && !nextSkip.includes(s.id)
+          );
+          if (unseenNow.length > 0) {
+            await renderPotrai(gradeId, null, nextSkip);
+          } else if (window.SimetaAI && typeof window.SimetaAI.generateDynamicScenario === "function") {
+            const excludeTitles = [...completedThemes.map((x) => x.title), currentItem.title].filter(Boolean);
+            const genRes = await window.SimetaAI.generateDynamicScenario({
+              gradeId,
+              unit: state.unitFilter,
+              universe: Math.random() > 0.4 ? "amboja" : "ifg",
+              difficulty: "high-stakes",
+              excludeTitles
+            });
+            if (genRes && genRes.ok && genRes.scenario) {
+              await renderPotrai(gradeId, genRes.scenario, nextSkip);
+            }
+          }
+        }
       });
       return;
     }
@@ -893,12 +1223,57 @@
 
         bindTabEvents(item);
 
-        document.getElementById("btnFinishPotrai").addEventListener("click", () => {
+        document.getElementById("btnFinishPotrai").addEventListener("click", async () => {
           saveCurrentTabInput();
           if (!ws.emailReply && !ws.docAnalysis && !ws.callResponse) {
-            alert("Mohon isi minimal beberapa modul kerja (Email / Chat / Call / Documents) sebelum evaluasi.");
+            await window.SimetaDialog.alert({
+              variant: "warning",
+              icon: "edit",
+              badge: "MODUL BELUM DIISI",
+              title: "Lengkapi Modul Kerja Terlebih Dahulu",
+              message: "Mohon isi minimal beberapa modul kerja (Email, Chat, Call, atau Documents) sebelum masuk ke tahap evaluasi.",
+              confirmText: "Kembali Kerjakan"
+            });
             return;
           }
+          const chatCount = (ws.chatHistory || []).filter((m) => m.role === "user").length;
+          const checklist = [
+            {
+              label: "📧 Email",
+              status: (ws.emailReply || "").trim().length >= 15 ? "done" : "pending",
+              detail: (ws.emailReply || "").trim().length >= 15 ? "Balasan terisi" : "Belum dibalas"
+            },
+            {
+              label: "💬 Chat",
+              status: chatCount > 0 ? "done" : "pending",
+              detail: chatCount > 0 ? `${chatCount} pesan terkirim` : "Belum ada balasan"
+            },
+            {
+              label: "📞 Call",
+              status: (ws.callResponse || "").trim().length >= 15 ? "done" : "pending",
+              detail: (ws.callResponse || "").trim().length >= 15 ? "Respon terisi" : "Belum ditangani"
+            },
+            {
+              label: "📄 Documents",
+              status: (ws.docAnalysis || "").trim().length >= 15 ? "done" : "pending",
+              detail: (ws.docAnalysis || "").trim().length >= 15 ? "Analisa terisi" : "Belum diisi"
+            }
+          ];
+          const allDone = checklist.every((c) => c.status === "done");
+          const ok = await window.SimetaDialog.confirm({
+            variant: allDone ? "emerald" : "accent",
+            icon: allDone ? "check" : "flag",
+            badge: "KONFIRMASI SELESAI ASSESSMENT",
+            title: "Selesaikan & Evaluasi Sesi Ini?",
+            message: "Pastikan seluruh modul Email, Chat, Call, dan Documents sudah ditangani sebelum evaluasi akhir.",
+            checklist,
+            callout: allDone
+              ? { type: "success", text: "✓ Semua modul telah diisi! Anda siap melihat hasil evaluasi." }
+              : { type: "warning", text: "⚠ Beberapa modul masih kosong. Anda bisa kembali melengkapi atau tetap lanjut evaluasi." },
+            cancelText: "← Kembali Kerjakan",
+            confirmText: "✓ Ya, Selesaikan & Evaluasi"
+          });
+          if (!ok) return;
           clearTimer();
           activeTab = "eval";
           draw();
@@ -951,15 +1326,18 @@
                 (m) => `
               <div class="chat-msg ${m.role}">
                 <div class="chat-sender">${m.sender}</div>
-                <div>${m.text}</div>
+                <div class="chat-msg-text">${String(m.text || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")}</div>
               </div>
             `
               )
               .join("")}
           </div>
-          <div style="display:flex;gap:8px;">
-            <input type="text" id="chatInput" class="select-input" style="flex:1;" placeholder="Ketik pesan balasan role-play Anda di sini..." />
-            <button class="btn btn-primary" id="btnSendChat">Kirim</button>
+          <div class="chat-composer">
+            <textarea id="chatInput" class="chat-textarea" rows="3" placeholder="Ketik pesan balasan role-play Anda di sini... (Tekan Enter untuk membuat paragraf baru)"></textarea>
+            <div class="chat-composer-foot">
+              <span class="chat-composer-hint">↵ Enter untuk paragraf baru • Ctrl + Enter untuk kirim</span>
+              <button class="btn btn-primary btn-sm" id="btnSendChat">Kirim Pesan ➤</button>
+            </div>
           </div>
         `;
       }
@@ -1036,9 +1414,21 @@
           draw();
         };
         btnChat.addEventListener("click", send);
-        document.getElementById("chatInput").addEventListener("keydown", (e) => {
-          if (e.key === "Enter") send();
-        });
+        const chatInpEl = document.getElementById("chatInput");
+        const chatBoxEl = document.getElementById("chatBox");
+        if (chatBoxEl) chatBoxEl.scrollTop = chatBoxEl.scrollHeight;
+        if (chatInpEl) {
+          chatInpEl.addEventListener("input", () => {
+            chatInpEl.style.height = "auto";
+            chatInpEl.style.height = Math.min(240, Math.max(88, chatInpEl.scrollHeight)) + "px";
+          });
+          chatInpEl.addEventListener("keydown", (e) => {
+            if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) {
+              e.preventDefault();
+              send();
+            }
+          });
+        }
       }
 
       document.querySelectorAll("[data-ai-hint]").forEach((b) => {
@@ -1111,7 +1501,15 @@
     const isWrittenOnly = mode === "written-only";
     const genCases = window.DATA_GENERAL ? window.DATA_GENERAL.casestudy_bod5 : [];
     const combinedCases = [...data.casestudy, ...genCases];
-    let pool = shuffleArray(filterPoolByUnit(combinedCases, state.unitFilter)).slice(0, isWrittenOnly ? 1 : 2);
+    const completedThemes = getCompletedThemes();
+    const unitFilteredCases = filterPoolByUnit(combinedCases, state.unitFilter);
+    const unseenUnitCases = shuffleArray(unitFilteredCases.filter((c) => !isThemeCompleted(c, completedThemes)));
+    const unseenOtherCases = shuffleArray(
+      combinedCases.filter((c) => !isThemeCompleted(c, completedThemes) && !unseenUnitCases.some((u) => u.id === c.id))
+    );
+    const desiredCases = isWrittenOnly ? 1 : 2;
+    let pool = [...unseenUnitCases, ...unseenOtherCases].slice(0, desiredCases);
+    if (pool.length === 0) pool = shuffleArray(unitFilteredCases).slice(0, desiredCases);
     if (isFull) {
       pool = pool.map((c) => ({ ...c, prepSec: 4500, presentSec: 1200 }));
     }
@@ -1212,15 +1610,40 @@
           stage = isWrittenOnly ? "eval" : "present";
           draw();
         });
-        document.getElementById("btnToPresent").addEventListener("click", () => {
+        document.getElementById("btnToPresent").addEventListener("click", async () => {
           document.querySelectorAll(".cs-written-q").forEach((el) => {
             writtenAnswers[Number(el.getAttribute("data-qi"))] = el.value.trim();
           });
           if (writtenAnswers.join("").length < 25) {
-            alert("Mohon isi jawaban tertulis terlebih dahulu.");
+            await window.SimetaDialog.alert({
+              variant: "warning",
+              icon: "edit",
+              badge: "VALIDASI JAWABAN",
+              title: "Jawaban Tertulis Belum Lengkap",
+              message: "Mohon isi jawaban tertulis Anda terlebih dahulu (minimal 25 karakter) sebelum melanjutkan.",
+              confirmText: "Lengkapi Jawaban"
+            });
             return;
           }
-          if (isWrittenOnly) clearTimer();
+          if (isWrittenOnly) {
+            const totalQ = document.querySelectorAll(".cs-written-q").length;
+            const answeredQ = writtenAnswers.filter((a) => (a || "").trim().length >= 10).length;
+            const ok = await window.SimetaDialog.confirm({
+              variant: answeredQ >= totalQ ? "emerald" : "accent",
+              icon: answeredQ >= totalQ ? "check" : "flag",
+              badge: "KONFIRMASI CASE STUDY",
+              title: "Selesaikan Analisa Studi Kasus?",
+              message: `Anda telah mengisi ${answeredQ} dari ${totalQ} pertanyaan analisa tertulis. Lanjutkan ke tahap evaluasi sekarang?`,
+              callout:
+                answeredQ >= totalQ
+                  ? { type: "success", text: "✓ Seluruh pertanyaan studi kasus telah dijawab. Siap untuk dievaluasi." }
+                  : { type: "warning", text: "⚠ Masih ada pertanyaan yang belum terjawab lengkap. Anda bisa kembali melengkapi terlebih dahulu." },
+              cancelText: "← Periksa Kembali",
+              confirmText: "✓ Ya, Selesaikan & Evaluasi"
+            });
+            if (!ok) return;
+            clearTimer();
+          }
           stage = isWrittenOnly ? "eval" : "present";
           draw();
         });
@@ -1297,11 +1720,17 @@
 
               draw();
             } catch {
-              alert(
-                mode === "video"
-                  ? "Kamera/Mikrofon tidak tersedia atau izin ditolak. Anda bisa mencoba Rekam Audio Saja atau menulis skrip."
-                  : "Mikrofon tidak tersedia atau izin ditolak. Anda tetap dapat menggunakan skrip presentasi."
-              );
+              window.SimetaDialog.alert({
+                variant: "warning",
+                icon: mode === "video" ? "camera" : "mic",
+                badge: mode === "video" ? "AKSES KAMERA & MIKROFON" : "AKSES MIKROFON",
+                title: mode === "video" ? "Kamera/Mikrofon Tidak Tersedia" : "Mikrofon Tidak Tersedia",
+                message:
+                  mode === "video"
+                    ? "Kamera/Mikrofon tidak tersedia atau izin ditolak. Anda bisa mencoba Rekam Audio Saja atau menulis skrip presentasi."
+                    : "Mikrofon tidak tersedia atau izin ditolak. Anda tetap dapat menuliskan skrip presentasi secara langsung.",
+                confirmText: "Mengerti"
+              });
             }
           } else {
             mediaRecorder.stop();
@@ -1312,12 +1741,41 @@
         document.getElementById("btnRecVideo").addEventListener("click", () => toggleRecord("video"));
         document.getElementById("btnRecAudio").addEventListener("click", () => toggleRecord("audio"));
 
-        document.getElementById("btnSubmitPresent").addEventListener("click", () => {
+        document.getElementById("btnSubmitPresent").addEventListener("click", async () => {
           scriptText = document.getElementById("csScript").value.trim();
           if (scriptText.length < 25 && !recordedAudioUrl && !recordedVideoUrl) {
-            alert("Mohon tulis skrip presentasi atau rekam video/audio terlebih dahulu.");
+            await window.SimetaDialog.alert({
+              variant: "warning",
+              icon: "mic",
+              badge: "VALIDASI PRESENTASI",
+              title: "Presentasi Belum Tersedia",
+              message: "Mohon tulis skrip presentasi (minimal 25 karakter) atau rekam video/audio presentasi Anda terlebih dahulu.",
+              confirmText: "Lengkapi Presentasi"
+            });
             return;
           }
+          const ok = await window.SimetaDialog.confirm({
+            variant: "emerald",
+            icon: "check",
+            badge: "KONFIRMASI SELESAI PRESENTASI",
+            title: "Selesaikan & Evaluasi Case Study?",
+            message: "Pastikan rekaman video/audio atau skrip presentasi Anda sudah sesuai sebelum dikunci untuk evaluasi.",
+            checklist: [
+              {
+                label: "📝 Analisa Tertulis",
+                status: writtenAnswers.join("").length >= 25 ? "done" : "warn",
+                detail: `${writtenAnswers.filter(Boolean).length} jawaban tersimpan`
+              },
+              {
+                label: "🎥 Presentasi",
+                status: recordedVideoUrl || recordedAudioUrl || scriptText.length >= 25 ? "done" : "pending",
+                detail: recordedVideoUrl ? "Video terekam" : recordedAudioUrl ? "Audio terekam" : "Skrip tertulis"
+              }
+            ],
+            cancelText: "← Periksa Kembali",
+            confirmText: "✓ Ya, Selesaikan & Evaluasi"
+          });
+          if (!ok) return;
           clearTimer();
           stage = "eval";
           draw();
@@ -1346,6 +1804,7 @@
     }
 
     function renderCsEval(item) {
+      markThemeCompleted(item);
       const combinedRaw = `${writtenAnswers.join(" ")} ${scriptText}`.trim();
       const combined = combinedRaw.toLowerCase();
       const wordList = combinedRaw.split(/\s+/).filter(Boolean);
@@ -1494,6 +1953,7 @@
     let idx = 0;
     let essayText = "";
     let evaluated = false;
+    let aiCapFeedback = null;
     let finishedAll = false;
     let scores = [];
 
@@ -1584,11 +2044,34 @@
       `;
 
       if (!evaluated) {
-        document.getElementById("btnEvalCap").addEventListener("click", () => {
+        document.getElementById("btnEvalCap").addEventListener("click", async () => {
           essayText = document.getElementById("capEssayInput").value.trim();
           if (essayText.length < 40) {
-            alert("Mohon ceritakan pengalaman kerja Anda minimal 40 karakter (mencakup situasi, tindakan, dan hasil).");
+            window.SimetaDialog.alert({
+              variant: "warning",
+              icon: "edit",
+              badge: "VALIDASI CAP (STAR)",
+              title: "Cerita Pengalaman Terlalu Singkat",
+              message: "Mohon ceritakan pengalaman kerja Anda minimal 40 karakter mencakup Situasi/Tugas, Tindakan (Action), dan Hasil (Result).",
+              confirmText: "Lengkapi Jawaban"
+            });
             return;
+          }
+          const btn = document.getElementById("btnEvalCap");
+          if (btn) {
+            btn.disabled = true;
+            btn.textContent = "🧠 AI Assessor Menganalisis STAR & BARS...";
+          }
+          aiCapFeedback = null;
+          if (window.SimetaAI && typeof window.SimetaAI.evaluateSingleExercise === "function") {
+            aiCapFeedback = await window.SimetaAI.evaluateSingleExercise({
+              type: "Career Achievement Portfolio (CAP — STAR)",
+              prompt: item.prompt,
+              competency: item.competency,
+              answerText: essayText,
+              gradeId,
+              indicators: item.indicators || []
+            });
           }
           evaluated = true;
           draw();
@@ -1598,6 +2081,7 @@
           if (idx + 1 < items.length) {
             idx++;
             essayText = "";
+            aiCapFeedback = null;
             evaluated = false;
             draw();
           } else {
@@ -1775,6 +2259,24 @@
                </div>`
             : `<div class="feedback-box info" style="margin-top:14px;"><strong>✓ Bukti Perilaku STAR &amp; Kompetensi Sangat Lengkap:</strong> Seluruh elemen Situation, Task, Action ("Saya"), Result terukur, dan indikator kompetensi <strong>${item.competency}</strong> sudah terbukti di tulisan Anda.</div>`
         }
+        ${
+          aiCapFeedback
+            ? `<div class="ai-panel-card" style="margin-top:14px;border-left:4px solid #7b3fe4;background:linear-gradient(135deg,#faf5ff 0%,#ffffff 100%);">
+                 <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px;">
+                   <div>
+                     <span class="ai-engine-chip ${aiCapFeedback.mode === "llm" ? "llm" : "hybrid"}">${aiCapFeedback.mode === "llm" ? "⚡" : "🧠"} ${aiCapFeedback.engine || "AI BARS Assessor"}</span>
+                     <strong style="margin-left:6px;color:#002B49;">Analisa Mendalam STAR &amp; BARS (${item.competency})</strong>
+                   </div>
+                   <span class="pill pill-green" style="font-size:12px;">BARS: ${Number(aiCapFeedback.barsScore || 3).toFixed(1)} / 5.0</span>
+                 </div>
+                 <div style="font-size:13px;line-height:1.6;color:#1e293b;">
+                   <p style="margin-bottom:6px;"><strong>✅ Kekuatan Utama:</strong> ${aiCapFeedback.strengthHighlight}</p>
+                   <p style="margin-bottom:6px;"><strong>🛠️ Saran Kalibrasi Assessor:</strong> ${aiCapFeedback.improvementAdvice}</p>
+                   <p style="background:#f8fafc;border:1px dashed #cbd5e1;border-radius:8px;padding:8px 10px;"><strong>✨ Contoh Rumusan BARS Level 5:</strong> <em>${aiCapFeedback.level5Example}</em></p>
+                 </div>
+               </div>`
+            : ""
+        }
         <div style="display:flex;justify-content:flex-end;margin-top:16px;">
           <button class="btn btn-emerald" id="btnNextCap">
             ${idx + 1 < items.length ? "Pertanyaan CAP Berikutnya →" : "Selesaikan CAP →"}
@@ -1869,7 +2371,20 @@
       });
       const limits = { most: 1, neutral: 3, least: 1 };
       if (targetZone !== "pool" && map[itemId] !== targetZone && counts[targetZone] >= limits[targetZone]) {
-        alert(`Kotak "${targetZone === "most" ? "Paling Menggambarkan Saya" : targetZone === "neutral" ? "Netral" : "Paling Sedikit Menggambarkan Saya"}" sudah penuh (maksimal ${limits[targetZone]} pernyataan). Pindahkan dulu pernyataan lain jika ingin mengganti.`);
+        const zoneName =
+          targetZone === "most"
+            ? "Paling Menggambarkan Saya"
+            : targetZone === "neutral"
+            ? "Netral"
+            : "Paling Sedikit Menggambarkan Saya";
+        window.SimetaDialog.alert({
+          variant: "accent",
+          icon: "info",
+          badge: "KAPASITAS KOTAK PENUH",
+          title: `Kotak "${zoneName}" Sudah Penuh`,
+          message: `Kotak "${zoneName}" maksimal berisi ${limits[targetZone]} pernyataan. Pindahkan terlebih dahulu pernyataan lain ke Daftar atau kotak berbeda jika ingin mengganti.`,
+          confirmText: "Mengerti"
+        });
         return;
       }
       map[itemId] = targetZone;
@@ -2764,7 +3279,14 @@
               }
             }
           } catch {
-            alert("Kamera/Mikrofon tidak tersedia atau izin ditolak. Anda tetap dapat menuliskan poin presentasi.");
+            window.SimetaDialog.alert({
+              variant: "warning",
+              icon: "camera",
+              badge: "AKSES KAMERA & MIKROFON",
+              title: "Kamera/Mikrofon Tidak Tersedia",
+              message: "Kamera atau mikrofon tidak tersedia atau izin ditolak browser. Anda tetap dapat menuliskan poin presentasi secara langsung.",
+              confirmText: "Mengerti"
+            });
           }
         } else {
           if (mediaRecorder && mediaRecorder.state !== "inactive") mediaRecorder.stop();
@@ -2774,12 +3296,41 @@
 
       document.getElementById("btnPresVideo").addEventListener("click", () => togglePresRec("video"));
       document.getElementById("btnPresAudio").addEventListener("click", () => togglePresRec("audio"));
-      document.getElementById("btnSubmitPres").addEventListener("click", () => {
+      document.getElementById("btnSubmitPres").addEventListener("click", async () => {
         scriptText = document.getElementById("presScript").value.trim();
         if (scriptText.length < 25 && !recordedVideoUrl && !recordedAudioUrl) {
-          alert("Mohon rekam video/audio presentasi atau tuliskan poin presentasi minimal 25 karakter.");
+          await window.SimetaDialog.alert({
+            variant: "warning",
+            icon: "mic",
+            badge: "VALIDASI PRESENTASI",
+            title: "Presentasi Belum Tersedia",
+            message: "Mohon rekam video/audio presentasi atau tuliskan poin presentasi minimal 25 karakter terlebih dahulu.",
+            confirmText: "Lengkapi Presentasi"
+          });
           return;
         }
+        const ok = await window.SimetaDialog.confirm({
+          variant: "emerald",
+          icon: "check",
+          badge: "KONFIRMASI SELF-PRESENTATION",
+          title: "Selesaikan & Evaluasi Presentasi?",
+          message: "Pastikan rekaman atau poin presentasi Anda sudah optimal sebelum hasil dievaluasi.",
+          checklist: [
+            {
+              label: "🎥 Rekaman Video/Audio",
+              status: recordedVideoUrl || recordedAudioUrl ? "done" : "warn",
+              detail: recordedVideoUrl ? "Video terekam" : recordedAudioUrl ? "Audio terekam" : "Tidak direkam (opsional)"
+            },
+            {
+              label: "📝 Poin / Transkrip",
+              status: scriptText.length >= 25 ? "done" : "warn",
+              detail: scriptText.length >= 25 ? `${scriptText.length} karakter` : "Belum ditulis"
+            }
+          ],
+          cancelText: "← Periksa Kembali",
+          confirmText: "✓ Ya, Selesaikan & Evaluasi"
+        });
+        if (!ok) return;
         clearTimer();
         stopAiScan();
         evaluated = true;
@@ -2828,37 +3379,18 @@
         ? { text: "Ready with Development", cls: "pill-amber" }
         : { text: "Need Strengthening", cls: "pill-red" };
 
-    if (scores.length > 0) {
-      const entry = {
-        date: new Date().toLocaleString("id-ID"),
-        participantName: state.participantName || "Anonim",
-        participantNip: state.participantNip || "-",
-        grade: state.selectedGrade,
-        unit: state.unitFilter,
-        score: totalAvg,
-        status: status.text,
-        details: scores
-      };
-      saveHistory(entry);
-      if (window.SupabaseService) {
-        window.SupabaseService.saveResult(entry).then((r) => {
-          const el = document.getElementById("supaSaveInfo");
-          if (el) {
-            el.innerHTML = r.ok
-              ? `<span class="pill pill-green">✓ Tersimpan di Server</span>`
-              : `<span class="pill pill-amber">Tersimpan Lokal (${r.reason || "Server belum siap"})</span>`;
-          }
-        });
-      }
-    }
-
     // === BANGUN FEEDBACK 100% DARI BUKTI AKTUAL PENGERJAAN PESERTA ===
     const realStrengths = [];
     const realImprovements = [];
+    const scenariosCompleted = [];
 
     // 1. Analisis Aktual Simulasi PortrAI
     if (Array.isArray(res.potraiTelemetry) && res.potraiTelemetry.length > 0) {
       res.potraiTelemetry.filter(Boolean).forEach((t) => {
+        if (t.scenarioTitle) {
+          scenariosCompleted.push({ id: t.scenarioId || "", title: t.scenarioTitle });
+          markThemeCompleted({ id: t.scenarioId || "", title: t.scenarioTitle });
+        }
         (t.strengths || []).forEach((s) => realStrengths.push(`[PortrAI] <strong>${s.area}:</strong> ${s.detail}`));
         (t.improvements || []).forEach((im) => realImprovements.push(`[PortrAI] <strong>${im.area}:</strong> ${im.detail}`));
       });
@@ -3164,6 +3696,55 @@
 
     document.getElementById("btnBackHome").addEventListener("click", renderHome);
     document.getElementById("btnPrintReport").addEventListener("click", () => window.print());
+
+    // Simpan Hasil + Feedback Lengkap (Strengths, Improvements, Skenario, & Dossier) ke Lokal & Supabase
+    const alreadySavedOnlyPortrai =
+      scores.length === 1 &&
+      scores[0].label === "PotrAI Simulation" &&
+      Array.isArray(res.potraiTelemetry) &&
+      res.potraiTelemetry.filter(Boolean).length === 1 &&
+      res.potraiTelemetry.filter(Boolean)[0].alreadySavedIndividually;
+
+    if (scores.length > 0 && !alreadySavedOnlyPortrai) {
+      const primaryTitle =
+        scenariosCompleted.length > 0
+          ? scenariosCompleted.map((s) => s.title).join(" • ")
+          : scores.map((s) => s.label).join(" + ");
+      const entry = {
+        id: `rep-${Date.now()}`,
+        date: new Date().toLocaleString("id-ID"),
+        participantName: state.participantName || (state.currentUser && state.currentUser.full_name) || "Anonim",
+        participantNip: state.participantNip || (state.currentUser && state.currentUser.nip) || "-",
+        grade: state.selectedGrade,
+        unit: state.unitFilter,
+        scenarioTitle: primaryTitle,
+        score: totalAvg,
+        status: status.text,
+        details: {
+          type: "full_report",
+          scenarioTitle: primaryTitle,
+          scores,
+          strengths: realStrengths,
+          improvements: realImprovements,
+          scenariosCompleted,
+          potraiTelemetry: (res.potraiTelemetry || []).filter(Boolean)
+        }
+      };
+      saveHistory(entry);
+      if (window.SupabaseService) {
+        window.SupabaseService.saveResult(entry).then((r) => {
+          const el = document.getElementById("supaSaveInfo");
+          if (el) {
+            el.innerHTML = r.ok
+              ? `<span class="pill pill-green">✓ Hasil &amp; Feedback Tersimpan di Server</span>`
+              : `<span class="pill pill-amber">✓ Tersimpan Lokal (${r.reason || "Mode Offline"})</span>`;
+          }
+        });
+      }
+    } else if (alreadySavedOnlyPortrai) {
+      const el = document.getElementById("supaSaveInfo");
+      if (el) el.innerHTML = `<span class="pill pill-green">✓ Hasil &amp; Feedback Dossier Sudah Tersimpan di Riwayat</span>`;
+    }
   }
 
   function buildRadarSvg(dims) {
@@ -3214,73 +3795,185 @@
     `;
   }
 
-  // ======================== HISTORY VIEW ========================
+  // ======================== HISTORY VIEW (SKOR, FEEDBACK LENGKAP & ANTI-REPEAT THEMES) ========================
   async function renderHistory() {
     if (!state.currentUser) return renderLogin();
     clearTimer();
-    let list = getHistory();
+    const localList = getHistory().filter(
+      (h) => state.currentUser.role === "admin" || !h.participantNip || h.participantNip === state.currentUser.nip
+    );
+    let list = [...localList];
     let sourceLabel = "Penyimpanan Lokal Browser";
 
     if (window.SupabaseService) {
       const nipFilter = state.currentUser.role === "admin" ? null : state.currentUser.nip;
-      const res = await window.SupabaseService.fetchResults(50, nipFilter);
-      if (res.ok && res.data) {
-        sourceLabel = state.currentUser.role === "admin" ? "Database Pusat (Semua Pegawai)" : `Database Pusat (NIP: ${state.currentUser.nip})`;
-        list = res.data.map((row) => ({
-          date: new Date(row.created_at).toLocaleString("id-ID"),
-          participantName: row.participant_name,
-          participantNip: row.participant_nip,
-          grade: row.grade,
-          unit: row.unit,
-          score: row.score,
-          status: row.status
-        }));
+      const res = await window.SupabaseService.fetchResults(60, nipFilter);
+      if (res.ok && Array.isArray(res.data)) {
+        sourceLabel =
+          state.currentUser.role === "admin"
+            ? "Database Pusat + Arsip Lokal (Semua Pegawai)"
+            : `Database Pusat + Arsip Lokal (NIP: ${state.currentUser.nip})`;
+        const cloudList = res.data.map((row) => {
+          const d = row && row.details && !Array.isArray(row.details) ? row.details : null;
+          if (d && d.scenarioTitle) markThemeCompleted({ id: d.scenarioId || "", title: d.scenarioTitle });
+          if (d && Array.isArray(d.scenariosCompleted)) {
+            d.scenariosCompleted.forEach((sc) => markThemeCompleted({ id: sc.id || "", title: sc.title || "" }));
+          }
+          return {
+            date: new Date(row.created_at).toLocaleString("id-ID"),
+            participantName: row.participant_name,
+            participantNip: row.participant_nip,
+            grade: row.grade,
+            unit: row.unit,
+            scenarioTitle: (d && d.scenarioTitle) || row.unit,
+            compositeBars: d && d.compositeBars ? d.compositeBars : null,
+            score: row.score,
+            status: row.status,
+            details: row.details
+          };
+        });
+        // Gabungkan cloud + lokal tanpa duplikat (utamakan entri yang punya details/feedback lengkap)
+        const merged = [...cloudList];
+        localList.forEach((loc) => {
+          const dup = merged.some(
+            (c) =>
+              c.score === loc.score &&
+              c.grade === loc.grade &&
+              (c.scenarioTitle === loc.scenarioTitle || c.unit === loc.unit) &&
+              c.date.slice(0, 10) === (loc.date || "").slice(0, 10)
+          );
+          if (!dup) merged.push(loc);
+        });
+        list = merged;
       }
     }
+
+    const completedThemes = getCompletedThemes();
+    const escH = (s) => String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
     root.innerHTML = `
       <div class="card">
         <div class="assess-header">
           <div>
-            <h2 style="font-size:20px;color:var(--primary);">Riwayat Skor Simulasi</h2>
-            <div style="font-size:13px;color:var(--text-muted);">Sumber: <strong>${sourceLabel}</strong></div>
+            <span class="grade-badge">ARSIP HASIL, FEEDBACK BARS/STAR &amp; ROTASI TEMA</span>
+            <h2 style="font-size:21px;color:var(--primary);">Riwayat Skor &amp; Feedback Simulasi</h2>
+            <div style="font-size:13px;color:var(--text-muted);">Sumber: <strong>${sourceLabel}</strong> • Setiap sesi menyimpan skor + feedback lengkap &amp; otomatis mencegah tema yang sama terulang.</div>
           </div>
-          <button class="btn btn-outline-dark btn-sm" id="btnClearHist">Hapus Riwayat Lokal</button>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button class="btn btn-emerald btn-sm" id="btnHistStartFresh">⚡ Simulasi Tema Baru</button>
+            <button class="btn btn-outline-dark btn-sm" id="btnClearHist">Hapus Riwayat Lokal</button>
+          </div>
         </div>
+
+        <!-- Panel Anti-Repeat Completed Themes -->
+        <div class="memo-box" style="margin-bottom:18px;border-left-color:#10b981;background:linear-gradient(135deg,#f0fdf4 0%,#f8fafc 100%);">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px;">
+            <div>
+              <h4 style="margin:0;color:#065f46;">🗂️ Tema yang Sudah Pernah Dikerjakan (${completedThemes.length} Tema — Otomatis Dilewati)</h4>
+              <div style="font-size:12px;color:#475569;">Tema di bawah ini tidak akan muncul lagi saat Anda menjalankan simulasi berikutnya, sehingga Anda selalu mendapat tema kasus yang baru.</div>
+            </div>
+          </div>
+          <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:8px;">
+            ${
+              completedThemes.length === 0
+                ? `<span style="font-size:12.5px;color:#64748b;">Belum ada tema yang ditandai selesai.</span>`
+                : completedThemes
+                    .map(
+                      (th) => `
+                  <span class="pill" style="background:#ffffff;border:1px solid #a7f3d0;color:#065f46;font-size:12px;padding:5px 10px;display:inline-flex;align-items:center;gap:8px;">
+                    <span>✓ ${escH(th.title)}</span>
+                    <button type="button" data-unmark-theme="${escH(th.title)}" title="Izinkan tema ini muncul lagi" style="background:none;border:none;color:#dc2626;font-weight:800;cursor:pointer;font-size:11px;">✕</button>
+                  </span>
+                `
+                    )
+                    .join("")
+            }
+          </div>
+        </div>
+
         ${
           list.length === 0
-            ? `<p style="color:var(--text-muted);">Belum ada riwayat simulasi. Silakan mulai latihan dari Beranda.</p>`
+            ? `<p style="color:var(--text-muted);">Belum ada riwayat skor tersimpan. Selesaikan satu simulasi untuk melihat arsip skor &amp; feedback lengkap Anda di sini.</p>`
             : `
-          <table class="data-table">
-            <thead>
-              <tr><th>Waktu</th><th>Peserta</th><th>Grade</th><th>Unit Fokus</th><th>Skor</th><th>Status</th></tr>
-            </thead>
-            <tbody>
-              ${list
-                .map(
-                  (it) => `
+          <div style="overflow-x:auto;">
+            <table class="data-table">
+              <thead>
                 <tr>
-                  <td>${it.date}</td>
-                  <td>${it.participantName || "Anonim"} (${it.participantNip || "-"})</td>
-                  <td><strong>${it.grade}</strong></td>
-                  <td>${it.unit}</td>
-                  <td><strong>${it.score}/100</strong></td>
-                  <td>${it.status}</td>
+                  <th>Waktu</th>
+                  <th>Tema / Skenario</th>
+                  <th>Grade</th>
+                  <th>Skor &amp; BARS</th>
+                  <th>Status</th>
+                  <th>Feedback</th>
                 </tr>
-              `
-                )
-                .join("")}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                ${list
+                  .map((it, rowIdx) => {
+                    const d = it && it.details && !Array.isArray(it.details) ? it.details : null;
+                    const themeLabel = it.scenarioTitle || (d && d.scenarioTitle) || it.unit || "Simulasi Assessment";
+                    const barsTxt = it.compositeBars || (d && d.compositeBars) ? ` • BARS ${Number(it.compositeBars || d.compositeBars).toFixed(2)}/5` : "";
+                    return `
+                  <tr>
+                    <td style="white-space:nowrap;font-size:12.5px;">${escH(it.date)}</td>
+                    <td>
+                      <strong style="color:var(--primary);">${escH(themeLabel)}</strong>
+                      <div style="font-size:11.5px;color:var(--text-muted);">${escH(it.participantName || "Anonim")} (${escH(it.participantNip || "-")}) • ${escH(it.unit || "-")}</div>
+                    </td>
+                    <td><strong>${escH(it.grade)}</strong></td>
+                    <td style="white-space:nowrap;"><strong>${it.score}/100</strong><span style="font-size:11.5px;color:#6d28d9;font-weight:700;">${barsTxt}</span></td>
+                    <td style="font-size:12.5px;">${escH(it.status)}</td>
+                    <td>
+                      <button type="button" class="btn btn-primary btn-sm" data-view-feedback="${rowIdx}">📋 Lihat Feedback</button>
+                    </td>
+                  </tr>
+                `;
+                  })
+                  .join("")}
+              </tbody>
+            </table>
+          </div>
         `
         }
         <div style="margin-top:16px;">
-          <button class="btn btn-primary" id="btnHistBack">Kembali ke Beranda</button>
+          <button class="btn btn-primary" id="btnHistBack">← Kembali ke Beranda</button>
         </div>
       </div>
     `;
+
     document.getElementById("btnHistBack").addEventListener("click", renderHome);
-    document.getElementById("btnClearHist").addEventListener("click", () => {
+    document.getElementById("btnHistStartFresh").addEventListener("click", () => {
+      const targetG = state.currentUser && state.currentUser.grade === "BOD-3" ? "BOD-3" : "BOD-4";
+      state.selectedGrade = targetG;
+      state.fullFlow = false;
+      state.flowResults = {};
+      renderPotrai(targetG);
+    });
+    document.querySelectorAll("[data-view-feedback]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const entry = list[Number(btn.getAttribute("data-view-feedback"))];
+        if (entry && window.SimetaAI && typeof window.SimetaAI.openSavedFeedbackModal === "function") {
+          window.SimetaAI.openSavedFeedbackModal(entry);
+        }
+      });
+    });
+    document.querySelectorAll("[data-unmark-theme]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        unmarkThemeCompleted(btn.getAttribute("data-unmark-theme"));
+        renderHistory();
+      });
+    });
+    document.getElementById("btnClearHist").addEventListener("click", async () => {
+      const ok = await window.SimetaDialog.confirm({
+        variant: "danger",
+        icon: "trash",
+        badge: "HAPUS RIWAYAT LOKAL",
+        title: "Hapus Riwayat Lokal Browser?",
+        message: "Riwayat yang tersimpan di localStorage browser akan dihapus (data yang sudah tersimpan di server tetap aman).",
+        cancelText: "Batal",
+        confirmText: "Hapus Riwayat Lokal"
+      });
+      if (!ok) return;
       localStorage.removeItem("askrindo_sim_history_v2");
       renderHistory();
     });
@@ -3684,7 +4377,19 @@
           b.addEventListener("click", async () => {
             const id = b.getAttribute("data-reset-pw");
             const nip = b.getAttribute("data-nip");
-            const newPw = prompt(`Masukkan password baru untuk ${nip} (min. 6 karakter):`);
+            const newPw = await window.SimetaDialog.prompt({
+              variant: "primary",
+              icon: "key",
+              badge: "RESET PASSWORD",
+              title: `Reset Password Pegawai`,
+              message: `Masukkan password baru untuk akun dengan NIP ${nip} (minimal 6 karakter).`,
+              inputType: "password",
+              placeholder: "Minimal 6 karakter...",
+              minLength: 6,
+              minLengthMsg: "Password baru harus minimal 6 karakter.",
+              cancelText: "Batal",
+              confirmText: "Simpan Password"
+            });
             if (!newPw || newPw.length < 6) return;
             const res = await window.SupabaseService.updateUser(id, { password: newPw });
             statusMsg = res.ok ? `✓ Password ${nip} berhasil direset.` : `✕ Gagal reset: ${res.reason}`;
@@ -3696,7 +4401,20 @@
           b.addEventListener("click", async () => {
             const id = b.getAttribute("data-del-user");
             const nip = b.getAttribute("data-nip");
-            if (!confirm(`Hapus permanen user ${nip}?`)) return;
+            const ok = await window.SimetaDialog.confirm({
+              variant: "danger",
+              icon: "trash",
+              badge: "HAPUS PEGAWAI",
+              title: `Hapus Permanen User ${nip}?`,
+              message: `Akun pegawai dengan NIP ${nip} akan dihapus secara permanen dari sistem.`,
+              callout: {
+                type: "danger",
+                text: "Tindakan ini tidak dapat dibatalkan. Pastikan NIP yang dipilih sudah benar."
+              },
+              cancelText: "Batal",
+              confirmText: "Hapus Permanen"
+            });
+            if (!ok) return;
             const res = await window.SupabaseService.deleteUser(id);
             statusMsg = res.ok ? `✓ User ${nip} berhasil dihapus.` : `✕ Gagal hapus: ${res.reason}`;
             await loadData();
@@ -3733,6 +4451,16 @@
     state.currentUser = null;
     renderLogin();
   });
+
+  const btnAiHub = document.getElementById("btnAiHub");
+  if (btnAiHub) {
+    btnAiHub.addEventListener("click", () => {
+      if (window.SimetaAI) window.SimetaAI.openAiControlCenter();
+    });
+  }
+  if (window.SimetaAI && typeof window.SimetaAI.updateTopbarAiBadge === "function") {
+    window.SimetaAI.updateTopbarAiBadge();
+  }
 
   initSupabaseStatus();
   updateTopbarSession();

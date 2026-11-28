@@ -253,7 +253,14 @@
           const em = document.getElementById("pfEmail").value.trim();
           const dob = document.getElementById("pfDob").value;
           if (!nm || !dob) {
-            alert("Mohon lengkapi Nama Lengkap dan Tanggal Lahir Anda.");
+            window.SimetaDialog.alert({
+              variant: "warning",
+              icon: "edit",
+              badge: "DATA PESERTA",
+              title: "Data Profil Belum Lengkap",
+              message: "Mohon lengkapi Nama Lengkap dan Tanggal Lahir Anda terlebih dahulu sebelum melanjutkan.",
+              confirmText: "Lengkapi Data"
+            });
             return;
           }
           pf.email = em;
@@ -463,7 +470,14 @@
             return;
           }
           if (!lastScan.brightOk || !lastScan.faceOk) {
-            alert("Wajah belum terdeteksi atau gambar terlalu gelap. Pastikan penutup kamera terbuka dan pencahayaan cukup.");
+            window.SimetaDialog.alert({
+              variant: "warning",
+              icon: "camera",
+              badge: "VERIFIKASI WAJAH",
+              title: "Wajah Belum Terdeteksi",
+              message: "Wajah belum terdeteksi dengan jelas atau pencahayaan terlalu gelap. Pastikan penutup kamera terbuka, posisi wajah di tengah bingkai, dan pencahayaan ruangan cukup.",
+              confirmText: "Coba Lagi"
+            });
             return;
           }
           const v = document.getElementById("bioVideo");
@@ -697,8 +711,21 @@
 
         const btnReset5 = document.getElementById("btnResetPreProg");
         if (btnReset5 && typeof onResetProgress === "function") {
-          btnReset5.addEventListener("click", () => {
-            if (confirm("Reset seluruh progres 6 tes BOD-5 dan mulai dari awal?")) {
+          btnReset5.addEventListener("click", async () => {
+            const ok = await window.SimetaDialog.confirm({
+              variant: "danger",
+              icon: "refresh",
+              badge: "RESET PROGRES BOD-5",
+              title: "Ulangi Seluruh 6 Tes BOD-5?",
+              message: "Seluruh progres 6 aktivitas Virtual Assessment BOD-5 yang sudah tersimpan akan direset dan Anda akan memulai kembali dari awal.",
+              callout: {
+                type: "danger",
+                text: "Tindakan ini akan menghapus progres tersimpan untuk sesi BOD-5 saat ini."
+              },
+              cancelText: "Batal",
+              confirmText: "↻ Ya, Reset & Mulai Awal"
+            });
+            if (ok) {
               onResetProgress();
             }
           });
@@ -792,6 +819,18 @@
               ${gradeId === "BOD-5" ? "Lanjut ke Main Assessment: Case Study + Async Presentation →" : "Lanjut ke Main Assessment: Simulasi PortrAI →"}
             </button>
           </div>
+
+          <div class="home-playbook-banner" style="margin-top:18px;">
+            <div>
+              <div class="home-pb-kicker">PERSIAPAN MAIN ASSESSMENT (PORTRAI DDI)</div>
+              <div class="home-pb-title">Pelajari Video Tutorial Platform &amp; Latar Belakang Perusahaan (AMBOJA)</div>
+              <div class="home-pb-desc">Anda dapat mempelajari 9 video panduan penggunaan platform serta membaca 10 halaman profil &amp; struktur organisasi perusahaan simulasi sekarang sebelum memulai ujian.</div>
+            </div>
+            <div class="home-pb-btns">
+              <button type="button" class="btn btn-primary btn-sm" id="btnLobbyOpenPlaybook">🎬 Video Panduan Platform (9 Video)</button>
+              <button type="button" class="btn btn-accent btn-sm" id="btnLobbyOpenOverview">📖 Baca Latar Belakang Perusahaan (AMBOJA)</button>
+            </div>
+          </div>
         </div>
       `;
 
@@ -813,8 +852,21 @@
       }
       const btnReset = document.getElementById("btnResetPreProg");
       if (btnReset && typeof onResetProgress === "function") {
-        btnReset.addEventListener("click", () => {
-          if (confirm("Reset seluruh progres Pre-Assessment (Personality Test & CAP) untuk grade ini dan mulai dari awal?")) {
+        btnReset.addEventListener("click", async () => {
+          const ok = await window.SimetaDialog.confirm({
+            variant: "danger",
+            icon: "refresh",
+            badge: "RESET PRE-ASSESSMENT",
+            title: "Ulangi Progres Pre-Assessment?",
+            message: "Seluruh progres Pre-Assessment (Personality Test & CAP) untuk grade ini akan direset dan Anda akan memulai kembali dari awal.",
+            callout: {
+              type: "danger",
+              text: "Progres Personality Test & CAP yang tersimpan untuk grade ini akan dihapus."
+            },
+            cancelText: "Batal",
+            confirmText: "↻ Ya, Reset & Mulai Awal"
+          });
+          if (ok) {
             onResetProgress();
           }
         });
@@ -824,6 +876,18 @@
         if (!bothPreDone) return;
         onLaunchMainAssessment();
       });
+      const bLobPb = document.getElementById("btnLobbyOpenPlaybook");
+      if (bLobPb) {
+        bLobPb.addEventListener("click", () => {
+          if (window.PortraiPlaybook) window.PortraiPlaybook.openModal("playbook", data.roleLabel || "GM of Earth Manufacturing");
+        });
+      }
+      const bLobOv = document.getElementById("btnLobbyOpenOverview");
+      if (bLobOv) {
+        bLobOv.addEventListener("click", () => {
+          if (window.PortraiPlaybook) window.PortraiPlaybook.openModal("overview", data.roleLabel || "GM of Earth Manufacturing");
+        });
+      }
     }
 
     draw();

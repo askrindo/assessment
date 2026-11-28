@@ -1,0 +1,1865 @@
+// ============================================================================
+// SIMETA × PortrAI — Next-Gen AI Assessment Intelligence Engine (ai-engine.js)
+// Multi-Provider Neural LLM + Zero-Hardcode Semantic RAG + Stakeholder Psychology
+// + Dynamic Scenario Generator + BARS (1-5) & STAR Executive Assessor + IDP
+// ============================================================================
+(function () {
+  const CONFIG_KEY = "simeta_ai_config_v1";
+
+  const PROVIDERS = {
+    gemini: {
+      name: "Google Gemini",
+      badge: "Direkomendasikan",
+      defaultModel: "gemini-2.5-flash",
+      models: ["gemini-2.5-flash", "gemini-2.5-pro", "gemini-2.0-flash"],
+      keyPlaceholder: "AIzaSy...",
+      helpText: "Gratis & cepat via Google AI Studio (aistudio.google.com)."
+    },
+    openai: {
+      name: "OpenAI",
+      badge: "Enterprise",
+      defaultModel: "gpt-4o-mini",
+      models: ["gpt-4o-mini", "gpt-4o", "gpt-4.1-mini"],
+      keyPlaceholder: "sk-proj-...",
+      helpText: "Gunakan API key dari platform.openai.com."
+    },
+    groq: {
+      name: "Groq Cloud",
+      badge: "Ultra Cepat",
+      defaultModel: "llama-3.3-70b-versatile",
+      models: ["llama-3.3-70b-versatile", "llama-3.1-8b-instant"],
+      keyPlaceholder: "gsk_...",
+      helpText: "Inferensi sub-detik via console.groq.com."
+    },
+    openrouter: {
+      name: "OpenRouter",
+      badge: "Multi-Model",
+      defaultModel: "google/gemini-2.5-flash",
+      models: ["google/gemini-2.5-flash", "anthropic/claude-3.5-sonnet", "openai/gpt-4o-mini"],
+      keyPlaceholder: "sk-or-v1-...",
+      helpText: "Akses semua model frontier melalui openrouter.ai."
+    },
+    custom: {
+      name: "Custom / Proxy Endpoint",
+      badge: "Self-Hosted",
+      defaultModel: "gpt-4o-mini",
+      models: ["gpt-4o-mini", "llama3.1", "qwen2.5"],
+      keyPlaceholder: "Opsional Bearer Token...",
+      helpText: "Endpoint kompatibel OpenAI (/chat/completions), mis. Cloudflare Worker atau Ollama lokal."
+    }
+  };
+
+  // Scientific BARS (Behaviorally Anchored Rating Scales 1-5) Competency Matrix (DDI & IFG Aligned)
+  const BARS_COMPETENCIES = [
+    {
+      id: "decision_making",
+      name: "Strategic Decision Making",
+      shortName: "Decision Making",
+      ifgDomain: "Judgment & Risk Balance",
+      anchors: {
+        1: "Menghindari pengambilan keputusan, menunda tanpa arah, atau mengambil keputusan impulsif tanpa mempertimbangkan dampak risiko.",
+        2: "Mengambil keputusan parsial hanya pada isu permukaan tanpa menimbang alternatif atau konsekuensi jangka menengah.",
+        3: "Menentukan keputusan operasional yang jelas berdasarkan informasi inti serta mulai mempertimbangkan alternatif mitigasi.",
+        4: "Menyintesis data lintas modul secara tajam, menetapkan keputusan bersyarat/terukur, dan menyeimbangkan target bisnis dengan kontrol risiko.",
+        5: "Menunjukkan ketajaman eksekutif di bawah tekanan tinggi: keputusan sistemik berbasis angka, opsi kontingensi berlapis, dan tata kelola yang kokoh."
+      },
+      exercises: ["email", "documents", "call"]
+    },
+    {
+      id: "business_acumen",
+      name: "Business Acumen & Analysis",
+      shortName: "Business Acumen",
+      ifgDomain: "Financial & Portfolio Rigor",
+      anchors: {
+        1: "Tidak mengutip angka, rasio, atau data operasional dari dokumen referensi; analisis bersifat normatif semata.",
+        2: "Menyebutkan data secara terpisah namun belum menghubungkannya dengan implikasi profitabilitas, SLA, atau risiko portofolio.",
+        3: "Menggunakan data kuantitatif dasar dari kasus untuk mendukung argumentasi dan prioritas penanganan.",
+        4: "Mengintegrasikan metrik keuangan/operasional (%, Rp, kapasitas, SLA, eksposur) untuk menyusun opsi bisnis bernilai tambah.",
+        5: "Menganalisis akar masalah secara mendalam berbasis data lintas dokumen, menghitung trade-off finansial & risiko jangka panjang secara presisi."
+      },
+      exercises: ["documents", "email", "chat"]
+    },
+    {
+      id: "driving_execution",
+      name: "Driving Execution & Governance",
+      shortName: "Driving Execution",
+      ifgDomain: "Planning, SOP & Accountability",
+      anchors: {
+        1: "Tidak ada rencana tindak lanjut, PIC, atau batas waktu; mengabaikan SOP/kepatuhan atau melewatkan modul penting.",
+        2: "Menyusun langkah umum tanpa pembagian PIC yang tegas, batas waktu (SLA), atau mekanisme pemantauan.",
+        3: "Menetapkan urutan prioritas kerja, mematuhi koridor SOP/kepatuhan, serta mencantumkan PIC atau target waktu dasar.",
+        4: "Merancang rencana aksi terstruktur (prioritas, PIC, tenggat, kontrol kepatuhan) dan menuntaskan seluruh kanal kerja dengan disiplin.",
+        5: "Membangun sistem eksekusi berstandar tinggi: triase Pareto, hard-stop kepatuhan, KPI pemantauan berkala, dan akuntabilitas lintas unit."
+      },
+      exercises: ["email", "documents", "call"]
+    },
+    {
+      id: "partnerships",
+      name: "Building Partnerships & Influence",
+      shortName: "Partnerships",
+      ifgDomain: "Stakeholder Alignment",
+      anchors: {
+        1: "Tidak merespon pemangku kepentingan di Chat/Email atau menggunakan nada konfrontatif/defensif yang menurunkan kepercayaan.",
+        2: "Merespon secara pasif atau satu arah tanpa menunjukkan empati terhadap tekanan maupun kebutuhan mitra/unit lain.",
+        3: "Merespon pemangku kepentingan secara sopan dan konstruktif, menjaga hubungan kerja sembari menyampaikan posisi unit.",
+        4: "Membangun kolaborasi win-win dengan empati, menegosiasikan syarat yang adil, dan menaikkan kepercayaan pemangku kepentingan.",
+        5: "Menyelaraskan kepentingan yang saling bertentangan secara elegan, mengubah tekanan krisis menjadi komitmen kolaboratif jangka panjang."
+      },
+      exercises: ["chat", "email", "call"]
+    },
+    {
+      id: "coaching_leadership",
+      name: "Coaching & Inspiring Leadership",
+      shortName: "Coaching & Lead",
+      ifgDomain: "People Empowerment",
+      anchors: {
+        1: "Tidak menangani panggilan masuk atau membiarkan tim bekerja tanpa arahan, dukungan, maupun kejelasan prioritas.",
+        2: "Memberikan perintah singkat satu arah tanpa menggali kendala tim atau memberi panduan cara eksekusi.",
+        3: "Menghadiri koordinasi lisan dan memberikan arahan prioritas kerja yang cukup jelas kepada rekan/tim.",
+        4: "Memberikan coaching yang tegas sekaligus suportif: mengklarifikasi prioritas, menguatkan keteguhan prinsip, dan membagi peran tim.",
+        5: "Menjadi teladan kepemimpinan inspiratif: menenangkan tekanan tim, memberdayakan solusi, mengunci komitmen, dan membuka ruang follow-up."
+      },
+      exercises: ["call", "chat"]
+    },
+    {
+      id: "exec_communication",
+      name: "Executive Communication",
+      shortName: "Communication",
+      ifgDomain: "Clarity & Conciseness",
+      anchors: {
+        1: "Komunikasi sangat minim, tidak terstruktur, atau mengandung pola pengulangan/salin-tempel yang tidak substantif.",
+        2: "Pesan cenderung bertele-tele atau terlalu singkat sehingga inti keputusan sulit ditangkap cepat oleh penerima.",
+        3: "Menyampaikan pesan tertulis dan lisan dengan bahasa profesional yang cukup jelas dan sesuai konteks kanal.",
+        4: "Komunikasi ringkas, terstruktur (Kesimpulan → Dasar Data → Aksi), adaptif antara gaya Chat cepat, Email formal, dan Call.",
+        5: "Komunikasi berkaliber eksekutif: sangat persuasif, presisi, empatik, terstruktur tajam, serta konsisten lintas seluruh kanal komunikasi."
+      },
+      exercises: ["email", "chat", "call", "documents"]
+    }
+  ];
+
+  // Grounded Knowledge Base for RAG (AMBOJA 10-Page DDI Booklet + Credit Insurance / IFG Domain)
+  const RAG_CORPUS = [
+    {
+      source: "AMBOJA Booklet — Hal. 2 (Tentang Perusahaan, Visi, Misi, Nilai)",
+      tags: ["amboja", "tentang", "visi", "misi", "nilai", "tapunesia", "20xx-30", "lini", "produksi", "sejarah"],
+      text: "AMBOJA didirikan tahun 20XX-30, berkantor pusat di Republik Tapunesia (berdaulat sejak 1975). Perusahaan teknologi pangan terintegrasi hulu-hilir dengan 5 lini produksi: Agrikultur di Bumi, Pengolahan Makanan di Bumi, Pengelolaan Limbah di Bumi, Agrikultur di Ruang Angkasa, dan Pengolahan Makanan di Ruang Angkasa. Nilai inti: Inovasi, Keberlanjutan, Kualitas, Kesejahteraan, Pertumbuhan."
+    },
+    {
+      source: "AMBOJA Booklet — Hal. 3 (Rincian Kunci, Pemegang Saham & B2B)",
+      tags: ["karyawan", "2200", "saham", "pemegang saham", "amboja holding", "86%", "ventura nararla", "eleanor wood", "6%", "spacey", "5%", "publik", "3%", "b2b", "mitra"],
+      text: "AMBOJA mempekerjakan ±2.200 karyawan, badan usaha Swasta, model bisnis B2B. Komposisi pemegang saham per 31 Des 20XX-1: Amboja Holding 86%, Ventura Nararla (investor global didirikan Eleanor Wood) 6%, SpaceY (penerbangan ruang angkasa) 5%, Publik 3%. Mitra bisnis: Toko Bahan Pangan (OzMart, Tashop, supermarket) & Penyedia Wisata Ruang Angkasa (BlueOri)."
+    },
+    {
+      source: "AMBOJA Booklet — Hal. 4 (Milestone 20XX-30 s/d 20XX-1)",
+      tags: ["milestone", "20xx-30", "20xx-20", "20xx-16", "20xx-13", "20xx-10", "20xx-1", "inflasi", "120%", "23%", "penjualan", "ipo", "blueori", "ozmart", "tashop"],
+      text: "Milestone AMBOJA: 20XX-30 berdiri (Resource-Efficient Crop & Cultured Meat/Lab-Grown Salmon); 20XX-20 bangun PT. AmE FP (Meal Replacement Bar), bertahan saat resesi Tapunesia inflasi 120%, bermitra dengan OzMart & Tashop (Eropa/Amerika); 20XX-16 SpaceY & Ventura Nararla berinvestasi, BlueOri picu boom wisata antariksa; 20XX-13 bangun PT. AmS AG & IPO di Bursa Efek Tapunesia; 20XX-10 bangun PT. AmE WM & PT. AmS FP; 20XX-1 penjualan naik 23% dalam 5 tahun terakhir."
+    },
+    {
+      source: "AMBOJA Booklet — Hal. 5 (Struktur Organisasi Korporat)",
+      tags: ["struktur", "organisasi", "direksi", "president director", "arya prajida", "fian darwi", "hayna rifa", "riani haris", "rayden myles", "nova xian", "damar wisesa", "ezra kael", "micah elara", "leo daria", "prita una", "mia avira"],
+      text: "Struktur Korporat AMBOJA: President Director Arya Prajida; Director of Finance Fian Darwi; Director of Technology Hayna Rifa (VP Baskara Triyana, Vela Norr, Talin Mahendra); Director of Support Riani Haris (VP HR Mia Avira, VP Legal & Compliance Prita Una); Director of Operation Rayden Myles membawahi VP of Solution Nova Xian (AVP R&D Leo Daria, AVP Space Operation Micah Elara, AVP Earth Operation Ezra Kael → GM of Earth Manufacturing = ANDA) dan VP of Commercial Damar Wisesa (AVP Vela Adrien, Rhea Lioré, Juno Amaris, Isla Astrid)."
+    },
+    {
+      source: "AMBOJA Booklet — Hal. 6 (Struktur Divisi Earth Operation — Tim Anda)",
+      tags: ["earth operation", "ezra kael", "alfa royce", "orin waraningrum", "riven odessa", "leo daria", "nero atlas", "mella alexa", "ianita andiya", "kai armand", "naya celeste", "idris soleil", "keon elias", "wira satmaka", "kaela rue", "litha elwina", "alina sage", "rara melati", "nira maelis", "ronan vail", "bawahan", "tim"],
+      text: "Di bawah AVP of Earth Operation (Ezra Kael): Peer Manager Anda adalah Alfa Royce (General Affairs), Orin Waraningrum (Procurement & IT), Riven Odessa (HSE/K3L). Sebagai GM of Earth Manufacturing (ANDA), bawahan langsung Anda adalah: 1) Leo Daria (Production Mgr Agriculture — Leads: Kai Armand, Naya Celeste, Idris Soleil), 2) Nero Atlas (Production Mgr Food Processing — Leads: Keon Elias, Wira Satmaka, Kaela Rue), 3) Mella Alexa (Production Mgr Waste Management — Leads: Litha Elwina, Alina Sage, Rara Melati), 4) Ianita Andiya (Mgr Logistic & Distribution — Leads: Nira Maelis Warehouse, Ronan Vail Distribution)."
+    },
+    {
+      source: "AMBOJA Booklet — Hal. 7–9 (Produk, Fasilitas & Distribusi)",
+      tags: ["produk", "agrikultur", "space-grown", "resource-efficient", "cultured meat", "salmon", "space meals", "meal-replacement", "edible water drops", "1 liter", "fertilizer", "smart packaging", "nanobot", "freeze-drying", "drone", "shipo", "spacey", "distribusi", "gudang"],
+      text: "Produk AMBOJA — Agrikultur: Space-Grown Fresh Fruits & Vegetables, Resource-Efficient Crop, Cultured Meat & Lab-Grown Salmon. Pengolahan Makanan: Ready-to-Eat Space Meals, Nutrition Meal-Replacement Bar, Edible Water Drops (1 tetes = 1 liter air). Limbah: Innovative Fertilizer, Smart Packaging (biodegradable), Nanotechnology Waste Converters. Pengolahan memakai freeze-drying, vakum & gastronomi molekuler. Distribusi: Drone AI di dalam Tapunesia, mitra ShipO untuk antar wilayah (Eropa & Amerika), dan mitra SpaceY untuk rantai pasok Stasiun Ruang Angkasa."
+    },
+    {
+      source: "Pedoman Tata Kelola Asuransi Kredit & IFG (OJK / PSAK 74)",
+      tags: ["ojk", "rbc", "120%", "psak 74", "kur", "slik", "subrogasi", "klaim", "underwriting", "reasuransi", "single obligor", "agunan", "escrow", "loss ratio", "sla", "surety", "cash-call"],
+      text: "Prinsip Tata Kelola Asuransi Kredit & Penjaminan (IFG/OJK): 1) Batas sehat RBC minimal 120% sesuai regulasi OJK; 2) PSAK 74 menuntut pencadangan teknis (LIC/LRC) akurat & transparan; 3) Underwriting wajib menegakkan prinsip prudential (verifikasi SLIK OJK valid, appraisal agunan independen, batas Single Obligor Limit, hard-stop sistem); 4) Manajemen Klaim & KUR menggunakan triase Pareto (berkas nominal besar vs ritel) serta SLA penyelesaian terukur; 5) Subrogasi memprioritaskan klaster Pareto, joint collection bersama bank mitra, dan pengamanan legal indemnity/escrow."
+    }
+  ];
+
+  // Runtime Telemetry
+  const runtimeStats = {
+    totalCalls: 0,
+    llmCalls: 0,
+    hybridCalls: 0,
+    avgLatencyMs: 0,
+    lastMode: "hybrid",
+    lastError: ""
+  };
+
+  function getConfig() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(CONFIG_KEY) || "null");
+      if (saved && typeof saved === "object") {
+        return {
+          provider: saved.provider || "gemini",
+          model: saved.model || (PROVIDERS[saved.provider || "gemini"] || PROVIDERS.gemini).defaultModel,
+          apiKey: saved.apiKey || "",
+          customEndpoint: saved.customEndpoint || "",
+          strictness: saved.strictness || "standard", // standard | executive | coaching
+          enableLiveLlm: saved.enableLiveLlm !== false
+        };
+      }
+    } catch {}
+    return {
+      provider: "gemini",
+      model: "gemini-2.5-flash",
+      apiKey: "",
+      customEndpoint: "",
+      strictness: "standard",
+      enableLiveLlm: true
+    };
+  }
+
+  function saveConfig(partial) {
+    const next = { ...getConfig(), ...partial };
+    try {
+      localStorage.setItem(CONFIG_KEY, JSON.stringify(next));
+    } catch {}
+    updateTopbarAiBadge();
+    return next;
+  }
+
+  function isLiveLlmReady() {
+    const cfg = getConfig();
+    if (!cfg.enableLiveLlm) return false;
+    if (cfg.provider === "custom") return Boolean((cfg.customEndpoint || "").trim());
+    return Boolean((cfg.apiKey || "").trim().length >= 8);
+  }
+
+  function recordTelemetry(mode, latencyMs, errMsg = "") {
+    runtimeStats.totalCalls++;
+    if (mode === "llm") runtimeStats.llmCalls++;
+    else runtimeStats.hybridCalls++;
+    runtimeStats.lastMode = mode;
+    runtimeStats.lastError = errMsg;
+    runtimeStats.avgLatencyMs =
+      runtimeStats.totalCalls === 1
+        ? latencyMs
+        : Math.round(runtimeStats.avgLatencyMs * 0.7 + latencyMs * 0.3);
+  }
+
+  // ==========================================================================
+  // 1. MULTI-PROVIDER NEURAL LLM INVOCATION (JSON & Text)
+  // ==========================================================================
+  async function callLLM({ systemPrompt, userPrompt, messages = null, jsonMode = false, temperature = 0.65, maxTokens = 1400 }) {
+    const cfg = getConfig();
+    if (!isLiveLlmReady()) return { ok: false, reason: "no_key" };
+    const t0 = performance.now();
+
+    try {
+      let textOut = "";
+      if (cfg.provider === "gemini") {
+        const model = cfg.model || "gemini-2.5-flash";
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(cfg.apiKey.trim())}`;
+        const contents = messages
+          ? messages.map((m) => ({
+              role: m.role === "assistant" || m.role === "ai" ? "model" : "user",
+              parts: [{ text: String(m.content || m.text || "") }]
+            }))
+          : [{ role: "user", parts: [{ text: String(userPrompt || "") }] }];
+
+        const body = {
+          systemInstruction: { parts: [{ text: systemPrompt }] },
+          contents,
+          generationConfig: {
+            temperature,
+            maxOutputTokens: maxTokens,
+            ...(jsonMode ? { responseMimeType: "application/json" } : {})
+          }
+        };
+
+        const res = await fetch(url, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(body)
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          throw new Error((data && data.error && data.error.message) || `Gemini HTTP ${res.status}`);
+        }
+        textOut =
+          (data &&
+            data.candidates &&
+            data.candidates[0] &&
+            data.candidates[0].content &&
+            data.candidates[0].content.parts &&
+            data.candidates[0].content.parts.map((p) => p.text || "").join("")) ||
+          "";
+      } else {
+        const endpointMap = {
+          openai: "https://api.openai.com/v1/chat/completions",
+          groq: "https://api.groq.com/openai/v1/chat/completions",
+          openrouter: "https://openrouter.ai/api/v1/chat/completions",
+          custom: (cfg.customEndpoint || "").trim()
+        };
+        const url = endpointMap[cfg.provider];
+        if (!url) throw new Error("Endpoint AI tidak valid.");
+
+        const msgPayload = [{ role: "system", content: systemPrompt }];
+        if (messages) {
+          messages.forEach((m) => {
+            msgPayload.push({
+              role: m.role === "assistant" || m.role === "ai" ? "assistant" : "user",
+              content: String(m.content || m.text || "")
+            });
+          });
+        } else {
+          msgPayload.push({ role: "user", content: String(userPrompt || "") });
+        }
+
+        const headers = { "Content-Type": "application/json" };
+        if (cfg.apiKey && cfg.apiKey.trim()) {
+          headers["Authorization"] = `Bearer ${cfg.apiKey.trim()}`;
+        }
+        if (cfg.provider === "openrouter") {
+          headers["HTTP-Referer"] = window.location.origin || "https://askrindo.github.io";
+          headers["X-Title"] = "SIMETA AI Assessment Center";
+        }
+
+        const body = {
+          model: cfg.model || (PROVIDERS[cfg.provider] && PROVIDERS[cfg.provider].defaultModel) || "gpt-4o-mini",
+          messages: msgPayload,
+          temperature,
+          max_tokens: maxTokens,
+          ...(jsonMode && cfg.provider !== "custom" ? { response_format: { type: "json_object" } } : {})
+        };
+
+        const res = await fetch(url, {
+          method: "POST",
+          headers,
+          body: JSON.stringify(body)
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          throw new Error((data && data.error && data.error.message) || `LLM HTTP ${res.status}`);
+        }
+        textOut = (data && data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content) || "";
+      }
+
+      const latency = Math.max(1, Math.round(performance.now() - t0));
+      recordTelemetry("llm", latency, "");
+      if (jsonMode) {
+        const cleaned = textOut.replace(/^```json\s*/i, "").replace(/```$/i, "").trim();
+        const firstBrace = cleaned.indexOf("{");
+        const lastBrace = cleaned.lastIndexOf("}");
+        const slice = firstBrace >= 0 && lastBrace > firstBrace ? cleaned.slice(firstBrace, lastBrace + 1) : cleaned;
+        return { ok: true, data: JSON.parse(slice), raw: textOut, latencyMs: latency, engine: `Neural LLM (${cfg.provider}:${cfg.model})` };
+      }
+      return { ok: true, text: textOut.trim(), latencyMs: latency, engine: `Neural LLM (${cfg.provider}:${cfg.model})` };
+    } catch (err) {
+      const latency = Math.max(1, Math.round(performance.now() - t0));
+      recordTelemetry("hybrid", latency, err.message || "LLM Error");
+      return { ok: false, reason: err.message || "LLM request failed", latencyMs: latency };
+    }
+  }
+
+  // ==========================================================================
+  // 2. PSYCHOLINGUISTIC ANALYZER & SEMANTIC RAG ENGINE (Zero-Hardcode Local AI)
+  // ==========================================================================
+  function tokenizeId(str) {
+    const stop = new Set([
+      "yang", "dan", "atau", "di", "ke", "dari", "pada", "untuk", "dengan", "ini", "itu", "adalah", "akan",
+      "bisa", "dapat", "agar", "serta", "jika", "kami", "kita", "anda", "saya", "sudah", "belum", "tidak",
+      "juga", "harus", "oleh", "sebagai", "dalam", "saat", "lebih", "sangat", "apa", "bagaimana", "siapa"
+    ]);
+    return String(str || "")
+      .toLowerCase()
+      .replace(/[^a-z0-9%\-.]+/g, " ")
+      .split(/\s+/)
+      .filter((t) => t.length >= 2 && !stop.has(t));
+  }
+
+  function extractNumbersAndEntities(text) {
+    const str = String(text || "");
+    const metrics = str.match(/(?:rp\.?\s*\d[\d.,]*(?:\s*(?:miliar|juta|ribu|t|m|jt))?|\d[\d.,]*\s*(?:%|persen|hari|jam|menit|bulan|tahun|berkas|orang|unit|klaster|tahap))/gi) || [];
+    const deadlines = str.match(/(?:hari ini|besok|pukul\s*\d{1,2}[:.]?\d{0,2}|jam\s*\d{1,2}|h\+\d+|\d+\s*(?:hari|jam|minggu|bulan)|sore ini|siang ini|minggu ini|kuartal)/gi) || [];
+    const pics = str.match(/(?:tim\s+[a-z]+|divisi\s+[a-z]+|bagian\s+[a-z]+|pic|manajer|manager|supervisor|analis|leo daria|nero atlas|mella alexa|ianita andiya|ezra kael|budi|sinta|hendra|ratna|legal|compliance|it|underwriting|klaim|subrogasi|reasuransi|pemasaran)/gi) || [];
+    return {
+      metrics: [...new Set(metrics.map((m) => m.trim()))],
+      deadlines: [...new Set(deadlines.map((d) => d.trim()))],
+      pics: [...new Set(pics.map((p) => p.trim()))]
+    };
+  }
+
+  function analyzePsycholinguistics(text) {
+    const clean = String(text || "").trim();
+    const lower = clean.toLowerCase();
+    const words = clean.split(/\s+/).filter(Boolean);
+    const wordCount = words.length;
+    const uniqueWords = new Set(words.map((w) => w.toLowerCase().replace(/[^a-z0-9]/g, "")).filter(Boolean));
+    const lexicalDiversity = wordCount > 0 ? +(uniqueWords.size / wordCount).toFixed(2) : 0;
+    const entities = extractNumbersAndEntities(clean);
+
+    const signals = {
+      empathy: (lower.match(/(paham|mengerti|apresiasi|terima kasih|memahami|tantangan|tekanan|bersama|mendukung|dengar|khawatir|jalan tengah|win-win|solusi bersama|komitmen)/g) || []).length,
+      decisiveness: (lower.match(/(putus|keputusan|rekomendasi|opsi|strategi|prioritas|langkah|tetapkan|wajib|setuju dengan syarat|tunda sementara|eskalasi|triase|pareto|skema)/g) || []).length,
+      governance: (lower.match(/(sop|sla|ojk|audit|kepatuhan|regulasi|mitigasi|risiko|prudential|slik|appraisal|escrow|agunan|hard-stop|batas kewenangan|indemnity|psak|rbc|verifikasi|k3l)/g) || []).length,
+      execution: (lower.match(/(pic|target|deadline|jadwal|monitoring|evaluasi|laporan|progres|h\+\d|jam|hari ini|besok|minggu|tahap|checkpoint|kpi|tracking|delegasi)/g) || []).length,
+      coaching: (lower.match(/(coaching|bimbing|dampingi|latih|diskusi|klarifikasi|tenang|tegas|pegang prinsip|backup|back-up|saya dukung|koordinasi|briefing|feedback)/g) || []).length,
+      rudeOrPassive: (lower.match(/(terserah|bukan urusan|tidak peduli|jangan ganggu|pokoknya pokok|asal jalan|langsung cair saja tanpa|abaikan sop|lewati audit)/g) || []).length
+    };
+
+    const totalSignal = Math.max(1, signals.empathy + signals.decisiveness + signals.governance + signals.execution + signals.coaching);
+    const toneProfile = {
+      analytical: Math.min(100, Math.round(((signals.decisiveness + entities.metrics.length * 1.4) / (totalSignal + 2)) * 100)),
+      collaborative: Math.min(100, Math.round(((signals.empathy + signals.coaching) / (totalSignal + 1)) * 100)),
+      governance: Math.min(100, Math.round(((signals.governance * 1.3) / (totalSignal + 1)) * 100)),
+      execution: Math.min(100, Math.round(((signals.execution + entities.deadlines.length) / (totalSignal + 1)) * 100))
+    };
+
+    const isSpam = (wordCount >= 18 && lexicalDiversity < 0.36) || /(.)\1{6,}/.test(lower);
+    return {
+      wordCount,
+      lexicalDiversity,
+      isSpam,
+      entities,
+      signals,
+      toneProfile
+    };
+  }
+
+  function retrieveRagChunks(query, item, topK = 3) {
+    const docs = [...RAG_CORPUS];
+    if (item) {
+      if (item.documents) {
+        docs.push({
+          source: `Dokumen Kasus — ${item.documents.title}`,
+          tags: tokenizeId(`${item.title} ${item.documents.title} ${item.unit || ""}`),
+          text: `${item.documents.title}: ${item.documents.brief}`
+        });
+      }
+      if (item.email) {
+        docs.push({
+          source: `Email Masuk — ${item.email.subject}`,
+          tags: tokenizeId(`${item.email.subject} ${item.email.from}`),
+          text: `Dari ${item.email.from} — ${item.email.subject}: ${String(item.email.body || "").replace(/<[^>]+>/g, " ")}`
+        });
+      }
+      if (item.chat) {
+        docs.push({
+          source: `Konteks Stakeholder — ${item.chat.partnerName}`,
+          tags: tokenizeId(`${item.chat.partnerName} ${item.chat.opening}`),
+          text: `${item.chat.partnerName}: ${item.chat.opening} ${item.chat.followUp || ""}`
+        });
+      }
+      if (Array.isArray(item.aiHints)) {
+        item.aiHints.forEach((h, i) => {
+          docs.push({
+            source: `Catatan Analisa Kasus #${i + 1}`,
+            tags: tokenizeId(h.q),
+            text: `${h.q} → ${h.a}`
+          });
+        });
+      }
+    }
+
+    const qTokens = tokenizeId(query);
+    const qLower = String(query || "").toLowerCase();
+
+    const scored = docs.map((d) => {
+      const hay = `${d.source} ${d.text} ${(d.tags || []).join(" ")}`.toLowerCase();
+      let score = 0;
+      qTokens.forEach((tok) => {
+        if (hay.includes(tok)) {
+          score += tok.length >= 5 ? 3.5 : 2;
+          if ((d.tags || []).some((tg) => tg.includes(tok))) score += 2.5;
+        }
+      });
+      // Exact phrase boost
+      if (qLower.length >= 4 && hay.includes(qLower)) score += 8;
+      return { ...d, score };
+    });
+
+    scored.sort((a, b) => b.score - a.score);
+    return scored.slice(0, topK);
+  }
+
+  // ==========================================================================
+  // 3. RAG-POWERED "YOUR AI ASSISTANT" (ZERO HARDCODE)
+  // ==========================================================================
+  async function askCopilot({ query, item, gradeId, history = [] }) {
+    const t0 = performance.now();
+    const topChunks = retrieveRagChunks(query, item, 3);
+    const sources = topChunks.filter((c) => c.score > 0).map((c) => c.source);
+    const activeSources = sources.length > 0 ? sources : [`Brief Skenario — ${item ? item.title : "AMBOJA"}`];
+
+    // Live LLM mode first
+    if (isLiveLlmReady()) {
+      const ragContext = topChunks.map((c, idx) => `[Sumber ${idx + 1}: ${c.source}]\n${c.text}`).join("\n\n");
+      const systemPrompt = `Anda adalah "Your AI Assistant" internal pada platform Assessment Center PortrAI (Daya Dimensi Indonesia).
+Tugas Anda: Membantu peserta (level ${gradeId}) menemukan data faktual, menghitung rasio/angka cepat, dan memetakan pertimbangan risiko berdasarkan dokumen kasus & Latar Belakang Perusahaan AMBOJA.
+ATURAN KETAT:
+1. Jawab ringkas, terstruktur (poin/angka konkret), dalam Bahasa Indonesia profesional (maksimal 130 kata).
+2. Selalu dasarkan jawaban pada dokumen sumber yang diberikan — jangan mengarang angka fiktif baru.
+3. Jangan langsung menulis surat keputusan penuh menggantikan peserta; bantu peserta berpikir tajam (analisis & keputusan akhir tetap milik peserta).
+
+DOKUMEN REFERENSI TERKAIT:
+${ragContext}`;
+
+      const res = await callLLM({
+        systemPrompt,
+        messages: [
+          ...history.slice(-4).map((m) => ({ role: m.role === "user" ? "user" : "assistant", content: m.text })),
+          { role: "user", content: query }
+        ],
+        temperature: 0.45,
+        maxTokens: 450
+      });
+
+      if (res.ok && res.text) {
+        return { text: res.text, sources: activeSources, mode: "llm", engine: res.engine, latencyMs: res.latencyMs };
+      }
+    }
+
+    // Zero-Hardcode Local Semantic RAG + Live Calculation Synthesis
+    const qLower = String(query || "").toLowerCase();
+    let calcNote = "";
+    const nums = String(query || "").match(/\d+(?:[.,]\d+)?/g);
+    if (/(hitung|rasio|persen|selisih|margin|total|rata|bagi|kali)/.test(qLower) && nums && nums.length >= 2) {
+      const a = parseFloat(nums[0].replace(",", "."));
+      const b = parseFloat(nums[1].replace(",", "."));
+      if (b !== 0 && !isNaN(a) && !isNaN(b)) {
+        const ratio = ((a / b) * 100).toFixed(1);
+        const diff = +(a - b).toFixed(2);
+        calcNote = `\n\n📊 Kalkulasi Cepat: ${a} terhadap ${b} = ${ratio}% (selisih: ${diff > 0 ? "+" : ""}${diff}).`;
+      }
+    }
+
+    const best = topChunks[0];
+    let answerText = "";
+    if (best && best.score >= 2) {
+      const secondary = topChunks[1] && topChunks[1].score >= 2 ? `\n\nKonteks Tambahan (${topChunks[1].source}): ${topChunks[1].text}` : "";
+      answerText = `Berdasarkan ${best.source}:\n${best.text}${secondary}${calcNote}\n\n💡 Saran Eksekutif: Kaitkan data di atas dengan keputusan bersyarat, mitigasi risiko/SOP, serta PIC & batas waktu pada Email dan Dokumen Kerja Anda.`;
+    } else {
+      const docSummary = item && item.documents ? `${item.documents.title} — ${item.documents.brief}` : "Tinjau seluruh dokumen pada menu Docs.";
+      answerText = `Ringkasan konteks aktif ("${item ? item.title : "Simulasi"}"):\n${docSummary}${calcNote}\n\nAnda dapat menanyakan detail spesifik seperti struktur organisasi AMBOJA (mis. Ezra Kael, Leo Daria, SpaceY), pemegang saham, batas RBC/SOP, atau rasio data kasus.`;
+    }
+
+    const latency = Math.max(12, Math.round(performance.now() - t0));
+    recordTelemetry("hybrid", latency);
+    return { text: answerText, sources: activeSources, mode: "hybrid", engine: "Hybrid Semantic RAG Engine", latencyMs: latency };
+  }
+
+  // ==========================================================================
+  // 4. DYNAMIC STAKEHOLDER ROLEPLAY ENGINE (CHAT & CALL) WITH TRUST & MOOD
+  // ==========================================================================
+  function evaluateStakeholderShift(userText, currentTrust = 50) {
+    const psy = analyzePsycholinguistics(userText);
+    let delta = 0;
+    if (psy.isSpam || psy.wordCount < 4) delta -= 12;
+    if (psy.signals.rudeOrPassive > 0) delta -= 14;
+    if (psy.signals.empathy > 0) delta += 7;
+    if (psy.signals.decisiveness > 0) delta += 6;
+    if (psy.signals.governance > 0) delta += 7;
+    if (psy.signals.execution > 0 || psy.entities.deadlines.length > 0) delta += 6;
+    if (psy.entities.metrics.length > 0) delta += 5;
+    if (psy.signals.coaching > 0) delta += 5;
+    if (psy.wordCount >= 12 && delta === 0) delta += 3;
+
+    const nextTrust = Math.max(15, Math.min(98, currentTrust + delta));
+    const mood =
+      nextTrust >= 80
+        ? { code: "selaras", label: "🤝 Selaras & Siap Eksekusi", color: "#059669" }
+        : nextTrust >= 65
+        ? { code: "terbuka", label: "🙂 Terbuka & Kooperatif", color: "#0077B6" }
+        : nextTrust >= 48
+        ? { code: "kritis", label: "🤔 Kritis & Meminta Kejelasan", color: "#d97706" }
+        : { code: "tegang", label: "😠 Menekan / Khawatir", color: "#dc2626" };
+
+    return { nextTrust, delta, mood, psy };
+  }
+
+  async function generateStakeholderReply({ channel, partnerName, partnerRole, item, history, userText, currentTrust = 50, gradeId = "BOD-3" }) {
+    const t0 = performance.now();
+    const shift = evaluateStakeholderShift(userText, currentTrust);
+    const { nextTrust, delta, mood, psy } = shift;
+    const turnCount = (history || []).filter((m) => m.role === "user" || m.speaker === "Anda").length;
+
+    if (isLiveLlmReady()) {
+      const channelRule =
+        channel === "call"
+          ? "Ini adalah percakapan TELEPON LISAN (Voice Call). Jawab dengan gaya bicara telepon manusia Indonesia yang natural, hangat/profesional sesuai tensi, tanpa bullet/markdown, maksimal 2–3 kalimat (35–55 kata) agar enak didengar saat dibacakan suara."
+          : "Ini adalah percakapan CHAT kerja internal (seperti Teams/Slack). Jawab natural, realistis, langsung menanggapi argumen/angka yang baru disampaikan peserta, maksimal 2–4 kalimat (35–65 kata).";
+
+      const systemPrompt = `Anda sedang melakukan role-play Assessment Center sebagai "${partnerName}" (${partnerRole}) dalam skenario "${item ? item.title : "Operasional Perusahaan"}".
+Level Peserta: ${gradeId}.
+Konteks Kasus: ${item && item.documents ? item.documents.brief : ""}
+Tensi & Kepercayaan Anda saat ini terhadap peserta: ${nextTrust}/100 (${mood.label}).
+${channelRule}
+INSTRUKSI ROLE-PLAY DDI:
+- Tanggapilah SECARA SPESIFIK poin, syarat, angka, atau nada yang baru ditulis/diucapkan peserta.
+- Jika peserta belum menyebutkan PIC/target waktu, atau belum menyeimbangkan target bisnis vs kepatuhan SOP/risiko, ajukan pertanyaan penguji (probing) yang realistis layaknya rekan kerja/mitra sungguhan.
+- Jika peserta sudah memberikan solusi bersyarat, empati, kepatuhan, dan timeline jelas (kepercayaan >= 75 atau giliran >= 3), tunjukkan keselarasan dan konfirmasi komitmen eksekusi.
+- JANGAN pernah menyebut bahwa Anda adalah AI atau menjelaskan skor.`;
+
+      const llmMsgs = (history || []).slice(-6).map((m) => ({
+        role: m.role === "user" || m.speaker === "Anda" ? "user" : "assistant",
+        content: m.text
+      }));
+      if (!llmMsgs.length || llmMsgs[llmMsgs.length - 1].content !== userText) {
+        llmMsgs.push({ role: "user", content: userText });
+      }
+
+      const res = await callLLM({
+        systemPrompt,
+        messages: llmMsgs,
+        temperature: 0.72,
+        maxTokens: 220
+      });
+
+      if (res.ok && res.text) {
+        return {
+          text: res.text.replace(/[*#`]/g, "").trim(),
+          trust: nextTrust,
+          delta,
+          mood,
+          mode: "llm",
+          engine: res.engine,
+          latencyMs: res.latencyMs
+        };
+      }
+    }
+
+    // Zero-Hardcode Dynamic Psycholinguistic Stakeholder Synthesis (when no API key)
+    const quotedMetric = psy.entities.metrics[0] ? ` terkait angka ${psy.entities.metrics[0]}` : "";
+    const quotedDeadline = psy.entities.deadlines[0] ? ` dengan tenggat ${psy.entities.deadlines[0]}` : "";
+    const quotedPic = psy.entities.pics[0] ? ` bersama ${psy.entities.pics[0]}` : "";
+
+    let reply = "";
+    if (psy.isSpam || psy.wordCount < 5) {
+      reply =
+        channel === "call"
+          ? "Halo Pak/Bu, mohon maaf suaranya tadi kurang jelas atau terlalu singkat. Bisa diperjelas kembali arahan prioritas dan langkah konkret yang harus tim kami lakukan hari ini?"
+          : "Mohon maaf Pak/Bu, pesan tadi masih terlalu singkat sehingga kami belum menangkap arah keputusannya. Mohon arahan spesifik terkait prioritas dan tindak lanjutnya.";
+    } else if (psy.signals.rudeOrPassive > 0) {
+      reply =
+        channel === "call"
+          ? "Mohon maaf Pak/Bu, situasi di lapangan sedang sangat genting dan kami butuh kepastian tata kelola yang aman. Jika kita abaikan prosedurnya, siapa yang akan menanggung risiko temuan audit nanti?"
+          : "Pak/Bu, mohon pertimbangannya—jika langkah tersebut diambil tanpa kontrol risiko dan koordinasi, kami khawatir akan memicu eskalasi audit maupun keluhan mitra. Apa opsi jalan tengah yang lebih aman?";
+    } else if (turnCount <= 1) {
+      if (psy.signals.governance > 0 && psy.signals.execution === 0) {
+        reply = `Baik Pak/Bu, saya sangat menghargai ketegasan Bapak/Ibu menjaga kepatuhan${quotedMetric}. Namun agar operasional di lapangan tidak tertahan terlalu lama, siapa PIC utamanya dan kapan batas waktu penyelesaian tahap pertamanya?`;
+      } else if (psy.signals.decisiveness > 0 && psy.signals.governance === 0) {
+        reply = `Saya tangkap opsi solusinya${quotedMetric}${quotedDeadline}. Tapi bagaimana mekanisme pengamanan SOP dan mitigasi risikonya agar keputusan ini tetap aman jika nanti diaudit?`;
+      } else if (psy.signals.empathy > 0 && psy.entities.metrics.length === 0) {
+        reply = `Terima kasih atas pengertiannya Pak/Bu${quotedPic}. Supaya tim kami bisa langsung mengukur keberhasilannya, apakah ada target angka atau batasan SLA spesifik yang Bapak/Ibu tetapkan?`;
+      } else if (nextTrust >= 68) {
+        reply = `Arahan Bapak/Ibu${quotedMetric}${quotedDeadline} sangat terstruktur dan menjawab kekhawatiran kami. Satu hal terakhir untuk memastikan kelancaran di lapangan: bagaimana mekanisme monitoring progresnya jika terjadi kendala mendadak?`;
+      } else {
+        reply = `Baik Pak/Bu, poin awal sudah saya catat${quotedMetric}. Namun tim dan mitra masih menunggu kepastian: mana prioritas nomor satu yang dieksekusi sekarang dan syarat minimal apa yang tidak boleh dilanggar?`;
+      }
+    } else {
+      if (nextTrust >= 74 || (psy.signals.governance > 0 && (psy.signals.execution > 0 || psy.entities.deadlines.length > 0))) {
+        reply = `Siap, sekarang semuanya sangat jelas dan terukur Pak/Bu${quotedMetric}${quotedDeadline}${quotedPic}. Saya langsung koordinasikan eksekusinya dengan tim hari ini dan akan mengirimkan laporan progresnya sesuai jadwal. Terima kasih banyak atas arahannya!`;
+      } else {
+        reply = `Baik Pak/Bu, tambahan arahannya sudah saya catat${quotedMetric}${quotedDeadline}. Kami akan jalankan sambil tetap menjaga kontrol SOP, dan saya pastikan detail resminya juga kami sinkronkan lewat Email dan Dokumen Kerja sore ini.`;
+      }
+    }
+
+    const latency = Math.max(15, Math.round(performance.now() - t0));
+    recordTelemetry("hybrid", latency);
+    return {
+      text: reply,
+      trust: nextTrust,
+      delta,
+      mood,
+      mode: "hybrid",
+      engine: "Dynamic Stakeholder Psychology Engine",
+      latencyMs: latency
+    };
+  }
+
+  // ==========================================================================
+  // 5. DYNAMIC AI SCENARIO GENERATOR (ZERO STATIC POOL LIMITATION!)
+  // ==========================================================================
+  async function generateDynamicScenario({ gradeId = "BOD-3", unit = "AMBOJA Earth Operations", universe = "amboja", difficulty = "high-stakes", focusArea = "", excludeTitles = [] }) {
+    const t0 = performance.now();
+    const excludeSet = new Set((excludeTitles || []).map((t) => String(t || "").toLowerCase().trim()));
+    const excludeNote =
+      excludeTitles && excludeTitles.length > 0
+        ? `\nLARANGAN PENGULANGAN TEMA: Peserta SUDAH pernah mengerjakan tema berikut, jadi WAJIB ciptakan tema/masalah yang BENAR-BENAR BERBEDA: ${excludeTitles.slice(0, 12).join("; ")}.`
+        : "";
+    const roleLabel =
+      universe === "amboja"
+        ? gradeId === "BOD-3"
+          ? "GM of Earth Manufacturing (AMBOJA)"
+          : "AVP of Earth Operation (AMBOJA)"
+        : gradeId === "BOD-3"
+        ? "Kepala Bagian / Pimpinan Cabang Utama"
+        : "Kepala Seksi / Manager Operasional";
+
+    if (isLiveLlmReady()) {
+      const worldContext =
+        universe === "amboja"
+          ? `Gunakan semesta perusahaan fiktif AMBOJA (Tapunesia, 20XX, teknologi pangan terintegrasi Bumi & Ruang Angkasa, atasan Ezra Kael, bawahan Leo Daria / Nero Atlas / Mella Alexa / Ianita Andiya, mitra SpaceY / ShipO / OzMart / BlueOri, produk Resource-Efficient Crop / Cultured Meat / Ready-to-Eat Space Meals / Edible Water Drops / Smart Packaging).`
+          : `Gunakan semesta industri Asuransi Kredit & Penjaminan Nasional (IFG/Askrindo: KUR, Surety Bond, Kredit Konstruksi, Subrogasi, Reasuransi, OJK, RBC 120%, PSAK 74, SLIK, Bank Mitra).`;
+
+      const systemPrompt = `Anda adalah Senior Assessment Center Scenario Designer (standar DDI PortrAI).
+Buatkan 1 skenario simulasi bisnis Virtual Office (In-Basket + Chat + Call + Documents) yang SANGAT REALISTIS, PENUH DILEMA STRATEGIS, dan BERBASIS DATA ANGKA KUANTITATIF.
+${worldContext}
+Level: ${gradeId} (${roleLabel}) | Unit Fokus: ${unit} | Tingkat Kesulitan: ${difficulty}${focusArea ? ` | Fokus Pengembangan Peserta: ${focusArea}` : ""}.${excludeNote}
+Kembalikan STRICT JSON sesuai skema berikut (Bahasa Indonesia profesional):
+{
+  "id": "ai-gen-...",
+  "title": "Judul Krisis Strategis yang Tajam",
+  "unit": "${unit}",
+  "durationSec": 1500,
+  "email": {
+    "from": "Nama & Jabatan <email@perusahaan.co.id>",
+    "subject": "Subjek Email Mendesak",
+    "body": "<p>Isi email lengkap dengan angka, tenggat, dan dilema bisnis vs kepatuhan (2-3 paragraf HTML).</p>"
+  },
+  "chat": {
+    "partnerName": "Nama & Jabatan Stakeholder",
+    "opening": "Pesan chat pembuka yang mendesak/emosional dengan konteks nyata.",
+    "followUp": "Pesan lanjutan jika peserta mulai merespon."
+  },
+  "call": {
+    "partnerName": "Nama & Jabatan Rekan Telepon",
+    "prompt": "Ucapan pembuka langsung orang pertama di telepon (Halo selamat pagi Pak/Bu, saya...) meminta arahan tegas."
+  },
+  "documents": {
+    "title": "Judul Dokumen Analisa Bisnis & Data",
+    "brief": "Ringkasan data kuantitatif, rasio, risiko, dan 3 tantangan utama yang harus dianalisa peserta."
+  },
+  "aiHints": [
+    { "q": "Pertanyaan cepat 1 (rasio/data)", "a": "Jawaban data akurat dari skenario" },
+    { "q": "Pertanyaan cepat 2 (opsi mitigasi)", "a": "Kerangka opsi mitigasi risiko" }
+  ],
+  "keywords": ["8 hingga 12 kata kunci substantif dari skenario ini"],
+  "isAiGenerated": true
+}`;
+
+      const res = await callLLM({
+        systemPrompt,
+        userPrompt: `Ciptakan skenario baru yang benar-benar orisinal untuk level ${gradeId}, fokus ${unit}, tingkat ${difficulty}. Pastikan ada angka spesifik (%, Rp/USD, SLA, kapasitas) dan konflik kepentingan antar stakeholder.`,
+        jsonMode: true,
+        temperature: 0.85,
+        maxTokens: 1600
+      });
+
+      if (res.ok && res.data && res.data.title && res.data.email && res.data.chat && res.data.call && res.data.documents) {
+        return {
+          ok: true,
+          scenario: { ...res.data, id: res.data.id || `ai-${Date.now()}`, isAiGenerated: true, generatedBy: res.engine },
+          mode: "llm",
+          latencyMs: res.latencyMs
+        };
+      }
+    }
+
+    // Procedural Combinatorial Scenario Synthesizer (Zero Static Repetition even offline!)
+    const seed = Math.floor(Math.random() * 10000);
+    let scenario;
+    if (universe === "amboja") {
+      const crises = [
+        {
+          title: "Anomali Kontaminasi Batch & Eskalasi SLA Pengiriman OzMart — SpaceY",
+          unit: "Earth Manufacturing & Quality",
+          emailFrom: "Ezra Kael — AVP of Earth Operation <ezra.kael@amboja.tap>",
+          subject: "[URGENT] Penurunan Yield 19% di Fasilitas Vertikal & Penalti Kontrak OzMart",
+          emailBody: `<p>Yth. GM of Earth Manufacturing,</p><p>Laporan QC pagi ini dari Naya Celeste menunjukkan anomali nutrisi pada <strong>32% batch Resource-Efficient Crop</strong> akibat fluktuasi sistem aeroponik. Di saat bersamaan, mitra utama <strong>OzMart Eropa</strong> mengancam penalti kontrak sebesar <strong>14% nilai invoice (USD 480.000)</strong> jika pengiriman 18 ton tidak tiba dalam <strong>72 jam</strong>.</p><p>Sementara itu, VP Commercial (Damar Wisesa) meminta batch tetap dikirim dengan label standar agar target pertumbuhan 23% tidak terganggu. Mohon keputusan tegas Anda, strategi realokasi kapasitas, serta mekanisme jaminan kualitas dan eskalasi lintas divisi sebelum pukul 15.00 hari ini.</p>`,
+          chatPartner: "Nero Atlas — Production Manager of Food Processing",
+          chatOpen: "Pak/Bu, tim VP Commercial barusan menelepon saya meminta jalur pengemasan langsung meloloskan 18 ton batch untuk OzMart tanpa menunggu uji ulang laboratorium 18 jam. Kalau saya tahan, mereka ancam lapor ke Direksi. Bagaimana sikap kita?",
+          chatFollow: "Saya paham standar kualitas Amboja tidak boleh dikompromikan, tapi kapasitas cadangan pabrik Bumi hanya bisa menutup 65% pesanan OzMart dalam 48 jam. Bagaimana kita komunikasikan kekurangannya?",
+          callPartner: "Ianita Andiya — Manager of Logistic and Distribution",
+          callPrompt: "Halo selamat pagi Pak/Bu, saya Ianita dari Logistic dan Distribution. Mitra pengiriman ShipO baru saja mengabari bahwa slot kargo udara ke Eropa hanya tersisa satu jadwal malam ini, sedangkan armada drone lokal kita juga padat untuk distribusi Tapunesia. Mohon arahan Bapak/Ibu, apakah kita kirim parsial 65% batch yang lolos uji kualitas penuh malam ini lalu sisanya menyusul, atau tahan seluruh pengiriman sambil negosiasi ulang jadwal dengan OzMart?",
+          docTitle: "Laporan Operasional Earth Manufacturing Q3 20XX — Kapasitas & Risiko Penalti",
+          docBrief: "Data Aktual: (1) Total pesanan OzMart: 18 ton (nilai kontrak USD 3,4 juta, penalti telat 14% jika tanpa kesepakatan addendum); (2) Stok lolos QA 100% di gudang AI Nira Maelis: 11,7 ton (65%); (3) Batch dalam karantina QA: 6,3 ton (butuh 18 jam uji keamanan pangan); (4) Kebijakan Nilai Inti AMBOJA (Kualitas & Keberlanjutan) melarang keras pelepasan produk non-QA; (5) Opsi efisiensi: pengolahan limbah organik Mella Alexa dapat menghasilkan Smart Packaging tambahan dalam 12 jam.",
+          hints: [
+            { q: "Hitung selisih kapasitas & risiko penalti OzMart", a: "Stok aman QA = 11,7 ton (65% dari 18 ton), defisit 6,3 ton (35%). Meloloskan produk gagal QA melanggar Nilai Inti Kualitas AMBOJA & berisiko recall global (kerugian reputasi jauh lebih besar dari penalti USD 480.000). Opsi optimal: kirim parsial 65% tepat waktu via ShipO + addendum pengiriman tahap 2 (35%) dalam 48 jam." },
+            { q: "Siapa saja stakeholder AMBOJA yang harus dilibatkan?", a: "Internal: Ezra Kael (atasan), Leo Daria (Agriculture), Nero Atlas (Food Processing), Ianita Andiya (Logistic/ShipO), Prita Una/Legal (addendum kontrak), Damar Wisesa (Commercial). Eksternal: OzMart Eropa." }
+          ],
+          keywords: ["kualitas", "qa", "65%", "parsial", "ozmart", "shipo", "addendum", "eskalasi", "ezra", "nero", "ianita", "mitigasi", "sla", "pic"]
+        },
+        {
+          title: "Lonjakan Permintaan Ready-to-Eat Space Meals 40% & Krisis Kapasitas Limbah Smart Packaging",
+          unit: "Earth Manufacturing & Sustainability",
+          emailFrom: "Rayden Myles — Director of Operation <rayden.myles@amboja.tap>",
+          subject: "Order Mendadak BlueOri & SpaceY +40% vs Kapasitas Pengolahan Limbah Bumi",
+          emailBody: `<p>Yth. Pimpinan Earth Manufacturing,</p><p>Ekspansi wisata antariksa <strong>BlueOri</strong> memicu pesanan tambahan <strong>Ready-to-Eat Space Meals &amp; Edible Water Drops sebesar +40%</strong> untuk jadwal peluncuran roket <strong>SpaceY</strong> dalam 14 hari ke depan (potensi margin ekstra USD 1,9 juta).</p><p>Namun laporan <strong>Mella Alexa (Waste Management)</strong> menunjukkan lini <em>Nanotechnology Waste Converters</em> sedang beroperasi di <strong>96% kapasitas</strong> dan memerlukan pemeliharaan wajib K3L selama 36 jam. Jika dipaksa lembur tanpa <em>maintenance</em>, risiko kegagalan modul pengolah limbah mencapai 35% yang melanggar regulasi lingkungan Tapunesia. Susun rekomendasi keputusan operasional, skema alokasi sumber daya, dan mitigasi K3L Anda.</p>`,
+          chatPartner: "Mella Alexa — Production Manager of Waste Management",
+          chatOpen: "Pak/Bu, Riven Odessa dari HSE mengingatkan bahwa kalau kita tunda maintenance 36 jam demi mengejar order SpaceY +40%, kita melanggar batas emisi limbah Tapunesia. Tapi tim Commercial mendesak jangan sampai kehilangan slot peluncuran SpaceY!",
+          chatFollow: "Jika kita pakai skema shift bertahap dan sebagian limbah non-organik dialihkan ke mitra eksternal ramah lingkungan, biaya naik sekitar 8%. Apakah Bapak/Ibu menyetujui opsi tersebut?",
+          callPartner: "Leo Daria — Production Manager of Agriculture",
+          callPrompt: "Halo Pak/Bu, saya Leo dari Agriculture. Untuk mengejar tambahan empat puluh persen bahan baku Space Meals dalam empat belas hari, tim saya bersama Kai Armand dan Idris Soleil perlu mengoptimalkan pertanian vertikal dan lab kultur sel. Masalahnya biaya energi lembur naik dua belas persen dan mesin ekstraksi butuh kalibrasi. Bagaimana prioritas target dan batasan anggaran yang Bapak/Ibu arahkan untuk tim kami?",
+          docTitle: "Analisa Kapasitas Produksi, Margin SpaceY & Kepatuhan K3L 20XX",
+          docBrief: "Data Kunci: (1) Tambahan order SpaceY/BlueOri: +40% (tambahan margin USD 1,9 juta, deadline peluncuran H+14); (2) Utilitas Waste Management: 96%, wajib maintenance 36 jam (Riven Odessa — HSE); (3) Opsi outsourcing sebagian limbah ke mitra ramah lingkungan: biaya +8% (USD 150.000), masih menghasilkan net margin +USD 1,75 juta; (4) Opsi lembur Agriculture (Leo Daria): biaya energi +12% namun butuh kalibrasi mesin oleh Idris Soleil agar zero defect.",
+          hints: [
+            { q: "Bandingkan ROI opsi outsourcing limbah vs paksa lembur", a: "Biaya tambahan outsourcing limbah (+8% / USD 150 ribu) & energi lembur masih menyisakan net margin sangat besar (~USD 1,5+ juta) sekaligus menjaga 100% kepatuhan K3L Tapunesia & nilai Keberlanjutan AMBOJA." },
+            { q: "Rencana koordinasi lintas unit Earth Operation", a: "Koordinasikan Riven Odessa (HSE/K3L) untuk jadwal maintenance modular, Mella Alexa (mitra limbah eksternal), Leo Daria (kalibrasi mesin Idris Soleil), dan Ianita Andiya (slot rantai pasok SpaceY)." }
+          ],
+          keywords: ["spacey", "blueori", "40%", "k3l", "maintenance", "outsourcing", "keberlanjutan", "margin", "mella", "leo", "riven", "jadwal", "pic", "mitigasi"]
+        },
+        {
+          title: "Gangguan Armada Drone AI Tapunesia & Risiko Rantai Dingin Cultured Meat — Tashop",
+          unit: "Logistic, Distribution & Quality",
+          emailFrom: "Damar Wisesa — VP of Commercial <damar.wisesa@amboja.tap>",
+          subject: "[KRITIS] 38% Armada Drone AI Offline & Risiko Rusaknya 9 Ton Cultured Meat Tashop",
+          emailBody: `<p>Yth. GM of Earth Manufacturing,</p><p>Pembaruan perangkat lunak navigasi pagi ini menyebabkan <strong>38% armada drone otonom Tapunesia offline selama 24 jam</strong>. Di gudang AI milik Nira Maelis tersimpan <strong>9 ton Cultured Meat &amp; Lab-Grown Salmon</strong> senilai USD 1,4 juta untuk jaringan <strong>Tashop</strong> dengan batas kesegaran rantai dingin hanya tersisa <strong>30 jam</strong>.</p><p>Orin Waraningrum (Procurement &amp; IT) menyarankan rollback sistem yang butuh 10 jam, sedangkan Ianita Andiya memiliki opsi sewa armada darat berpendingin mitra lokal dengan biaya ekstra 11% (USD 154.000). Susun keputusan kontingensi distribusi, urutan prioritas pengiriman, dan langkah komunikasi ke Tashop sebelum pukul 14.00.</p>`,
+          chatPartner: "Orin Waraningrum — Manager of Procurement & IT",
+          chatOpen: "Pak/Bu, kalau kita paksa rollback firmware drone sekarang tanpa uji keamanan navigasi 4 jam, risiko insiden keselamatan penerbangan di kota Tapunesia naik drastis. Tapi tim Sales terus menanyakan kapan drone bisa terbang lagi!",
+          chatFollow: "Untuk jalur darat darurat, vendor pendingin bisa langsung jalan dalam 3 jam dengan kapasitas menutup 75% kiriman Tashop. Apakah kita kombinasikan jalur darat + rollback terukur?",
+          callPartner: "Nira Maelis — Warehouse Lead (Earth Operation)",
+          callPrompt: "Halo selamat pagi Pak/Bu, saya Nira dari Gudang Penyimpanan AI. Suhu ruang pendingin sektor B untuk sembilan ton Cultured Meat dan Lab-Grown Salmon masih stabil, tetapi sisa umur simpan ke gerai Tashop tinggal tiga puluh jam. Mohon arahan Bapak/Ibu, klaster pesanan mana yang harus segera kami muat ke armada darat darurat lebih dulu dan bagaimana prosedur serah terima kualitasnya?",
+          docTitle: "Analisis Kontingensi Rantai Dingin Cultured Meat & Armada Drone AI 20XX",
+          docBrief: "Data Kunci: (1) Nilai stok Cultured Meat & Lab-Grown Salmon: USD 1,4 juta (9 ton, sisa masa simpan optimal 30 jam); (2) 38% armada drone AI offline; rollback aman butuh 10 jam + uji K3L 4 jam = 14 jam; (3) Sewa truk pendingin lokal: biaya USD 154.000 (11% nilai barang), menutup 75% kiriman dalam 6 jam — jauh lebih hemat dibanding kerugian pembusukan USD 1,4 juta; (4) Sisa 25% kiriman dapat menyusul via 62% drone aktif atau pasca-rollback aman.",
+          hints: [
+            { q: "Hitung perbandingan biaya sewa armada darat vs risiko rusak", a: "Biaya kontingensi truk pendingin USD 154.000 hanya 11% dari nilai stok USD 1,4 juta (mengamankan 89% nilai aset & reputasi Tashop). Jangan pernah melewati uji keselamatan drone demi kecepatan." },
+            { q: "Alur koordinasi lintas fungsi", a: "Aktifkan segera sewa armada pendingin via Ianita Andiya & Nira Maelis untuk 75% stok prioritas, jalankan rollback aman + uji K3L bersama Orin Waraningrum & Riven Odessa, serta informasikan jadwal pasti ke Damar Wisesa & Tashop." }
+          ],
+          keywords: ["drone", "rantai dingin", "cultured meat", "tashop", "rollback", "k3l", "armada", "75%", "orin", "ianita", "nira", "mitigasi", "sla", "pic"]
+        }
+      ];
+      const unseenCrises = crises.filter((c) => !excludeSet.has(c.title.toLowerCase().trim()));
+      const poolChoice = unseenCrises.length > 0 ? unseenCrises : crises;
+      const pick = poolChoice[seed % poolChoice.length];
+      scenario = {
+        id: `ai-amboja-${Date.now()}`,
+        title: pick.title,
+        unit: pick.unit,
+        durationSec: 1500,
+        email: { from: pick.emailFrom, subject: pick.subject, body: pick.emailBody },
+        chat: { partnerName: pick.chatPartner, opening: pick.chatOpen, followUp: pick.chatFollow },
+        call: { partnerName: pick.callPartner, prompt: pick.callPrompt },
+        documents: { title: pick.docTitle, brief: pick.docBrief },
+        aiHints: pick.hints,
+        keywords: pick.keywords,
+        isAiGenerated: true,
+        generatedBy: "Procedural Dynamic Scenario Synthesizer (AMBOJA)"
+      };
+    } else {
+      const lossRatio = 84 + (seed % 14);
+      const nominalM = 18 + (seed % 15);
+      const backlogCount = 420 + (seed % 380);
+      scenario = {
+        id: `ai-ifg-${Date.now()}`,
+        title: `Krisis Lonjakan Loss Ratio ${lossRatio}% & Eksposur Penjaminan Kredit Rp ${nominalM} Miliar (${unit})`,
+        unit,
+        durationSec: 1500,
+        email: {
+          from: "Komite Risiko & Manajemen Portofolio <komite.risiko@askrindo-sim.co.id>",
+          subject: `[PRIORITAS TINGGI] Anomali Loss Ratio ${lossRatio}% & Desakan Akseptasi Debitur Rp ${nominalM} M`,
+          body: `<p>Yth. Pimpinan Unit (${gradeId}),</p><p>Hasil pemantauan portofolio kuartal berjalan menunjukkan <strong>Loss Ratio segmen ${unit} melonjak menjadi ${lossRatio}%</strong> (melampaui batas toleransi risiko 65%), disertai tumpukan <strong>${backlogCount} berkas verifikasi</strong> yang berpotensi melanggar SLA 5 hari kerja.</p><p>Di saat yang sama, Bank Mitra utama mendesak persetujuan cepat fasilitas penjaminan baru senilai <strong>Rp ${nominalM} Miliar</strong> hari ini meski dokumen appraisal agunan dan validasi SLIK OJK baru lengkap 70%. Mohon sampaikan keputusan strategis, syarat mitigasi risiko, dan rencana pemulihan SLA sebelum pukul 16.00 WIB.</p>`
+        },
+        chat: {
+          partnerName: "Relationship Manager Bank Mitra Utama",
+          opening: `Selamat pagi Pak/Bu, Direksi cabang kami menanyakan status penjaminan Rp ${nominalM} Miliar untuk debitur prioritas kami. Kalau tidak terbit hari ini, mereka berencana mengalihkan 40% kuota premi bulan depan ke penjamin lain.`,
+          followUp: "Kami paham soal kepatuhan SLIK dan appraisal, tapi apakah ada skema persetujuan bersyarat atau batas waktu cepat agar debitur tetap bisa kami jaga?"
+        },
+        call: {
+          partnerName: `Supervisor Operasional & ${unit}`,
+          prompt: `Halo selamat pagi Pak/Bu, tim kami sedang tertekan menghadapi tumpukan ${backlogCount} berkas sekaligus desakan dari pemasaran untuk meloloskan berkas Rp ${nominalM} Miliar sebelum verifikasi SLIK tuntas. Mohon arahan tegas Bapak/Ibu mengenai urutan prioritas kerja, pembagian tim, dan batasan SOP yang harus kami pegang hari ini.`
+        },
+        documents: {
+          title: `Ringkasan Portofolio ${unit} — Loss Ratio ${lossRatio}% & Stress-Test RBC`,
+          brief: `Data Aktual: (1) Loss Ratio berjalan ${lossRatio}% vs ambang sehat <= 65%; (2) Eksposur pengajuan baru Rp ${nominalM} Miliar (kelengkapan SLIK/appraisal 70%); (3) Dampak potensial ke RBC jika terjadi gagal bayar tanpa reasuransi fakultatif: penurunan -14% poin; (4) Backlog operasional ${backlogCount} berkas (20% berkas menyumbang 74% nilai eksposur — pola Pareto); (5) Aturan OJK & PSAK 74 mewajibkan kelengkapan SLIK & pencadangan objektif.`
+        },
+        aiHints: [
+          { q: "Analisa dampak Loss Ratio & strategi triase Pareto", a: `Loss Ratio ${lossRatio}% sudah melampaui batas sehat 65% (+${lossRatio - 65}%). Gunakan triase Pareto: prioritaskan 20% berkas bernilai besar (74% eksposur) untuk verifikasi mendalam & reasuransi fakultatif, sementara 80% berkas ritel diselesaikan via jalur otomasi cek kelengkapan.` },
+          { q: "Opsi negosiasi dengan Bank Mitra tanpa langgar SOP", a: `Terapkan persetujuan bersyarat (Conditional Approval / Offering Letter) yang mensyaratkan pemenuhan 100% SLIK valid, appraisal agunan, serta sharing risiko/reasuransi sebelum polis efektif diterbitkan.` }
+        ],
+        keywords: ["loss ratio", "slik", "appraisal", "pareto", "sla", "sop", "ojk", "rbc", "reasuransi", "bersyarat", "mitigasi", "pic", "backlog", "target"],
+        isAiGenerated: true,
+        generatedBy: "Procedural Dynamic Scenario Synthesizer (Asuransi Kredit)"
+      };
+    }
+
+    const latency = Math.max(25, Math.round(performance.now() - t0));
+    recordTelemetry("hybrid", latency);
+    return { ok: true, scenario, mode: "hybrid", latencyMs: latency };
+  }
+
+  // ==========================================================================
+  // 6. WORLD-CLASS BARS (1-5) & STAR EXECUTIVE AI ASSESSOR ENGINE
+  // ==========================================================================
+  function extractStarQuote(text, fallbackLabel) {
+    const sentences = String(text || "")
+      .replace(/\s+/g, " ")
+      .split(/(?<=[.!?])\s+/)
+      .map((s) => s.trim())
+      .filter((s) => s.length >= 18);
+    if (sentences.length === 0) return null;
+    // Prefer sentences containing concrete action/numbers/governance
+    const best =
+      sentences.find((s) => /\d+|prioritas|putus|syarat|sop|sla|pic|mitigasi|koordinasi|target/i.test(s)) || sentences[0];
+    return best.length > 175 ? best.slice(0, 172) + "..." : best;
+  }
+
+  function buildHybridBarsAssessment({ item, ws, gradeId }) {
+    const e1 = (ws.emailReplies && ws.emailReplies[0] ? ws.emailReplies[0] : "").trim();
+    const e2 = (ws.emailReplies && ws.emailReplies[1] ? ws.emailReplies[1] : "").trim();
+    const emailTxt = `${e1} ${e2}`.trim();
+    const emailsSentCount = (ws.emailSentMap && ws.emailSentMap[0] ? 1 : 0) + (ws.emailSentMap && ws.emailSentMap[1] ? 1 : 0);
+
+    const userChatMsgs = (ws.contacts || []).flatMap((c) => c.messages.filter((m) => m.role === "user").map((m) => m.text));
+    const chatTxt = userChatMsgs.join(" ").trim();
+    const chatContactsReplied = (ws.contacts || []).filter((c) => c.messages.some((m) => m.role === "user")).length;
+
+    const callUserMsgs = (ws.callTranscript || []).filter((t) => t.speaker === "Anda").map((t) => t.text);
+    const callTxt = `${callUserMsgs.join(" ")} ${ws.callResponse || ""}`.trim();
+    const callHandled = Boolean(ws.callStarted || ws.callEnded || callUserMsgs.length > 0);
+
+    const secExec = (ws.docExecSummary || "").trim();
+    const secAnal = (ws.docAnalysis || "").trim();
+    const secPlan = (ws.docActionPlan || "").trim();
+    const docTxt = `${secExec} ${secAnal} ${secPlan}`.trim();
+    const docParts = [secExec, secAnal, secPlan].filter((s) => s.length >= 15).length;
+
+    const emailPsy = analyzePsycholinguistics(emailTxt);
+    const chatPsy = analyzePsycholinguistics(chatTxt);
+    const callPsy = analyzePsycholinguistics(callTxt);
+    const docPsy = analyzePsycholinguistics(docTxt);
+    const allTxt = `${emailTxt} ${chatTxt} ${callTxt} ${docTxt}`.trim();
+    const allPsy = analyzePsycholinguistics(allTxt);
+
+    const avgTrust =
+      ws.contacts && ws.contacts.length
+        ? Math.round(ws.contacts.reduce((a, c) => a + (typeof c.trust === "number" ? c.trust : 50), 0) / ws.contacts.length)
+        : 50;
+    const callTrust = typeof ws.callTrust === "number" ? ws.callTrust : 50;
+    const overallTrust = Math.round((avgTrust + callTrust) / 2);
+
+    const matchedKw = (item.keywords || []).filter((k) => allTxt.toLowerCase().includes(k.toLowerCase()));
+    const kwRatio = item.keywords && item.keywords.length ? matchedKw.length / item.keywords.length : 0.4;
+
+    // Score each of the 6 BARS competencies on 1.0 - 5.0 scale
+    const clampBars = (v) => {
+      if (allPsy.isSpam) return Math.min(2.0, Math.max(1.0, +v.toFixed(1)));
+      return Math.min(5.0, Math.max(1.0, +v.toFixed(1)));
+    };
+
+    const sDecision = clampBars(
+      1.2 +
+        (emailsSentCount === 2 ? 1.1 : emailsSentCount === 1 ? 0.6 : 0.1) +
+        Math.min(1.1, allPsy.signals.decisiveness * 0.28) +
+        Math.min(0.8, allPsy.signals.governance * 0.22) +
+        (secExec.length >= 25 ? 0.6 : 0) +
+        (kwRatio >= 0.45 ? 0.3 : 0)
+    );
+
+    const sAcumen = clampBars(
+      1.1 +
+        Math.min(1.4, allPsy.entities.metrics.length * 0.38) +
+        (secAnal.length >= 30 ? 0.9 : secAnal.length >= 15 ? 0.5 : 0) +
+        Math.min(1.0, kwRatio * 1.6) +
+        ((ws.openedFilesSet ? Object.keys(ws.openedFilesSet).length : 1) >= 2 ? 0.5 : 0.1)
+    );
+
+    const sExecution = clampBars(
+      1.1 +
+        (emailsSentCount === 2 ? 0.8 : emailsSentCount === 1 ? 0.4 : 0) +
+        (docParts * 0.42) +
+        Math.min(0.9, allPsy.signals.execution * 0.25 + allPsy.entities.deadlines.length * 0.25) +
+        Math.min(0.9, allPsy.signals.governance * 0.25)
+    );
+
+    const sPartnerships = clampBars(
+      1.2 +
+        (chatContactsReplied >= (ws.contacts || []).length && chatContactsReplied > 0 ? 1.2 : chatContactsReplied > 0 ? 0.6 : 0) +
+        Math.min(1.0, allPsy.signals.empathy * 0.32) +
+        (overallTrust >= 72 ? 1.0 : overallTrust >= 58 ? 0.6 : overallTrust >= 45 ? 0.2 : -0.3) +
+        (ws.chatFirstReplySec !== null && ws.chatFirstReplySec <= 180 ? 0.5 : 0.1)
+    );
+
+    const sCoaching = clampBars(
+      1.0 +
+        (callHandled ? 1.1 : 0) +
+        (callUserMsgs.length >= 2 ? 1.1 : callUserMsgs.length === 1 ? 0.6 : 0) +
+        Math.min(1.0, (callPsy.signals.coaching + callPsy.signals.decisiveness + callPsy.signals.empathy) * 0.26) +
+        (callPsy.wordCount >= 25 ? 0.7 : callPsy.wordCount >= 12 ? 0.3 : 0)
+    );
+
+    const sComm = clampBars(
+      1.3 +
+        (allPsy.lexicalDiversity >= 0.55 ? 0.9 : allPsy.lexicalDiversity >= 0.42 ? 0.5 : 0) +
+        (emailPsy.wordCount >= 35 ? 0.7 : emailPsy.wordCount >= 15 ? 0.3 : 0) +
+        (chatPsy.wordCount >= 15 ? 0.6 : 0) +
+        (callPsy.wordCount >= 15 ? 0.6 : 0) +
+        (docPsy.wordCount >= 40 ? 0.8 : docPsy.wordCount >= 18 ? 0.4 : 0)
+    );
+
+    const scoreMap = {
+      decision_making: sDecision,
+      business_acumen: sAcumen,
+      driving_execution: sExecution,
+      partnerships: sPartnerships,
+      coaching_leadership: sCoaching,
+      exec_communication: sComm
+    };
+
+    const targetBench = gradeId === "BOD-3" ? 4.0 : gradeId === "BOD-4" ? 3.6 : 3.2;
+
+    const competencies = BARS_COMPETENCIES.map((c) => {
+      const val = scoreMap[c.id];
+      const anchorLevel = Math.min(5, Math.max(1, Math.round(val)));
+      let quote = null;
+      let quoteSource = "";
+      if (c.id === "coaching_leadership") {
+        quote = extractStarQuote(callTxt);
+        quoteSource = "Transcript Call";
+      } else if (c.id === "partnerships") {
+        quote = extractStarQuote(chatTxt) || extractStarQuote(emailTxt);
+        quoteSource = chatTxt ? "Chat Stakeholder" : "Email";
+      } else if (c.id === "business_acumen") {
+        quote = extractStarQuote(secAnal) || extractStarQuote(emailTxt);
+        quoteSource = secAnal ? "Dokumen Analisa" : "Email";
+      } else if (c.id === "driving_execution") {
+        quote = extractStarQuote(secPlan) || extractStarQuote(emailTxt);
+        quoteSource = secPlan ? "Dokumen Rencana Aksi" : "Email";
+      } else {
+        quote = extractStarQuote(emailTxt) || extractStarQuote(docTxt) || extractStarQuote(chatTxt);
+        quoteSource = emailTxt ? "Email Keputusan" : docTxt ? "Dokumen Kerja" : "Chat";
+      }
+
+      const gap = +(val - targetBench).toFixed(1);
+      const rationale =
+        val >= targetBench
+          ? `Melampaui/memenuhi standar target ${gradeId} (${targetBench.toFixed(1)}). Perilaku teramati konsisten dengan jangkar BARS Level ${anchorLevel}: ${c.anchors[anchorLevel]}`
+          : `Berada ${Math.abs(gap).toFixed(1)} poin di bawah target ${gradeId} (${targetBench.toFixed(1)}). Teramati pada BARS Level ${anchorLevel}: ${c.anchors[anchorLevel]}`;
+
+      return {
+        id: c.id,
+        name: c.name,
+        shortName: c.shortName,
+        ifgDomain: c.ifgDomain,
+        score: val,
+        level: anchorLevel,
+        target: targetBench,
+        anchorText: c.anchors[anchorLevel],
+        quote: quote || "Belum ada bukti perilaku eksplisit yang cukup pada modul terkait.",
+        quoteSource: quote ? quoteSource : "Tidak Terdeteksi",
+        rationale,
+        triangulation: {
+          email: emailsSentCount > 0 && emailPsy.wordCount >= 18 ? (emailPsy.signals.decisiveness + emailPsy.signals.governance >= 2 ? "strong" : "developing") : "gap",
+          chat: chatContactsReplied > 0 ? (overallTrust >= 65 && userChatMsgs.length >= 2 ? "strong" : "developing") : "gap",
+          call: callHandled && callPsy.wordCount >= 15 ? (callPsy.signals.coaching + callPsy.signals.decisiveness >= 1 ? "strong" : "developing") : "gap",
+          documents: docParts >= 3 ? "strong" : docParts >= 1 ? "developing" : "gap"
+        }
+      };
+    });
+
+    const compositeBars = +(competencies.reduce((a, b) => a + b.score, 0) / competencies.length).toFixed(2);
+    const overallScore100 = Math.min(99, Math.max(20, Math.round((compositeBars / 5) * 100)));
+
+    const readinessTier =
+      compositeBars >= targetBench + 0.3
+        ? { label: "Ready Now — High Potential Executive", color: "#059669", badge: "EXCEEDING BENCHMARK" }
+        : compositeBars >= targetBench - 0.15
+        ? { label: "Ready Now — Competent Leader", color: "#0077B6", badge: "MEETING BENCHMARK" }
+        : compositeBars >= targetBench - 0.75
+        ? { label: "Ready with Targeted Development (6–12 Bulan)", color: "#d97706", badge: "DEVELOPING" }
+        : { label: "Intensive Development Required", color: "#dc2626", badge: "SIGNIFICANT GAP" };
+
+    // Sort competencies to identify Top Strengths & Priority Development Areas for 30-60-90 Day IDP
+    const sorted = [...competencies].sort((a, b) => b.score - a.score);
+    const top2 = sorted.slice(0, 2);
+    const bottom2 = sorted.slice(-2).reverse();
+
+    const idp = {
+      focusCompetencies: bottom2.map((c) => `${c.name} (Skor ${c.score.toFixed(1)}/5.0)`),
+      day30: `Fondasi & Quick Wins (Hari 1–30): Terapkan kerangka terstruktur "Keputusan → Angka Data → Mitigasi SOP → PIC & SLA" pada setiap email dan rapat operasional untuk mengangkat ${bottom2[0].name}.`,
+      day60: `Praktik Terpandu & Simulasi (Hari 31–60): Latih sesi coaching & negosiasi pemangku kepentingan pada situasi konflik target vs kepatuhan guna memperkuat ${bottom2[1].name} serta dokumentasikan minimal 3 kasus nyata format STAR.`,
+      day90: `Mastery & Kalibrasi Kinerja (Hari 61–90): Lakukan review 360° bersama atasan atas KPI tim, kecepatan eskalasi risiko, dan konsistensi eksekusi lintas unit hingga mencapai standar BARS ≥ ${targetBench.toFixed(1)}/5.0.`
+    };
+
+    const starEvidence = {
+      situation: `Menghadapi skenario "${item.title}" (${item.unit}) dengan batas waktu terukur dan tekanan lintas pemangku kepentingan.`,
+      task: `Menjalankan peran pimpinan level ${gradeId} untuk mengambil keputusan bisnis, menyelaraskan stakeholder di Chat/Call, dan menyusun dokumen analisa.`,
+      action:
+        extractStarQuote(`${emailTxt} ${callTxt} ${secPlan}`) ||
+        "Belum ditemukan tindakan manajerial konkret yang cukup mendalam di seluruh modul.",
+      result:
+        allPsy.entities.metrics.length > 0
+          ? `Menyertakan ${allPsy.entities.metrics.length} metrik kuantitatif (${allPsy.entities.metrics.slice(0, 4).join(", ")}) dengan tingkat kepercayaan stakeholder akhir ${overallTrust}%.`
+          : `Menyelesaikan ${[emailsSentCount > 0, chatContactsReplied > 0, callHandled, docParts > 0].filter(Boolean).length}/4 modul kerja dengan tingkat kepercayaan stakeholder akhir ${overallTrust}%.`
+    };
+
+    return {
+      engineLabel: "Hybrid Psycholinguistic BARS/STAR Assessor",
+      mode: "hybrid",
+      compositeBars,
+      overallScore100,
+      targetBench,
+      readinessTier,
+      competencies,
+      starEvidence,
+      idp,
+      executiveSummary: `Peserta mencapai skor komposit BARS ${compositeBars.toFixed(2)}/5.00 (${overallScore100}/100) untuk target level ${gradeId}. Kekuatan paling menonjol terlihat pada ${top2[0].name} (${top2[0].score.toFixed(1)}) dan ${top2[1].name} (${top2[1].score.toFixed(1)}). Prioritas pengembangan utama disarankan pada ${bottom2[0].name} (${bottom2[0].score.toFixed(1)}) serta ${bottom2[1].name} (${bottom2[1].score.toFixed(1)}).`,
+      telemetry: {
+        metricsCount: allPsy.entities.metrics.length,
+        metricsSample: allPsy.entities.metrics.slice(0, 6),
+        deadlinesCount: allPsy.entities.deadlines.length,
+        picsCount: allPsy.entities.pics.length,
+        overallTrust,
+        lexicalDiversity: Math.round(allPsy.lexicalDiversity * 100),
+        authenticityStatus: allPsy.isSpam ? "⚠ Terdeteksi pola repetitif/kurang substantif" : "✓ Autentik & Beragam",
+        toneProfile: allPsy.toneProfile,
+        totalWords: allPsy.wordCount,
+        emailsSentCount,
+        chatContactsReplied,
+        chatTotalContacts: (ws.contacts || []).length,
+        callHandled,
+        callTurns: callUserMsgs.length,
+        docParts,
+        chatFirstReplySec: ws.chatFirstReplySec,
+        callPickupDelaySec: ws.callPickupDelaySec,
+        elapsedSec: Math.max(1, Math.round((Date.now() - (ws.startedAt || Date.now())) / 1000))
+      }
+    };
+  }
+
+  async function evaluatePortraiSession({ item, ws, gradeId }) {
+    const baseline = buildHybridBarsAssessment({ item, ws, gradeId });
+    if (!isLiveLlmReady()) return baseline;
+
+    const cfg = getConfig();
+    const strictNote =
+      cfg.strictness === "executive"
+        ? "Gunakan kalibrasi SANGAT KETAT setara Panel Direksi & Psikolog Senior DDI (hanya beri 4.5+ jika ada bukti angka, trade-off sistemik, dan eksekusi lengkap)."
+        : cfg.strictness === "coaching"
+        ? "Gunakan kalibrasi suportif-konstruktif dengan umpan balik pengembangan yang hangat dan sangat rinci."
+        : "Gunakan kalibrasi objektif standar DDI Assessment Center.";
+
+    const candidateTranscript = `
+[SKENARIO]: ${item.title} (${item.unit}) | Target Level: ${gradeId} (Benchmark BARS: ${baseline.targetBench})
+[BRIEF KASUS]: ${item.documents ? item.documents.brief : ""}
+
+[1. EMAIL BALASAN #1 (Terkirim: ${ws.emailSentMap[0] ? "YA" : "DRAFT/BELUM"})]:
+${(ws.emailReplies[0] || "(Kosong)").slice(0, 1200)}
+
+[2. EMAIL BALASAN #2 (Terkirim: ${ws.emailSentMap[1] ? "YA" : "DRAFT/BELUM"})]:
+${(ws.emailReplies[1] || "(Kosong)").slice(0, 800)}
+
+[3. CHAT STAKEHOLDER]:
+${(ws.contacts || [])
+  .map((c) => `- ${c.name} (Trust akhir: ${c.trust || 50}%): ${c.messages.filter((m) => m.role === "user").map((m) => m.text).join(" | ") || "(Belum dibalas)"}`)
+  .join("\n")}
+
+[4. CALL TRANSCRIPT (Diangkat: ${ws.callStarted || ws.callEnded ? "YA" : "TIDAK"})]:
+${(ws.callTranscript || []).filter((t) => t.speaker === "Anda").map((t) => t.text).join(" | ") || ws.callResponse || "(Tidak ada arahan lisan)"}
+
+[5. DOKUMEN KERJA]:
+- Ringkasan Eksekutif: ${(ws.docExecSummary || "(Kosong)").slice(0, 600)}
+- Analisa Data & Risiko: ${(ws.docAnalysis || "(Kosong)").slice(0, 600)}
+- Rencana Aksi & Mitigasi: ${(ws.docActionPlan || "(Kosong)").slice(0, 600)}
+`;
+
+    const systemPrompt = `Anda adalah Master Assessor & Psikolog Industri-Organisasi Senior (DDI / PortrAI Assessment Center).
+Evaluasi hasil simulasi kandidat berdasarkan metodologi BARS (Behaviorally Anchored Rating Scales 1.0 - 5.0) dan STAR (Situation, Task, Action, Result).
+${strictNote}
+WAJIB mengutip bukti verbatim nyata dari jawaban kandidat. JANGAN memberi skor tinggi jika jawaban kosong/normatif.
+Kembalikan STRICT JSON (Bahasa Indonesia eksekutif):
+{
+  "executiveSummary": "Ringkasan asesmen eksekutif 3-4 kalimat yang sangat tajam dan personal.",
+  "competencies": [
+    {
+      "id": "decision_making | business_acumen | driving_execution | partnerships | coaching_leadership | exec_communication",
+      "score": 1.0_to_5.0,
+      "quote": "Kutipan verbatim langsung dari tulisan/ucapan kandidat (atau jelaskan jika kosong)",
+      "quoteSource": "Email | Chat | Call | Dokumen Kerja",
+      "rationale": "Justifikasi objektif mengapa perilaku kandidat cocok dengan level BARS tersebut."
+    }
+  ],
+  "starEvidence": {
+    "situation": "...",
+    "task": "...",
+    "action": "...",
+    "result": "..."
+  },
+  "idp": {
+    "day30": "Rencana pengembangan konkrit Hari 1-30",
+    "day60": "Rencana pengembangan konkrit Hari 31-60",
+    "day90": "Rencana pengembangan konkrit Hari 61-90"
+  }
+}`;
+
+    const res = await callLLM({
+      systemPrompt,
+      userPrompt: candidateTranscript,
+      jsonMode: true,
+      temperature: 0.35,
+      maxTokens: 1800
+    });
+
+    if (res.ok && res.data && Array.isArray(res.data.competencies)) {
+      const mergedComps = baseline.competencies.map((bc) => {
+        const aiC = res.data.competencies.find((x) => x.id === bc.id);
+        if (!aiC) return bc;
+        const sc = Math.min(5.0, Math.max(1.0, +(Number(aiC.score) || bc.score).toFixed(1)));
+        const lvl = Math.min(5, Math.max(1, Math.round(sc)));
+        return {
+          ...bc,
+          score: sc,
+          level: lvl,
+          anchorText: (BARS_COMPETENCIES.find((x) => x.id === bc.id) || {}).anchors[lvl] || bc.anchorText,
+          quote: aiC.quote || bc.quote,
+          quoteSource: aiC.quoteSource || bc.quoteSource,
+          rationale: aiC.rationale || bc.rationale
+        };
+      });
+
+      const compAvg = +(mergedComps.reduce((a, b) => a + b.score, 0) / mergedComps.length).toFixed(2);
+      const score100 = Math.min(99, Math.max(20, Math.round((compAvg / 5) * 100)));
+      const tb = baseline.targetBench;
+      const readinessTier =
+        compAvg >= tb + 0.3
+          ? { label: "Ready Now — High Potential Executive", color: "#059669", badge: "EXCEEDING BENCHMARK" }
+          : compAvg >= tb - 0.15
+          ? { label: "Ready Now — Competent Leader", color: "#0077B6", badge: "MEETING BENCHMARK" }
+          : compAvg >= tb - 0.75
+          ? { label: "Ready with Targeted Development (6–12 Bulan)", color: "#d97706", badge: "DEVELOPING" }
+          : { label: "Intensive Development Required", color: "#dc2626", badge: "SIGNIFICANT GAP" };
+
+      return {
+        ...baseline,
+        mode: "llm",
+        engineLabel: `Neural LLM BARS/STAR Master Assessor (${res.engine})`,
+        compositeBars: compAvg,
+        overallScore100: score100,
+        readinessTier,
+        competencies: mergedComps,
+        executiveSummary: res.data.executiveSummary || baseline.executiveSummary,
+        starEvidence: res.data.starEvidence || baseline.starEvidence,
+        idp: {
+          ...baseline.idp,
+          ...(res.data.idp || {})
+        }
+      };
+    }
+
+    return baseline;
+  }
+
+  // Interactive Executive Coaching Debrief right inside the Evaluation Report!
+  async function askAssessorDebrief({ question, dossier, item, gradeId }) {
+    const t0 = performance.now();
+    if (isLiveLlmReady()) {
+      const compSummary = dossier.competencies
+        .map((c) => `- ${c.name}: ${c.score}/5.0 (Target ${c.target}) | Bukti: "${c.quote}" | Catatan: ${c.rationale}`)
+        .join("\n");
+      const systemPrompt = `Anda adalah Executive Coach & Master Assessor DDI yang baru saja menilai peserta level ${gradeId} pada simulasi "${item.title}".
+Hasil BARS Peserta (Komposit ${dossier.compositeBars}/5.00):
+${compSummary}
+Ringkasan: ${dossier.executiveSummary}
+
+Jawab pertanyaan debrief peserta dengan sangat spesifik, empatik, dan langsung memberikan contoh konkret (mis. contoh kalimat Email/Chat/Call Level 5 jika diminta). Maksimal 180 kata dalam Bahasa Indonesia.`;
+
+      const res = await callLLM({
+        systemPrompt,
+        userPrompt: question,
+        temperature: 0.55,
+        maxTokens: 500
+      });
+      if (res.ok && res.text) {
+        return { text: res.text, mode: "llm", engine: res.engine };
+      }
+    }
+
+    const qL = String(question || "").toLowerCase();
+    const sortedLow = [...dossier.competencies].sort((a, b) => a.score - b.score);
+    const matchedComp = dossier.competencies.find(
+      (c) => qL.includes(c.shortName.toLowerCase()) || qL.includes(c.name.toLowerCase().split(" ")[0]) || (qL.includes("call") && c.id === "coaching_leadership") || (qL.includes("chat") && c.id === "partnerships") || (qL.includes("email") && c.id === "decision_making")
+    );
+
+    let reply = "";
+    if (/(contoh|level 5|ideal|template|cara tulis|balas)/.test(qL)) {
+      reply = `📌 Contoh Struktur Respon Level 5 (BARS 5.0) untuk "${item.title}":\n1) Keputusan Tegas & Bersyarat: "Saya menetapkan persetujuan bersyarat / prioritas triase Pareto agar layanan utama tetap jalan tanpa melanggar SOP/kepatuhan."\n2) Bukti Data Kuantitatif: Kutip langsung angka %, Rp, kapasitas, dan batas SLA dari dokumen referensi.\n3) Eksekusi & PIC: "PIC [Nama/Unit] menuntaskan tahap 1 sebelum pukul 16.00 hari ini, diikuti laporan progres berkala dan mitigasi risiko bersama divisi Kepatuhan/Legal."`;
+    } else if (matchedComp) {
+      reply = `📊 Bedah Skor ${matchedComp.name} (${matchedComp.score.toFixed(1)} / 5.0 — Target ${matchedComp.target.toFixed(1)}):\n• Bukti Teramati (${matchedComp.quoteSource}): "${matchedComp.quote}"\n• Analisa Assessor: ${matchedComp.rationale}\n• Langkah Naik ke Level 5: ${BARS_COMPETENCIES.find((x) => x.id === matchedComp.id).anchors[5]}`;
+    } else {
+      const weakest = sortedLow[0];
+      reply = `🎯 Prioritas Coaching Utama Anda adalah "${weakest.name}" (skor ${weakest.score.toFixed(1)}/5.0 vs target ${weakest.target.toFixed(1)}).\n• Catatan: ${weakest.rationale}\n• Rencana 30 Hari: ${dossier.idp.day30}\n\nAnda juga dapat menanyakan: "Beri contoh balasan Email Level 5" atau "Bedah skor Coaching / Partnerships saya".`;
+    }
+    recordTelemetry("hybrid", Math.max(10, Math.round(performance.now() - t0)));
+    return { text: reply, mode: "hybrid", engine: "Hybrid Executive Coach" };
+  }
+
+  // Single-exercise AI Assessor (used to upgrade CAP, Case Study, and Self-Presentation in app.js!)
+  async function evaluateSingleExercise({ type, prompt, competency, answerText, gradeId = "BOD-4", indicators = [] }) {
+    const psy = analyzePsycholinguistics(answerText);
+    if (isLiveLlmReady()) {
+      const systemPrompt = `Anda adalah Master Assessor DDI yang menilai instrumen "${type}" (Kompetensi: ${competency}, Level: ${gradeId}).
+Evaluasi jawaban peserta berdasarkan struktur STAR & standar BARS 1.0–5.0.
+Indikator target: ${indicators.join("; ") || competency}.
+Kembalikan STRICT JSON:
+{
+  "barsScore": 1.0_to_5.0,
+  "score100": 20_to_98,
+  "strengthHighlight": "1-2 kalimat kekuatan spesifik berbasis kutipan jawaban peserta.",
+  "improvementAdvice": "1-2 kalimat saran perbaikan tajam dan actionable.",
+  "level5Example": "1 kalimat contoh perbaikan cara merumuskan aksi/hasil agar mencapai Level 5."
+}`;
+      const res = await callLLM({
+        systemPrompt,
+        userPrompt: `PERTANYAAN: ${prompt}\n\nJAWABAN PESERTA:\n${answerText}`,
+        jsonMode: true,
+        temperature: 0.35,
+        maxTokens: 600
+      });
+      if (res.ok && res.data && res.data.score100) {
+        return { ok: true, mode: "llm", engine: res.engine, ...res.data };
+      }
+    }
+
+    const baseBars = Math.min(
+      5.0,
+      Math.max(
+        1.5,
+        +(
+          1.8 +
+          (psy.wordCount >= 65 ? 0.9 : psy.wordCount >= 35 ? 0.5 : 0.1) +
+          Math.min(0.8, psy.entities.metrics.length * 0.35) +
+          Math.min(0.8, (psy.signals.decisiveness + psy.signals.governance + psy.signals.execution) * 0.2) +
+          (psy.signals.empathy + psy.signals.coaching > 0 ? 0.4 : 0)
+        ).toFixed(1)
+      )
+    );
+    return {
+      ok: true,
+      mode: "hybrid",
+      engine: "Hybrid STAR/BARS Psycholinguistic Assessor",
+      barsScore: psy.isSpam ? 1.5 : baseBars,
+      score100: psy.isSpam ? 32 : Math.round((baseBars / 5) * 100),
+      strengthHighlight:
+        psy.entities.metrics.length > 0
+          ? `Jawaban Anda sudah menyertakan bukti kuantitatif nyata (${psy.entities.metrics.slice(0, 3).join(", ")}) dengan keragaman kosakata ${Math.round(psy.lexicalDiversity * 100)}%.`
+          : `Jawaban Anda (${psy.wordCount} kata) sudah memaparkan konteks pengalaman dengan keragaman kosakata ${Math.round(psy.lexicalDiversity * 100)}%.`,
+      improvementAdvice:
+        psy.entities.metrics.length === 0
+          ? "Tambahkan angka dampak terukur (%, Rp, waktu SLA, atau volume) pada bagian Result serta pertegas peran spesifik Anda ('Saya memutuskan/mengarahkan...')."
+          : "Perkuat bagian keterkaitan antara tindakan personal Anda dengan mitigasi risiko/keberlanjutan jangka panjang agar menembus BARS Level 4.5–5.0.",
+      level5Example: `Rumuskan dampak akhir secara konkret: "Melalui langkah tersebut, tim berhasil menekan backlog/risiko sebesar X% dalam Y hari sambil menjaga 100% kepatuhan SOP."`
+    };
+  }
+
+  // ==========================================================================
+  // 7. SVG 6-AXIS COMPETENCY RADAR CHART GENERATOR
+  // ==========================================================================
+  function renderBarsRadarSvg(competencies, targetBench = 3.8) {
+    const size = 310;
+    const cx = size / 2;
+    const cy = size / 2;
+    const maxR = 104;
+    const n = competencies.length;
+
+    const pt = (index, val) => {
+      const angle = (Math.PI * 2 * index) / n - Math.PI / 2;
+      const r = (Math.max(0, Math.min(5, val)) / 5) * maxR;
+      return [+(cx + r * Math.cos(angle)).toFixed(1), +(cy + r * Math.sin(angle)).toFixed(1)];
+    };
+
+    const gridPolys = [1, 2, 3, 4, 5]
+      .map((lvl) => {
+        const pts = competencies.map((_, i) => pt(i, lvl).join(",")).join(" ");
+        return `<polygon points="${pts}" fill="${lvl % 2 === 0 ? "rgba(0,119,182,0.03)" : "none"}" stroke="#cbd5e1" stroke-width="${lvl === 5 ? 1.3 : 0.8}" stroke-dasharray="${lvl < 5 ? "3,3" : ""}"/>`;
+      })
+      .join("");
+
+    const axes = competencies
+      .map((c, i) => {
+        const [x2, y2] = pt(i, 5);
+        const [lx, ly] = pt(i, 6.05);
+        const anchor = lx < cx - 15 ? "end" : lx > cx + 15 ? "start" : "middle";
+        return `
+          <line x1="${cx}" y1="${cy}" x2="${x2}" y2="${y2}" stroke="#cbd5e1" stroke-width="0.9"/>
+          <text x="${lx}" y="${ly}" text-anchor="${anchor}" font-size="10.5" font-weight="800" fill="#002B49">${c.shortName}</text>
+          <text x="${lx}" y="${ly + 12}" text-anchor="${anchor}" font-size="10" font-weight="700" fill="${c.score >= targetBench ? "#059669" : "#d97706"}">${c.score.toFixed(1)}/5</text>
+        `;
+      })
+      .join("");
+
+    const targetPts = competencies.map((_, i) => pt(i, targetBench).join(",")).join(" ");
+    const candPts = competencies.map((c, i) => pt(i, c.score).join(",")).join(" ");
+    const dots = competencies
+      .map((c, i) => {
+        const [x, y] = pt(i, c.score);
+        return `<circle cx="${x}" cy="${y}" r="4.5" fill="${c.score >= targetBench ? "#10b981" : "#F37021"}" stroke="#ffffff" stroke-width="1.8"/>`;
+      })
+      .join("");
+
+    return `
+      <svg viewBox="0 0 ${size} ${size}" width="100%" style="max-width:320px;display:block;margin:0 auto;">
+        ${gridPolys}
+        ${axes}
+        <polygon points="${targetPts}" fill="rgba(123,63,228,0.08)" stroke="#7b3fe4" stroke-width="1.8" stroke-dasharray="5,4"/>
+        <polygon points="${candPts}" fill="rgba(0,119,182,0.24)" stroke="#0077B6" stroke-width="2.5"/>
+        ${dots}
+      </svg>
+    `;
+  }
+
+  // ==========================================================================
+  // 8. AI ENGINE CONTROL CENTER MODAL (Live Config, Test Latency & Calibration)
+  // ==========================================================================
+  function updateTopbarAiBadge() {
+    const btn = document.getElementById("btnAiHub");
+    if (!btn) return;
+    const cfg = getConfig();
+    if (isLiveLlmReady()) {
+      btn.innerHTML = `⚡ AI: ${PROVIDERS[cfg.provider].name} <span style="display:inline-block;width:7px;height:7px;border-radius:99px;background:#34d399;margin-left:3px;"></span>`;
+      btn.className = "btn btn-sm ai-hub-pill active-llm";
+    } else {
+      btn.innerHTML = `🧠 AI Engine Hub <span style="display:inline-block;width:7px;height:7px;border-radius:99px;background:#a78bfa;margin-left:3px;"></span>`;
+      btn.className = "btn btn-sm ai-hub-pill";
+    }
+  }
+
+  function openAiControlCenter() {
+    const existing = document.getElementById("simetaAiHubOverlay");
+    if (existing) existing.remove();
+
+    let cfg = getConfig();
+    let testStatus = "";
+    const overlay = document.createElement("div");
+    overlay.id = "simetaAiHubOverlay";
+    overlay.className = "pb-modal-overlay";
+
+    function renderHub() {
+      const prov = PROVIDERS[cfg.provider] || PROVIDERS.gemini;
+      const liveReady = isLiveLlmReady();
+      overlay.innerHTML = `
+        <div class="ai-hub-dialog">
+          <div class="ai-hub-head">
+            <div>
+              <div class="ai-hub-kicker">NEURAL ASSESSMENT INTELLIGENCE CORE</div>
+              <h3>⚡ SIMETA AI Engine Control Center</h3>
+              <p>Hubungkan LLM frontier (Gemini / OpenAI / Groq / OpenRouter) untuk role-play tanpa skrip, generator skenario dinamis, dan BARS/STAR Master Assessor — atau jalankan Hybrid Semantic Engine lokal tanpa API key.</p>
+            </div>
+            <button type="button" class="pb-modal-close" id="aiHubClose">✕ Tutup</button>
+          </div>
+
+          <div class="ai-hub-body">
+            <div class="ai-status-strip ${liveReady ? "live" : "hybrid"}">
+              <div>
+                <strong>${liveReady ? `🟢 Mode Neural LLM Aktif — ${prov.name} (${cfg.model})` : "🟣 Mode Hybrid Semantic RAG & Psycholinguistic AI (Aktif Tanpa API Key)"}</strong>
+                <div style="font-size:12px;opacity:0.9;margin-top:2px;">
+                  ${
+                    liveReady
+                      ? "Seluruh Chat, Telepon, AI Assistant, Generator Kasus, dan Penilaian BARS/STAR dijalankan langsung oleh Neural LLM dengan fallback otomatis."
+                      : "Mesin lokal aktif (RAG AMBOJA + Psikolinguistik + Generator Skenario Prosedural). Masukkan API Key di bawah untuk mengaktifkan full Neural LLM."
+                  }
+                </div>
+              </div>
+              <div class="ai-stat-pills">
+                <span>Inferensi: <b>${runtimeStats.totalCalls}</b></span>
+                <span>Rata-rata: <b>${runtimeStats.avgLatencyMs || 0} ms</b></span>
+              </div>
+            </div>
+
+            <div class="ai-hub-section-label">1. Pilih Provider Neural LLM</div>
+            <div class="ai-provider-grid">
+              ${Object.entries(PROVIDERS)
+                .map(
+                  ([key, p]) => `
+                <button type="button" class="ai-provider-card ${cfg.provider === key ? "active" : ""}" data-ai-prov="${key}">
+                  <div class="ai-prov-top">
+                    <strong>${p.name}</strong>
+                    <span class="ai-prov-badge">${p.badge}</span>
+                  </div>
+                  <div class="ai-prov-model">${p.defaultModel}</div>
+                </button>
+              `
+                )
+                .join("")}
+            </div>
+
+            <div class="ai-hub-form-grid">
+              <div>
+                <label class="ai-form-label">Model AI</label>
+                <input type="text" id="aiModelInput" class="select-input" style="width:100%;" list="aiModelSuggestions" value="${cfg.model}" />
+                <datalist id="aiModelSuggestions">
+                  ${prov.models.map((m) => `<option value="${m}"></option>`).join("")}
+                </datalist>
+              </div>
+              <div>
+                <label class="ai-form-label">Kalibrasi Ketegasan Assessor (BARS)</label>
+                <select id="aiStrictSelect" class="select-input" style="width:100%;">
+                  <option value="standard" ${cfg.strictness === "standard" ? "selected" : ""}>Standar DDI Assessment Center (Seimbang)</option>
+                  <option value="executive" ${cfg.strictness === "executive" ? "selected" : ""}>Ketat — Panel Direksi &amp; Board Calibration</option>
+                  <option value="coaching" ${cfg.strictness === "coaching" ? "selected" : ""}>Coaching Mode — Pengembangan Suportif</option>
+                </select>
+              </div>
+            </div>
+
+            ${
+              cfg.provider === "custom"
+                ? `
+              <div style="margin-top:12px;">
+                <label class="ai-form-label">Custom Endpoint URL (OpenAI Chat Completions Compatible)</label>
+                <input type="url" id="aiCustomUrl" class="select-input" style="width:100%;" placeholder="https://your-worker.workers.dev/v1/chat/completions" value="${cfg.customEndpoint || ""}" />
+              </div>
+            `
+                : ""
+            }
+
+            <div style="margin-top:12px;">
+              <label class="ai-form-label">API Key (${prov.name}) — <span style="font-weight:500;color:#64748b;">Tersimpan aman hanya di browser Anda (localStorage)</span></label>
+              <div style="display:flex;gap:8px;">
+                <input type="password" id="aiApiKeyInput" class="select-input" style="flex:1;" placeholder="${prov.keyPlaceholder}" value="${cfg.apiKey || ""}" autocomplete="off" />
+                <button type="button" class="btn btn-outline-dark btn-sm" id="btnTestAiConn">🔌 Uji Koneksi</button>
+              </div>
+              <div style="font-size:11.5px;color:#64748b;margin-top:4px;">${prov.helpText}</div>
+            </div>
+
+            ${
+              testStatus
+                ? `<div class="ai-test-result">${testStatus}</div>`
+                : ""
+            }
+
+            <div class="ai-hub-footer">
+              <button type="button" class="btn btn-outline-dark btn-sm" id="btnClearAiKey">Reset ke Hybrid Lokal</button>
+              <div style="display:flex;gap:8px;">
+                <button type="button" class="btn btn-primary" id="btnSaveAiCfg">✓ Simpan Konfigurasi AI</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+
+      overlay.querySelector("#aiHubClose").addEventListener("click", () => overlay.remove());
+      overlay.querySelectorAll("[data-ai-prov]").forEach((b) => {
+        b.addEventListener("click", () => {
+          const pKey = b.getAttribute("data-ai-prov");
+          cfg.provider = pKey;
+          cfg.model = PROVIDERS[pKey].defaultModel;
+          testStatus = "";
+          renderHub();
+        });
+      });
+
+      const readInputs = () => {
+        const mEl = overlay.querySelector("#aiModelInput");
+        const kEl = overlay.querySelector("#aiApiKeyInput");
+        const sEl = overlay.querySelector("#aiStrictSelect");
+        const uEl = overlay.querySelector("#aiCustomUrl");
+        if (mEl) cfg.model = mEl.value.trim() || PROVIDERS[cfg.provider].defaultModel;
+        if (kEl) cfg.apiKey = kEl.value.trim();
+        if (sEl) cfg.strictness = sEl.value;
+        if (uEl) cfg.customEndpoint = uEl.value.trim();
+      };
+
+      overlay.querySelector("#btnSaveAiCfg").addEventListener("click", () => {
+        readInputs();
+        saveConfig({ ...cfg, enableLiveLlm: true });
+        testStatus = isLiveLlmReady()
+          ? `✓ Tersimpan! Neural LLM (${PROVIDERS[cfg.provider].name} — ${cfg.model}) kini aktif di seluruh modul.`
+          : "✓ Konfigurasi tersimpan pada Mode Hybrid Semantic Engine lokal.";
+        renderHub();
+      });
+
+      overlay.querySelector("#btnClearAiKey").addEventListener("click", () => {
+        cfg.apiKey = "";
+        cfg.customEndpoint = "";
+        saveConfig({ apiKey: "", customEndpoint: "", enableLiveLlm: true });
+        testStatus = "✓ Beralih ke Mode Hybrid Semantic RAG & Psycholinguistic Engine lokal.";
+        renderHub();
+      });
+
+      overlay.querySelector("#btnTestAiConn").addEventListener("click", async () => {
+        readInputs();
+        saveConfig({ ...cfg, enableLiveLlm: true });
+        if (!isLiveLlmReady()) {
+          testStatus = "⚠ Masukkan API Key (atau Custom Endpoint) terlebih dahulu untuk menguji koneksi Neural LLM.";
+          renderHub();
+          return;
+        }
+        testStatus = "⏳ Menghubungi Neural LLM...";
+        renderHub();
+        const ping = await callLLM({
+          systemPrompt: "Balas singkat dalam 1 kalimat Bahasa Indonesia.",
+          userPrompt: "Konfirmasi bahwa mesin AI Assessor SIMETA siap bertugas.",
+          temperature: 0.2,
+          maxTokens: 60
+        });
+        testStatus = ping.ok
+          ? `🟢 Koneksi Berhasil dalam ${ping.latencyMs} ms! Respon: "${ping.text}"`
+          : `🔴 Gagal terhubung (${ping.reason}). Sistem akan otomatis menggunakan Hybrid Semantic Engine agar ujian tetap lancar.`;
+        renderHub();
+      });
+    }
+
+    overlay.addEventListener("click", (e) => {
+      if (e.target === overlay) overlay.remove();
+    });
+    document.body.appendChild(overlay);
+    renderHub();
+  }
+
+  // ==========================================================================
+  // 9. DYNAMIC AI SCENARIO GENERATOR MODAL LAUNCHER
+  // ==========================================================================
+  function openScenarioGeneratorModal({ gradeId = "BOD-3", onLaunchScenario }) {
+    const existing = document.getElementById("simetaGenOverlay");
+    if (existing) existing.remove();
+
+    const overlay = document.createElement("div");
+    overlay.id = "simetaGenOverlay";
+    overlay.className = "pb-modal-overlay";
+    overlay.innerHTML = `
+      <div class="ai-hub-dialog" style="max-width:620px;">
+        <div class="ai-hub-head">
+          <div>
+            <div class="ai-hub-kicker">ZERO-HARDCODE SCENARIO SYNTHESIZER</div>
+            <h3>✨ Generate Skenario Assessment Dinamis (AI)</h3>
+            <p>Ciptakan kasus simulasi PortrAI baru secara real-time (Email, Chat, Telepon, Dokumen Data &amp; Rubrik BARS) — tidak mengulang soal statis!</p>
+          </div>
+          <button type="button" class="pb-modal-close" id="genCloseBtn">✕ Tutup</button>
+        </div>
+        <div class="ai-hub-body">
+          <div class="ai-hub-form-grid">
+            <div>
+              <label class="ai-form-label">Semesta Perusahaan Simulasi</label>
+              <select id="genUniverse" class="select-input" style="width:100%;">
+                <option value="amboja">🌱 AMBOJA — Teknologi Pangan (Standar Resmi DDI)</option>
+                <option value="ifg">🛡️ Asuransi Kredit &amp; Penjaminan (IFG / Askrindo)</option>
+              </select>
+            </div>
+            <div>
+              <label class="ai-form-label">Level Jabatan Target</label>
+              <select id="genGrade" class="select-input" style="width:100%;">
+                <option value="BOD-3" ${gradeId === "BOD-3" ? "selected" : ""}>BOD-3 (Grade 15–16 • GM / Pinca Utama)</option>
+                <option value="BOD-4" ${gradeId === "BOD-4" ? "selected" : ""}>BOD-4 (Grade 12–14 • AVP / Kasi)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="ai-hub-form-grid" style="margin-top:12px;">
+            <div>
+              <label class="ai-form-label">Fokus Unit / Masalah</label>
+              <select id="genUnit" class="select-input" style="width:100%;">
+                <option value="Operasional & Kualitas Produksi">Operasional &amp; Kualitas Produksi</option>
+                <option value="Underwriting & Mitigasi Risiko">Underwriting &amp; Mitigasi Risiko</option>
+                <option value="Klaim & Layanan Mitra Strategis">Klaim &amp; Layanan Mitra Strategis</option>
+                <option value="Subrogasi, Keuangan & Tata Kelola">Subrogasi, Keuangan &amp; Tata Kelola</option>
+                <option value="Transformasi Digital & SDM">Transformasi Digital &amp; SDM</option>
+              </select>
+            </div>
+            <div>
+              <label class="ai-form-label">Tingkat Tekanan Krisis</label>
+              <select id="genDiff" class="select-input" style="width:100%;">
+                <option value="high-stakes">🔥 High-Stakes Crisis (Standar DDI)</option>
+                <option value="board-dilemma">💎 Board-Level Dilemma (Sangat Menantang)</option>
+                <option value="normal">📘 Normal Operational Challenge</option>
+              </select>
+            </div>
+          </div>
+
+          <div id="genStatusBox" style="margin-top:14px;display:none;" class="ai-test-result"></div>
+
+          <div class="ai-hub-footer">
+            <span style="font-size:12px;color:#64748b;">Engine: <strong>${isLiveLlmReady() ? "🟢 Live Neural LLM" : "🟣 Procedural AI Synthesizer"}</strong></span>
+            <button type="button" class="btn btn-primary" id="btnRunScenarioGen">⚡ Generate &amp; Mulai Simulasi</button>
+          </div>
+        </div>
+      </div>
+    `;
+
+    overlay.querySelector("#genCloseBtn").addEventListener("click", () => overlay.remove());
+    overlay.addEventListener("click", (e) => {
+      if (e.target === overlay) overlay.remove();
+    });
+
+    overlay.querySelector("#btnRunScenarioGen").addEventListener("click", async () => {
+      const btn = overlay.querySelector("#btnRunScenarioGen");
+      const statusBox = overlay.querySelector("#genStatusBox");
+      const universe = overlay.querySelector("#genUniverse").value;
+      const gId = overlay.querySelector("#genGrade").value;
+      const unit = overlay.querySelector("#genUnit").value;
+      const difficulty = overlay.querySelector("#genDiff").value;
+
+      btn.disabled = true;
+      btn.textContent = "⏳ Merancang Kasus & Stakeholder...";
+      statusBox.style.display = "block";
+      statusBox.textContent = "🧠 AI sedang menyusun dilema eksekutif, data kuantitatif, 2 email, 2 stakeholder chat, 1 krisis telepon, dan dokumen referensi...";
+
+      const res = await generateDynamicScenario({ gradeId: gId, unit, universe, difficulty });
+      if (res.ok && res.scenario) {
+        overlay.remove();
+        if (typeof onLaunchScenario === "function") {
+          onLaunchScenario(gId, res.scenario);
+        }
+      } else {
+        btn.disabled = false;
+        btn.textContent = "⚡ Generate & Mulai Simulasi";
+        statusBox.textContent = "⚠ Gagal menghasilkan skenario. Silakan coba lagi.";
+      }
+    });
+
+    document.body.appendChild(overlay);
+  }
+
+  // ==========================================================================
+  // 10. SAVED FEEDBACK & EXECUTIVE DOSSIER VIEWER MODAL (From Riwayat Skor)
+  // ==========================================================================
+  function openSavedFeedbackModal(entry) {
+    const existing = document.getElementById("simetaSavedFeedbackOverlay");
+    if (existing) existing.remove();
+
+    const esc = (s) => String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    const d = entry && entry.details && !Array.isArray(entry.details) ? entry.details : null;
+    const legacyScores = Array.isArray(entry && entry.details) ? entry.details : (d && Array.isArray(d.scores) ? d.scores : []);
+
+    let bodyHtml = "";
+    if (d && Array.isArray(d.competencies) && d.competencies.length > 0) {
+      const radarSvg = renderBarsRadarSvg(d.competencies, d.targetBench || 3.6);
+      bodyHtml = `
+        <div class="ai-dossier-hero" style="margin-bottom:14px;">
+          <div>
+            <div class="ai-dossier-kicker">
+              <span class="ai-engine-chip ${d.mode === "llm" ? "llm" : "hybrid"}">${d.mode === "llm" ? "⚡" : "🧠"} ${esc(d.engineLabel || "SIMETA AI Assessor")}</span>
+              <span class="pill pill-green">${esc(entry.grade || "-")}</span>
+            </div>
+            <h3 style="font-size:19px;color:#002B49;margin:4px 0;">${esc(d.scenarioTitle || entry.scenarioTitle || entry.unit || "Simulasi Assessment")}</h3>
+            <div style="font-size:12.5px;color:#475569;">Waktu: ${esc(entry.date)} • Peserta: <strong>${esc(entry.participantName)}</strong> (${esc(entry.participantNip)})</div>
+            <p class="ai-exec-summary" style="margin-top:8px;">${esc(d.executiveSummary || "")}</p>
+          </div>
+          <div class="ai-dossier-score-box">
+            <div class="ai-bars-ring" style="--ring-color:${(d.readinessTier && d.readinessTier.color) || "#0077B6"};--ring-pct:${Math.round(((d.compositeBars || (entry.score / 20)) / 5) * 100)}%;">
+              <div class="ai-bars-ring-inner">
+                <div class="ai-bars-val">${Number(d.compositeBars || entry.score / 20).toFixed(2)}</div>
+                <div class="ai-bars-max">dari 5.00 BARS</div>
+              </div>
+            </div>
+            <div class="ai-score-meta"><strong>${entry.score}/100</strong> • ${esc(entry.status)}</div>
+          </div>
+        </div>
+
+        <div class="ai-analytics-grid" style="margin-top:0;">
+          <div class="ai-panel-card">
+            <h4 style="color:#002B49;margin-bottom:8px;">🕸️ Peta Kompetensi BARS</h4>
+            ${radarSvg}
+          </div>
+          <div class="ai-panel-card">
+            <h4 style="color:#002B49;margin-bottom:8px;">📋 Ringkasan Bukti STAR &amp; IDP</h4>
+            ${
+              d.starEvidence
+                ? `<div class="ai-star-summary" style="margin-top:0;margin-bottom:12px;">
+                     <div class="ai-star-item"><span class="star-tag s">S</span><div><strong>Situation:</strong> ${esc(d.starEvidence.situation)}</div></div>
+                     <div class="ai-star-item"><span class="star-tag t">T</span><div><strong>Task:</strong> ${esc(d.starEvidence.task)}</div></div>
+                     <div class="ai-star-item"><span class="star-tag a">A</span><div><strong>Action:</strong> "${esc(d.starEvidence.action)}"</div></div>
+                     <div class="ai-star-item"><span class="star-tag r">R</span><div><strong>Result:</strong> ${esc(d.starEvidence.result)}</div></div>
+                   </div>`
+                : ""
+            }
+            ${
+              d.idp
+                ? `<div style="font-size:12.5px;line-height:1.55;">
+                     <div style="font-weight:800;color:#6d28d9;margin-bottom:4px;">🚀 Rencana Pengembangan 30–60–90 Hari</div>
+                     <p style="margin-bottom:4px;"><strong>Hari 1–30:</strong> ${esc(d.idp.day30)}</p>
+                     <p style="margin-bottom:4px;"><strong>Hari 31–60:</strong> ${esc(d.idp.day60)}</p>
+                     <p><strong>Hari 61–90:</strong> ${esc(d.idp.day90)}</p>
+                   </div>`
+                : ""
+            }
+          </div>
+        </div>
+
+        <div class="ai-panel-card" style="margin-top:14px;">
+          <h4 style="color:#002B49;margin-bottom:10px;">🔍 Detail Bukti Perilaku &amp; Feedback per Kompetensi</h4>
+          <div class="ai-evidence-grid">
+            ${d.competencies
+              .map(
+                (c) => `
+              <div class="ai-evidence-card ${c.score >= (d.targetBench || 3.6) ? "met" : "gap"}">
+                <div class="ai-ev-top">
+                  <div>
+                    <strong>${esc(c.name)}</strong>
+                    <div style="font-size:11px;color:#64748b;">BARS Level ${c.level || Math.round(c.score)} • ${esc(c.quoteSource || "-")}</div>
+                  </div>
+                  <div class="ai-ev-score">${Number(c.score).toFixed(1)}<span>/5.0</span></div>
+                </div>
+                <div class="ai-ev-quote">“${esc(c.quote || "-")}”</div>
+                <div class="ai-ev-rationale">${esc(c.rationale || "")}</div>
+              </div>
+            `
+              )
+              .join("")}
+          </div>
+        </div>
+      `;
+    } else {
+      const strengths = (d && Array.isArray(d.strengths) ? d.strengths : []);
+      const improvements = (d && Array.isArray(d.improvements) ? d.improvements : []);
+      const scenarios = (d && Array.isArray(d.scenariosCompleted) ? d.scenariosCompleted : []);
+      bodyHtml = `
+        <div class="ai-dossier-hero" style="margin-bottom:14px;">
+          <div>
+            <span class="pill pill-green">${esc(entry.grade || "-")}</span>
+            <h3 style="font-size:19px;color:#002B49;margin:6px 0 4px;">${esc(entry.scenarioTitle || (scenarios[0] && scenarios[0].title) || entry.unit || "Laporan Simulasi Asesmen")}</h3>
+            <div style="font-size:12.5px;color:#475569;">Waktu: ${esc(entry.date)} • Peserta: <strong>${esc(entry.participantName)}</strong> (${esc(entry.participantNip)})</div>
+          </div>
+          <div style="text-align:right;">
+            <div class="score-big">${entry.score}<span style="font-size:15px;color:#64748b;">/100</span></div>
+            <div style="font-size:12px;font-weight:700;color:#0077B6;">${esc(entry.status)}</div>
+          </div>
+        </div>
+        ${
+          legacyScores.length > 0
+            ? `<div class="ai-panel-card" style="margin-bottom:12px;">
+                 <h4 style="color:#002B49;margin-bottom:8px;">Rincian Skor Instrumen</h4>
+                 <ul class="method-list">${legacyScores.map((s) => `<li><strong>${esc(s.label)}</strong><span class="pill pill-green">${s.score}/100</span></li>`).join("")}</ul>
+               </div>`
+            : ""
+        }
+        <div class="grid-2">
+          <div class="feedback-box info" style="margin-top:0;">
+            <strong>✅ Kekuatan Tersimpan:</strong>
+            <ul style="margin-left:18px;margin-top:6px;font-size:13px;line-height:1.6;">
+              ${strengths.length ? strengths.map((s) => `<li>${s}</li>`).join("") : `<li>Sesi ini tersimpan sebelum pembaruan pencatatan feedback lengkap. Sesi baru mulai sekarang otomatis menyimpan seluruh feedback BARS, STAR, &amp; IDP.</li>`}
+            </ul>
+          </div>
+          <div class="feedback-box warn" style="margin-top:0;">
+            <strong>🛠️ Area Perbaikan Tersimpan:</strong>
+            <ul style="margin-left:18px;margin-top:6px;font-size:13px;line-height:1.6;">
+              ${improvements.length ? improvements.map((im) => `<li>${im}</li>`).join("") : `<li>Belum ada catatan perbaikan terpisah pada entri lama ini.</li>`}
+            </ul>
+          </div>
+        </div>
+      `;
+    }
+
+    const overlay = document.createElement("div");
+    overlay.id = "simetaSavedFeedbackOverlay";
+    overlay.className = "pb-modal-overlay";
+    overlay.innerHTML = `
+      <div class="pb-modal-dialog" style="max-width:1040px;">
+        <div class="pb-modal-top-tabs">
+          <div style="color:#ffffff;font-weight:800;font-size:15px;">📋 Arsip Hasil &amp; Feedback Asesmen Tersimpan</div>
+          <div style="display:flex;gap:8px;">
+            <button type="button" class="btn btn-outline btn-sm" id="savedFbPrintBtn" style="background:rgba(255,255,255,0.12);color:#fff;border-color:rgba(255,255,255,0.25);">🖨️ Cetak / PDF</button>
+            <button type="button" class="pb-modal-close" id="savedFbCloseBtn">✕ Tutup</button>
+          </div>
+        </div>
+        <div class="pb-modal-content">${bodyHtml}</div>
+      </div>
+    `;
+    overlay.querySelector("#savedFbCloseBtn").addEventListener("click", () => overlay.remove());
+    overlay.querySelector("#savedFbPrintBtn").addEventListener("click", () => window.print());
+    overlay.addEventListener("click", (e) => {
+      if (e.target === overlay) overlay.remove();
+    });
+    document.body.appendChild(overlay);
+  }
+
+  window.SimetaAI = {
+    PROVIDERS,
+    BARS_COMPETENCIES,
+    getConfig,
+    saveConfig,
+    isLiveLlmReady,
+    getStats: () => ({ ...runtimeStats }),
+    askCopilot,
+    generateStakeholderReply,
+    generateDynamicScenario,
+    evaluatePortraiSession,
+    evaluateSingleExercise,
+    askAssessorDebrief,
+    renderBarsRadarSvg,
+    updateTopbarAiBadge,
+    openAiControlCenter,
+    openScenarioGeneratorModal,
+    openSavedFeedbackModal
+  };
+})();

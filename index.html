@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>SIMETA — Simulasi Assessment Terpadu</title>
   <link rel="icon" type="image/png" href="askrindo_assessment_icon_transparent.png" />
-  <link rel="stylesheet" href="styles.css?v=20261120-6" />
+  <link rel="stylesheet" href="styles.css?v=20261128-1" />
 </head>
 <body>
   <div class="app-shell">
@@ -15,11 +15,12 @@
         <img src="askrindo_assessment_icon_transparent.png" alt="Logo Aplikasi" class="brand-logo-img" />
         <div>
           <div class="brand-title">SIMETA — Simulasi Assessment Terpadu</div>
-          <div class="brand-sub">Portal Assessment Center • Kompetensi IFG</div>
+          <div class="brand-sub">Portal Assessment Center • Kompetensi IFG &amp; AI Assessor</div>
         </div>
       </div>
       <div class="topbar-actions">
         <span id="supaStatusBadge" class="pill" style="background:#f1f5f9;color:#475569;border:1px solid #cbd5e1;align-self:center;">● Server: Memeriksa...</span>
+        <button class="btn btn-sm ai-hub-pill" id="btnAiHub" type="button" title="Konfigurasi Neural LLM & Kalibrasi AI Assessor">🧠 AI Engine Hub</button>
         <span id="userSessionBadge" class="pill topbar-user-pill" style="display:none;align-self:center;"></span>
         <button class="btn btn-accent btn-sm" id="btnAdmin" style="display:none;">Kelola Pegawai</button>
         <button class="btn btn-ghost btn-sm" id="btnHistory" style="display:none;">Riwayat Skor</button>
@@ -41,8 +42,11 @@
   <script src="data/questions-bod4.js?v=20261119-18"></script>
   <script src="data/questions-bod5.js?v=20261120-2"></script>
   <script src="data/questions-general.js?v=20261119-18"></script>
-  <script src="pre-assessment.js?v=20261120-7"></script>
-  <script src="portrai-engine.js?v=20261120-5"></script>
-  <script src="app.js?v=20261120-7"></script>
+  <script src="ui-dialog.js?v=20261128-2"></script>
+  <script src="ai-engine.js?v=20261128-2"></script>
+  <script src="portrai-playbook.js?v=20261128-2"></script>
+  <script src="pre-assessment.js?v=20261128-2"></script>
+  <script src="portrai-engine.js?v=20261128-2"></script>
+  <script src="app.js?v=20261128-2"></script>
 </body>
 </html>
