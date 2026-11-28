@@ -822,7 +822,7 @@
 
           <div class="home-playbook-banner" style="margin-top:18px;">
             <div>
-              <div class="home-pb-kicker">PERSIAPAN MAIN ASSESSMENT (PORTRAI DDI)</div>
+              <div class="home-pb-kicker">PERSIAPAN MAIN ASSESSMENT (SIMETA VIRTUAL OFFICE)</div>
               <div class="home-pb-title">Pelajari Video Tutorial Platform &amp; Latar Belakang Perusahaan (AMBOJA)</div>
               <div class="home-pb-desc">Anda dapat mempelajari 9 video panduan penggunaan platform serta membaca 10 halaman profil &amp; struktur organisasi perusahaan simulasi sekarang sebelum memulai ujian.</div>
             </div>

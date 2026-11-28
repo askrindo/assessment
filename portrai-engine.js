@@ -816,7 +816,7 @@
               <div class="pt-pre-brand">
                 <div class="pb-logo-mark">P</div>
                 <div>
-                  <div class="pt-pre-brand-title">PortrAI <span style="font-weight:500;color:#64748b;font-size:12px;">by Daya Dimensi Indonesia</span></div>
+                  <div class="pt-pre-brand-title">SIMETA <span style="font-weight:500;color:#64748b;font-size:12px;">Virtual Assessment Center</span></div>
                   <div style="font-size:11.5px;color:#64748b;">Peran: <strong>${simRole}</strong> (${data.title})</div>
                 </div>
               </div>
@@ -1010,7 +1010,7 @@
             <div class="pt-instruct-sheet">
               <div class="pt-instruct-header">
                 <h2>INSTRUKSI UMUM</h2>
-                <p>PortrAI — Virtual Assessment Center • Daya Dimensi Indonesia</p>
+                <p>SIMETA — Virtual Assessment Center • PT Asuransi Kredit Indonesia</p>
               </div>
 
               <div class="pt-instruct-section">
@@ -1766,7 +1766,7 @@
                 <tr style="background:#f0fdf4;">
                   <td><strong>📘 Latar Belakang Perusahaan — AMBOJA (10 Halaman Lengkap)</strong></td>
                   <td>20XX • 08:00</td>
-                  <td>DDI Assessment Center</td>
+                  <td>SIMETA Assessment Center</td>
                   <td>📁 Company_Overview</td>
                   <td><button class="btn btn-emerald btn-sm" type="button" id="btnTableOpenOverview">Buka Booklet</button></td>
                 </tr>
@@ -2696,7 +2696,7 @@
           <div class="ai-analytics-grid">
             <div class="ai-panel-card">
               <div class="ai-panel-head">
-                <h4>🕸️ Peta Kompetensi BARS (6 Dimensi DDI/IFG)</h4>
+                <h4>🕸️ Peta Kompetensi BARS (6 Dimensi Kompetensi IFG)</h4>
                 <span style="font-size:11px;color:#64748b;">Biru: Anda • Ungu Putus: Target ${escHtml(gradeId)} (${dossier.targetBench.toFixed(1)})</span>
               </div>
               ${radarSvg}

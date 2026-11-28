@@ -187,7 +187,7 @@
               {
                 id: "prelobby",
                 icon: "target",
-                label: "Alur Lengkap (DDI)",
+                label: "Alur Lengkap Asesmen",
                 run: () => startFullAssessment(u.grade || "BOD-4")
               },
               {
@@ -639,7 +639,7 @@
               <div class="ent-login-eyebrow">${ic("sparkles", 13)} AI-Powered Executive Assessment Center</div>
               <h1>Standar Baru Asesmen <span>Kompetensi &amp; Kesiapan Pemimpin</span></h1>
               <p>
-                Platform simulasi asesmen terpadu berstandar <strong>DDI PortrAI &amp; Kompetensi IFG</strong>.
+                Platform simulasi asesmen terpadu berstandar <strong>Assessment Center &amp; Kompetensi IFG</strong>.
                 Dilengkapi Virtual Office 5-Modul, interupsi telepon AI bersuara natural, kalibrasi <strong>BARS 1–5</strong>, dan evaluasi bukti perilaku <strong>STAR</strong> secara real-time.
               </p>
             </div>
@@ -971,7 +971,7 @@
           <div class="exec-hero-kicker">${ic("sparkles", 13)} SIMETA EXECUTIVE WORKSPACE • ${escH(u.grade)} • ${escH(u.unit)}</div>
           <h1>${greeting}, ${escH(u.full_name)}</h1>
           <p>
-            Seluruh instrumen simulasi telah diselaraskan dengan standar <strong>DDI PortrAI</strong> &amp; <strong>Kompetensi IFG</strong>.
+            Seluruh instrumen simulasi telah diselaraskan dengan standar <strong>Assessment Center</strong> &amp; <strong>Kompetensi IFG</strong>.
             Sistem anti-pengulangan tema memastikan setiap sesi menyajikan studi kasus segar dengan penilaian BARS 1–5 otomatis.
           </p>
           <div class="exec-hero-cta">
@@ -1536,10 +1536,10 @@
       const goPre = await window.SimetaDialog.confirm({
         variant: "primary",
         icon: "compass",
-        badge: "ALUR RESMI DDI",
+        badge: "ALUR ASSESSMENT CENTER",
         title: "Mulai dari Pre-Assessment?",
         message:
-          "Sesuai alur resmi DDI, peserta disarankan menyelesaikan Pre-Assessment (Personality Test & CAP) terlebih dahulu untuk menentukan fokus kasus simulasi.",
+          "Sesuai alur standar Assessment Center, peserta disarankan menyelesaikan Pre-Assessment (Personality Test & CAP) terlebih dahulu untuk menentukan fokus kasus simulasi.",
         callout: {
           type: "info",
           text: "Anda dapat memulai dari Pre-Assessment sekarang, atau langsung masuk ke latihan simulasi PortrAI."
@@ -2799,7 +2799,7 @@
         ${
           probingList.length > 0
             ? `<div class="feedback-box warn" style="margin-top:14px;">
-                 <strong>Catatan Probing Asesor DDI (Berdasarkan Tulisan Anda):</strong>
+                 <strong>Catatan Probing Asesor SIMETA (Berdasarkan Tulisan Anda):</strong>
                  <ul style="margin-left:18px;margin-top:6px;font-size:13px;line-height:1.6;">
                    ${probingList.map((p) => `<li>${p}</li>`).join("")}
                  </ul>
@@ -4171,7 +4171,7 @@
         <div class="memo-box" style="margin-top:22px;border-left-color:var(--accent);background:linear-gradient(135deg,#fffbf5 0%,#f8fafc 100%);">
           <h3 style="font-size:16px;color:var(--primary);margin-bottom:6px;display:flex;align-items:center;gap:8px;">${ic("target", 18)} Tips &amp; Trik Strategi Pengerjaan Asesmen yang Benar (${state.selectedGrade})</h3>
           <p style="font-size:12.5px;color:var(--text-muted);margin-bottom:14px;">
-            Panduan praktis berikut merangkum pola perilaku yang dinilai tinggi oleh asesor pada Assessment Center resmi (DDI × IFG):
+            Panduan praktis berikut merangkum pola perilaku yang dinilai tinggi oleh asesor pada Assessment Center (SIMETA × IFG):
           </p>
           <div class="grid-2" style="gap:12px;">
             <div style="background:#fff;border:1px solid var(--border);border-radius:12px;padding:12px 14px;">

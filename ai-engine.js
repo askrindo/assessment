@@ -59,7 +59,7 @@
     }
   };
 
-  // Scientific BARS (Behaviorally Anchored Rating Scales 1-5) Competency Matrix (DDI & IFG Aligned)
+  // Scientific BARS (Behaviorally Anchored Rating Scales 1-5) Competency Matrix (IFG Aligned)
   const BARS_COMPETENCIES = [
     {
       id: "decision_making",
@@ -147,7 +147,7 @@
     }
   ];
 
-  // Grounded Knowledge Base for RAG (AMBOJA 10-Page DDI Booklet + Credit Insurance / IFG Domain)
+  // Grounded Knowledge Base for RAG (AMBOJA 10-Page Simulation Booklet + Credit Insurance / IFG Domain)
   const RAG_CORPUS = [
     {
       source: "AMBOJA Booklet — Hal. 2 (Tentang Perusahaan, Visi, Misi, Nilai)",
@@ -585,7 +585,7 @@
     // Live LLM mode first
     if (isLiveLlmReady()) {
       const ragContext = topChunks.map((c, idx) => `[Sumber ${idx + 1}: ${c.source}]\n${c.text}`).join("\n\n");
-      const systemPrompt = `Anda adalah "Your AI Assistant" internal pada platform Assessment Center PortrAI (Daya Dimensi Indonesia).
+      const systemPrompt = `Anda adalah "Your AI Assistant" internal pada platform SIMETA Assessment Center.
 Tugas Anda: Membantu peserta (level ${gradeId}) menemukan data faktual, menghitung rasio/angka cepat, dan memetakan pertimbangan risiko berdasarkan dokumen kasus & Latar Belakang Perusahaan AMBOJA.
 ATURAN KETAT:
 1. Jawab ringkas, terstruktur (poin/angka konkret), dalam Bahasa Indonesia profesional (maksimal 130 kata).
@@ -685,7 +685,7 @@ Level Peserta: ${gradeId}.
 Konteks Kasus: ${item && item.documents ? item.documents.brief : ""}
 Tensi & Kepercayaan Anda saat ini terhadap peserta: ${nextTrust}/100 (${mood.label}).
 ${channelRule}
-INSTRUKSI ROLE-PLAY DDI:
+INSTRUKSI ROLE-PLAY ASESMEN:
 - Tanggapilah SECARA SPESIFIK poin, syarat, angka, atau nada yang baru ditulis/diucapkan peserta.
 - Jika peserta belum menyebutkan PIC/target waktu, atau belum menyeimbangkan target bisnis vs kepatuhan SOP/risiko, ajukan pertanyaan penguji (probing) yang realistis layaknya rekan kerja/mitra sungguhan.
 - Jika peserta sudah memberikan solusi bersyarat, empati, kepatuhan, dan timeline jelas (kepercayaan >= 75 atau giliran >= 3), tunjukkan keselarasan dan konfirmasi komitmen eksekusi.
@@ -793,7 +793,7 @@ INSTRUKSI ROLE-PLAY DDI:
           ? `Gunakan semesta perusahaan fiktif AMBOJA (Tapunesia, 20XX, teknologi pangan terintegrasi Bumi & Ruang Angkasa, atasan Ezra Kael, bawahan Leo Daria / Nero Atlas / Mella Alexa / Ianita Andiya, mitra SpaceY / ShipO / OzMart / BlueOri, produk Resource-Efficient Crop / Cultured Meat / Ready-to-Eat Space Meals / Edible Water Drops / Smart Packaging).`
           : `Gunakan semesta industri Asuransi Kredit & Penjaminan Nasional (IFG/Askrindo: KUR, Surety Bond, Kredit Konstruksi, Subrogasi, Reasuransi, OJK, RBC 120%, PSAK 74, SLIK, Bank Mitra).`;
 
-      const systemPrompt = `Anda adalah Senior Assessment Center Scenario Designer (standar DDI PortrAI).
+      const systemPrompt = `Anda adalah Senior Assessment Center Scenario Designer (standar SIMETA Virtual Office).
 Buatkan 1 skenario simulasi bisnis Virtual Office (In-Basket + Chat + Call + Documents) yang SANGAT REALISTIS, PENUH DILEMA STRATEGIS, dan BERBASIS DATA ANGKA KUANTITATIF.
 ${worldContext}
 Level: ${gradeId} (${roleLabel}) | Unit Fokus: ${unit} | Tingkat Kesulitan: ${difficulty}${focusArea ? ` | Fokus Pengembangan Peserta: ${focusArea}` : ""}.${excludeNote}
@@ -1215,10 +1215,10 @@ Kembalikan STRICT JSON sesuai skema berikut (Bahasa Indonesia profesional):
     const cfg = getConfig();
     const strictNote =
       cfg.strictness === "executive"
-        ? "Gunakan kalibrasi SANGAT KETAT setara Panel Direksi & Psikolog Senior DDI (hanya beri 4.5+ jika ada bukti angka, trade-off sistemik, dan eksekusi lengkap)."
+        ? "Gunakan kalibrasi SANGAT KETAT setara Panel Direksi & Psikolog Senior (hanya beri 4.5+ jika ada bukti angka, trade-off sistemik, dan eksekusi lengkap)."
         : cfg.strictness === "coaching"
         ? "Gunakan kalibrasi suportif-konstruktif dengan umpan balik pengembangan yang hangat dan sangat rinci."
-        : "Gunakan kalibrasi objektif standar DDI Assessment Center.";
+        : "Gunakan kalibrasi objektif standar Assessment Center.";
 
     const candidateTranscript = `
 [SKENARIO]: ${item.title} (${item.unit}) | Target Level: ${gradeId} (Benchmark BARS: ${baseline.targetBench})
@@ -1244,7 +1244,7 @@ ${(ws.callTranscript || []).filter((t) => t.speaker === "Anda").map((t) => t.tex
 - Rencana Aksi & Mitigasi: ${(ws.docActionPlan || "(Kosong)").slice(0, 600)}
 `;
 
-    const systemPrompt = `Anda adalah Master Assessor & Psikolog Industri-Organisasi Senior (DDI / PortrAI Assessment Center).
+    const systemPrompt = `Anda adalah Master Assessor & Psikolog Industri-Organisasi Senior (SIMETA Assessment Center).
 Evaluasi hasil simulasi kandidat berdasarkan metodologi BARS (Behaviorally Anchored Rating Scales 1.0 - 5.0) dan STAR (Situation, Task, Action, Result).
 ${strictNote}
 WAJIB mengutip bukti verbatim nyata dari jawaban kandidat. JANGAN memberi skor tinggi jika jawaban kosong/normatif.
@@ -1337,7 +1337,7 @@ Kembalikan STRICT JSON (Bahasa Indonesia eksekutif):
       const compSummary = dossier.competencies
         .map((c) => `- ${c.name}: ${c.score}/5.0 (Target ${c.target}) | Bukti: "${c.quote}" | Catatan: ${c.rationale}`)
         .join("\n");
-      const systemPrompt = `Anda adalah Executive Coach & Master Assessor DDI yang baru saja menilai peserta level ${gradeId} pada simulasi "${item.title}".
+      const systemPrompt = `Anda adalah Executive Coach & Master Assessor SIMETA yang baru saja menilai peserta level ${gradeId} pada simulasi "${item.title}".
 Hasil BARS Peserta (Komposit ${dossier.compositeBars}/5.00):
 ${compSummary}
 Ringkasan: ${dossier.executiveSummary}
@@ -1378,7 +1378,7 @@ Jawab pertanyaan debrief peserta dengan sangat spesifik, empatik, dan langsung m
   async function evaluateSingleExercise({ type, prompt, competency, answerText, gradeId = "BOD-4", indicators = [] }) {
     const psy = analyzePsycholinguistics(answerText);
     if (isLiveLlmReady()) {
-      const systemPrompt = `Anda adalah Master Assessor DDI yang menilai instrumen "${type}" (Kompetensi: ${competency}, Level: ${gradeId}).
+      const systemPrompt = `Anda adalah Master Assessor SIMETA yang menilai instrumen "${type}" (Kompetensi: ${competency}, Level: ${gradeId}).
 Evaluasi jawaban peserta berdasarkan struktur STAR & standar BARS 1.0–5.0.
 Indikator target: ${indicators.join("; ") || competency}.
 Kembalikan STRICT JSON:
@@ -1615,7 +1615,7 @@ Kembalikan STRICT JSON:
             <div>
               <label class="ai-form-label">Kalibrasi Ketegasan Assessor (BARS 1–5)</label>
               <select id="admAiStrictSelect" class="select-input ai-eq-control">
-                <option value="standard" ${draft.strictness === "standard" ? "selected" : ""}>Standar DDI Assessment Center (Seimbang)</option>
+                <option value="standard" ${draft.strictness === "standard" ? "selected" : ""}>Standar Assessment Center (Seimbang)</option>
                 <option value="executive" ${draft.strictness === "executive" ? "selected" : ""}>Ketat — Panel Direksi &amp; Board Calibration</option>
                 <option value="coaching" ${draft.strictness === "coaching" ? "selected" : ""}>Coaching Mode — Pengembangan Suportif</option>
               </select>
@@ -1940,7 +1940,7 @@ Kembalikan STRICT JSON:
             <div>
               <label class="ai-form-label">Semesta Perusahaan Simulasi</label>
               <select id="genUniverse" class="select-input" style="width:100%;">
-                <option value="amboja">🌱 AMBOJA — Teknologi Pangan (Standar Resmi DDI)</option>
+                <option value="amboja">🌱 AMBOJA — Teknologi Pangan (Studi Kasus Korporat)</option>
                 <option value="ifg">🛡️ Asuransi Kredit &amp; Penjaminan (IFG / Askrindo)</option>
               </select>
             </div>
@@ -1967,7 +1967,7 @@ Kembalikan STRICT JSON:
             <div>
               <label class="ai-form-label">Tingkat Tekanan Krisis</label>
               <select id="genDiff" class="select-input" style="width:100%;">
-                <option value="high-stakes">🔥 High-Stakes Crisis (Standar DDI)</option>
+                <option value="high-stakes">🔥 High-Stakes Crisis (Standar Assessment Center)</option>
                 <option value="board-dilemma">💎 Board-Level Dilemma (Sangat Menantang)</option>
                 <option value="normal">📘 Normal Operational Challenge</option>
               </select>

@@ -1,6 +1,6 @@
 // ============================================================================
 // SIMETA × PortrAI — Interactive Video Playbook (Clone of portrai-playbook.pages.dev)
-// & 10-Page Company Overview Booklet (AMBOJA — DDI Assessment Center + Asuransi Kredit)
+// & 10-Page Company Overview Booklet (AMBOJA — SIMETA Assessment Center)
 // ============================================================================
 (function () {
   const PLAYBOOK_BASE = "https://portrai-playbook.pages.dev/";
@@ -395,7 +395,7 @@
         shortTitle: "Sampul — AMBOJA",
         html: `
           <div class="ov-page ov-page-cover">
-            <div class="ov-cover-top">Assessment Center Daya Dimensi Indonesia</div>
+            <div class="ov-cover-top">SIMETA — Simulasi Assessment Terpadu</div>
             <div class="ov-cover-center">
               <div class="ov-amboja-logo">
                 <svg viewBox="0 0 120 100" width="96" height="80">
@@ -483,7 +483,7 @@
               </div>
             </div>
 
-            <div class="ov-page-foot">AMBOJA — All rights reserved. Hak cipta milik PT Daya Dimensi Indonesia</div>
+            <div class="ov-page-foot">AMBOJA — Materi Studi Kasus Simulasi • SIMETA Assessment Center</div>
           </div>
         `
       },
@@ -573,7 +573,7 @@
               </div>
             </div>
 
-            <div class="ov-page-foot">AMBOJA — All rights reserved. Hak cipta milik PT Daya Dimensi Indonesia</div>
+            <div class="ov-page-foot">AMBOJA — Materi Studi Kasus Simulasi • SIMETA Assessment Center</div>
           </div>
         `
       },
@@ -657,7 +657,7 @@
               </div>
             </div>
 
-            <div class="ov-page-foot">AMBOJA — All rights reserved. Hak cipta milik PT Daya Dimensi Indonesia</div>
+            <div class="ov-page-foot">AMBOJA — Materi Studi Kasus Simulasi • SIMETA Assessment Center</div>
           </div>
         `
       },
@@ -779,7 +779,7 @@
               </div>
             </div>
 
-            <div class="ov-page-foot">AMBOJA — All rights reserved. Hak cipta milik PT Daya Dimensi Indonesia</div>
+            <div class="ov-page-foot">AMBOJA — Materi Studi Kasus Simulasi • SIMETA Assessment Center</div>
           </div>
         `
       },
@@ -886,7 +886,7 @@
               </div>
             </div>
 
-            <div class="ov-page-foot">AMBOJA — All rights reserved. Hak cipta milik PT Daya Dimensi Indonesia</div>
+            <div class="ov-page-foot">AMBOJA — Materi Studi Kasus Simulasi • SIMETA Assessment Center</div>
           </div>
         `
       },
@@ -976,7 +976,7 @@
               </div>
             </div>
 
-            <div class="ov-page-foot">AMBOJA — All rights reserved. Hak cipta milik PT Daya Dimensi Indonesia</div>
+            <div class="ov-page-foot">AMBOJA — Materi Studi Kasus Simulasi • SIMETA Assessment Center</div>
           </div>
         `
       },
@@ -1023,7 +1023,7 @@
               </li>
             </ul>
 
-            <div class="ov-page-foot">AMBOJA — All rights reserved. Hak cipta milik PT Daya Dimensi Indonesia</div>
+            <div class="ov-page-foot">AMBOJA — Materi Studi Kasus Simulasi • SIMETA Assessment Center</div>
           </div>
         `
       },
@@ -1064,7 +1064,7 @@
               <li><strong>Distribusi Ruang Angkasa (Kemitraan SpaceY):</strong> Membentuk rantai pasokan dengan berbagai stasiun ruang angkasa untuk mengangkut produk agrikultur ruang angkasa ke Bumi serta mendistribusikan produk makanan siap saji kepada wisatawan ruang angkasa, penjelajah, ilmuwan, dan astronot.</li>
             </ul>
 
-            <div class="ov-page-foot">AMBOJA — All rights reserved. Hak cipta milik PT Daya Dimensi Indonesia</div>
+            <div class="ov-page-foot">AMBOJA — Materi Studi Kasus Simulasi • SIMETA Assessment Center</div>
           </div>
         `
       },
@@ -1080,7 +1080,7 @@
               <div style="font-size:13px;opacity:0.85;margin-top:8px;">Dokumen Latar Belakang Perusahaan Simulasi</div>
             </div>
             <div style="font-size:12px;opacity:0.85;text-align:center;padding:16px;">
-              <em>All rights reserved. Hak cipta milik PT Daya Dimensi Indonesia</em>
+              <em>Materi Studi Kasus Simulasi Internal • SIMETA Assessment Center</em>
             </div>
           </div>
         `
