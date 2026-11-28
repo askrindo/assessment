@@ -1419,31 +1419,31 @@ Kembalikan STRICT JSON:
       const prov = PROVIDERS[cfg.provider] || PROVIDERS.gemini;
       const liveReady = isLiveLlmReady();
       overlay.innerHTML = `
-        <div class="ai-hub-dialog">
+        <div class="ai-hub-dialog" role="dialog" aria-modal="true" aria-label="SIMETA AI Engine Control Center">
           <div class="ai-hub-head">
             <div>
               <div class="ai-hub-kicker">NEURAL ASSESSMENT INTELLIGENCE CORE</div>
               <h3>⚡ SIMETA AI Engine Control Center</h3>
-              <p>Hubungkan LLM frontier (Gemini / OpenAI / Groq / OpenRouter) untuk role-play tanpa skrip, generator skenario dinamis, dan BARS/STAR Master Assessor — atau jalankan Hybrid Semantic Engine lokal tanpa API key.</p>
+              <p>Hubungkan LLM frontier (Gemini / OpenAI / Groq / OpenRouter) untuk role-play tanpa skrip, generator skenario dinamis, dan BARS/STAR Master Assessor.</p>
             </div>
-            <button type="button" class="pb-modal-close" id="aiHubClose">✕ Tutup</button>
+            <button type="button" class="ai-hub-close-btn" id="aiHubClose">✕ Tutup</button>
           </div>
 
           <div class="ai-hub-body">
             <div class="ai-status-strip ${liveReady ? "live" : "hybrid"}">
               <div>
-                <strong>${liveReady ? `🟢 Mode Neural LLM Aktif — ${prov.name} (${cfg.model})` : "🟣 Mode Hybrid Semantic RAG & Psycholinguistic AI (Aktif Tanpa API Key)"}</strong>
+                <strong>${liveReady ? `🟢 Mode Neural LLM Aktif — ${prov.name} (${cfg.model})` : "🟣 Mode Hybrid Semantic RAG & Psycholinguistic AI (Aktif)"}</strong>
                 <div style="font-size:12px;opacity:0.9;margin-top:2px;">
                   ${
                     liveReady
-                      ? "Seluruh Chat, Telepon, AI Assistant, Generator Kasus, dan Penilaian BARS/STAR dijalankan langsung oleh Neural LLM dengan fallback otomatis."
-                      : "Mesin lokal aktif (RAG AMBOJA + Psikolinguistik + Generator Skenario Prosedural). Masukkan API Key di bawah untuk mengaktifkan full Neural LLM."
+                      ? "Seluruh Chat, Telepon, AI Assistant, Generator Kasus, dan Penilaian BARS/STAR dijalankan langsung oleh Neural LLM."
+                      : "Mesin lokal aktif tanpa API key. Masukkan API Key di bawah kapan saja untuk mengaktifkan full Neural LLM."
                   }
                 </div>
               </div>
               <div class="ai-stat-pills">
                 <span>Inferensi: <b>${runtimeStats.totalCalls}</b></span>
-                <span>Rata-rata: <b>${runtimeStats.avgLatencyMs || 0} ms</b></span>
+                <span>Latensi: <b>${runtimeStats.avgLatencyMs || 0} ms</b></span>
               </div>
             </div>
 
@@ -1454,7 +1454,7 @@ Kembalikan STRICT JSON:
                   ([key, p]) => `
                 <button type="button" class="ai-provider-card ${cfg.provider === key ? "active" : ""}" data-ai-prov="${key}">
                   <div class="ai-prov-top">
-                    <strong>${p.name}</strong>
+                    <strong class="ai-prov-name">${p.name}</strong>
                     <span class="ai-prov-badge">${p.badge}</span>
                   </div>
                   <div class="ai-prov-model">${p.defaultModel}</div>
@@ -1467,14 +1467,14 @@ Kembalikan STRICT JSON:
             <div class="ai-hub-form-grid">
               <div>
                 <label class="ai-form-label">Model AI</label>
-                <input type="text" id="aiModelInput" class="select-input" style="width:100%;" list="aiModelSuggestions" value="${cfg.model}" />
+                <input type="text" id="aiModelInput" class="select-input ai-eq-control" list="aiModelSuggestions" value="${cfg.model}" />
                 <datalist id="aiModelSuggestions">
                   ${prov.models.map((m) => `<option value="${m}"></option>`).join("")}
                 </datalist>
               </div>
               <div>
                 <label class="ai-form-label">Kalibrasi Ketegasan Assessor (BARS)</label>
-                <select id="aiStrictSelect" class="select-input" style="width:100%;">
+                <select id="aiStrictSelect" class="select-input ai-eq-control">
                   <option value="standard" ${cfg.strictness === "standard" ? "selected" : ""}>Standar DDI Assessment Center (Seimbang)</option>
                   <option value="executive" ${cfg.strictness === "executive" ? "selected" : ""}>Ketat — Panel Direksi &amp; Board Calibration</option>
                   <option value="coaching" ${cfg.strictness === "coaching" ? "selected" : ""}>Coaching Mode — Pengembangan Suportif</option>
@@ -1485,35 +1485,29 @@ Kembalikan STRICT JSON:
             ${
               cfg.provider === "custom"
                 ? `
-              <div style="margin-top:12px;">
+              <div style="margin-top:10px;">
                 <label class="ai-form-label">Custom Endpoint URL (OpenAI Chat Completions Compatible)</label>
-                <input type="url" id="aiCustomUrl" class="select-input" style="width:100%;" placeholder="https://your-worker.workers.dev/v1/chat/completions" value="${cfg.customEndpoint || ""}" />
+                <input type="url" id="aiCustomUrl" class="select-input ai-eq-control" placeholder="https://your-worker.workers.dev/v1/chat/completions" value="${cfg.customEndpoint || ""}" />
               </div>
             `
                 : ""
             }
 
-            <div style="margin-top:12px;">
-              <label class="ai-form-label">API Key (${prov.name}) — <span style="font-weight:500;color:#64748b;">Tersimpan aman hanya di browser Anda (localStorage)</span></label>
-              <div style="display:flex;gap:8px;">
-                <input type="password" id="aiApiKeyInput" class="select-input" style="flex:1;" placeholder="${prov.keyPlaceholder}" value="${cfg.apiKey || ""}" autocomplete="off" />
-                <button type="button" class="btn btn-outline-dark btn-sm" id="btnTestAiConn">🔌 Uji Koneksi</button>
+            <div style="margin-top:10px;">
+              <label class="ai-form-label">API Key (${prov.name}) — <span style="font-weight:500;color:#64748b;">Tersimpan aman di browser Anda</span></label>
+              <div style="display:flex;gap:8px;align-items:center;">
+                <input type="password" id="aiApiKeyInput" class="select-input ai-eq-control" style="flex:1;" placeholder="${prov.keyPlaceholder}" value="${cfg.apiKey || ""}" autocomplete="off" />
+                <button type="button" class="btn btn-outline-dark ai-eq-btn" id="btnTestAiConn">🔌 Uji Koneksi</button>
               </div>
               <div style="font-size:11.5px;color:#64748b;margin-top:4px;">${prov.helpText}</div>
             </div>
 
-            ${
-              testStatus
-                ? `<div class="ai-test-result">${testStatus}</div>`
-                : ""
-            }
+            ${testStatus ? `<div class="ai-test-result">${testStatus}</div>` : ""}
+          </div>
 
-            <div class="ai-hub-footer">
-              <button type="button" class="btn btn-outline-dark btn-sm" id="btnClearAiKey">Reset ke Hybrid Lokal</button>
-              <div style="display:flex;gap:8px;">
-                <button type="button" class="btn btn-primary" id="btnSaveAiCfg">✓ Simpan Konfigurasi AI</button>
-              </div>
-            </div>
+          <div class="ai-hub-footer sticky-footer">
+            <button type="button" class="btn btn-outline-dark ai-eq-btn" id="btnClearAiKey">Reset ke Hybrid Lokal</button>
+            <button type="button" class="btn btn-primary ai-eq-btn" id="btnSaveAiCfg">✓ Simpan Konfigurasi AI</button>
           </div>
         </div>
       `;

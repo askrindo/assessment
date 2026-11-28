@@ -811,13 +811,13 @@
         const simRole = gradeId === "BOD-3" ? "GM of Earth Manufacturing" : "AVP of Earth Operation";
         root.innerHTML = `
           <div class="pt-pre-shell">
-            <!-- Top Header Bar (Clone of trial.portrai.ai/timer) -->
+            <!-- Top Header Bar (Clean 3-Column Alignment) -->
             <div class="pt-pre-header">
               <div class="pt-pre-brand">
                 <div class="pb-logo-mark">P</div>
                 <div>
-                  <div class="pt-pre-brand-title">PortrAI <span style="font-weight:500;color:#64748b;font-size:12.5px;">by Daya Dimensi Indonesia</span></div>
-                  <div style="font-size:11.5px;color:#64748b;">Peran Simulasi: <strong>${simRole}</strong> • Tema Aktif: <strong style="color:#0077B6;">${item.title}</strong></div>
+                  <div class="pt-pre-brand-title">PortrAI <span style="font-weight:500;color:#64748b;font-size:12px;">by Daya Dimensi Indonesia</span></div>
+                  <div style="font-size:11.5px;color:#64748b;">Peran: <strong>${simRole}</strong> (${data.title})</div>
                 </div>
               </div>
 
@@ -826,16 +826,24 @@
                 <div class="pt-pre-timer-pill">00:00:00</div>
               </div>
 
-              <div class="pt-pre-actions" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
-                ${
-                  typeof onSwitchTheme === "function"
-                    ? `<button type="button" class="pb-btn pb-btn-secondary" id="btnSwitchPreTheme" title="Ganti ke tema kasus lain yang belum pernah dikerjakan">🔄 Ganti Tema Lain</button>`
-                    : ""
-                }
+              <div class="pt-pre-actions">
                 <button type="button" class="pt-btn-start-exam" id="btnStartPortraiNow" ${finishedReading ? "" : "disabled"} title="${finishedReading ? "Mulai Asesmen Sekarang" : "Centang persetujuan pada tab Instruksi Umum terlebih dahulu"}">
-                  Mulai asesmen
+                  Mulai asesmen →
                 </button>
               </div>
+            </div>
+
+            <!-- Dedicated Colorful Active Theme Ribbon -->
+            <div class="pt-theme-ribbon">
+              <div class="pt-theme-ribbon-left">
+                <span class="pt-theme-tag">🎯 TEMA SIMULASI BARU</span>
+                <strong class="pt-theme-name">${item.title}</strong>
+              </div>
+              ${
+                typeof onSwitchTheme === "function"
+                  ? `<button type="button" class="pt-btn-switch-theme" id="btnSwitchPreTheme">🔄 Ganti Tema Lain</button>`
+                  : ""
+              }
             </div>
 
             <!-- 4-Tab Centered Stepper Bar -->
@@ -1285,16 +1293,13 @@
           <!-- Main Virtual Workplace -->
           <section class="portrai-main">
             <div class="portrai-topbar">
-              <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
-                <span class="pill" style="background:#001B2E;color:#fff;">● Proctoring &nbsp;|&nbsp; <span style="color:#34d399;">📶 Strong</span></span>
-                <span style="font-weight:800;font-size:13.5px;color:var(--primary);">${data.title} (${idx + 1}/${pool.length})</span>
-                <button type="button" class="btn btn-outline-dark btn-sm" id="btnTopOverview" style="padding:4px 10px;font-size:11.5px;">📖 Latar Belakang (AMBOJA)</button>
-                <button type="button" class="btn btn-outline-dark btn-sm" id="btnTopPlaybook" style="padding:4px 10px;font-size:11.5px;">🎬 Video Panduan</button>
+              <div style="display:flex;align-items:center;gap:10px;min-width:0;">
+                <span class="pill" style="background:linear-gradient(135deg,#1e1b4b,#312e81);color:#fff;white-space:nowrap;">● Proctoring &nbsp;|&nbsp; <span style="color:#34d399;">Strong</span></span>
+                <span style="font-weight:800;font-size:13px;color:var(--primary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${data.title} (${idx + 1}/${pool.length})</span>
               </div>
-              <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
-                <span style="font-size:11.5px;color:var(--text-muted);font-weight:600;">Assessment berakhir dalam</span>
-                <div class="timer-pill" id="portraiTimer">25:00</div>
-                <button class="btn btn-accent btn-sm" id="btnFinishPortrai">Selesaikan Assessment</button>
+              <div style="display:flex;align-items:center;gap:10px;flex-shrink:0;">
+                <div class="timer-pill" id="portraiTimer" title="Sisa Waktu Assessment">25:00</div>
+                <button class="btn btn-accent btn-sm" id="btnFinishPortrai" style="white-space:nowrap;">Selesaikan Assessment</button>
               </div>
             </div>
 

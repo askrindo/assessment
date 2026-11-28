@@ -431,11 +431,11 @@
 
           <!-- Right Auth Card -->
           <div class="login-form-card">
-            <div style="text-align:center;margin-bottom:16px;">
-              <img src="ASKRINDO Assessment Logo.png" alt="Logo Assessment" style="display:block;margin:0 auto 12px;max-width:210px;width:100%;height:auto;object-fit:contain;" />
+            <div style="text-align:center;margin-bottom:12px;">
+              <img src="logo-transparent.png" alt="Logo Assessment" class="login-brand-logo" />
               <span class="grade-badge">SIMETA • Simulasi Assessment Terpadu</span>
-              <h2 style="font-size:22px;color:var(--primary);margin-bottom:4px;">${mode === "login" ? "Masuk ke SIMETA" : "Registrasi Akun Pegawai"}</h2>
-              <p style="font-size:12.5px;color:var(--text-muted);">Gunakan NIP / Username Anda untuk memulai sesi simulasi.</p>
+              <h2 style="font-size:21px;color:var(--primary);margin-bottom:3px;">${mode === "login" ? "Masuk ke SIMETA" : "Registrasi Akun Pegawai"}</h2>
+              <p style="font-size:12.5px;color:var(--text-muted);">${mode === "login" ? "Gunakan NIP / Username Anda untuk memulai sesi simulasi." : "Lengkapi data pegawai di bawah untuk mendaftar akun baru."}</p>
             </div>
 
             <div class="auth-mode-tabs">
@@ -443,39 +443,44 @@
               <button class="auth-mode-tab ${mode === "register" ? "active" : ""}" id="tabSwitchReg">Daftar Baru</button>
             </div>
 
-            ${msg ? `<div class="feedback-box warn" style="margin-bottom:14px;margin-top:0;">${msg}</div>` : ""}
+            ${msg ? `<div class="feedback-box warn" style="margin-bottom:12px;margin-top:0;">${msg}</div>` : ""}
 
             ${
               mode === "login"
                 ? `
-              <div style="display:flex;flex-direction:column;gap:12px;">
+              <div style="display:flex;flex-direction:column;gap:11px;">
                 <div>
-                  <label style="font-size:13px;font-weight:700;display:block;margin-bottom:4px;">NIP / Username</label>
+                  <label style="font-size:12.5px;font-weight:700;display:block;margin-bottom:4px;">NIP / Username</label>
                   <input type="text" id="loginNip" class="select-input" style="width:100%;" placeholder="Masukkan NIP atau username" />
                 </div>
                 <div>
-                  <label style="font-size:13px;font-weight:700;display:block;margin-bottom:4px;">Password</label>
-                  <input type="password" id="loginPw" class="select-input" style="width:100%;" placeholder="Masukkan password" />
+                  <label style="font-size:12.5px;font-weight:700;display:block;margin-bottom:4px;">Password</label>
+                  <div class="pw-input-wrap">
+                    <input type="password" id="loginPw" class="select-input" style="width:100%;padding-right:42px;" placeholder="Masukkan password" />
+                    <button type="button" class="pw-eye-btn" id="btnToggleLoginPw" title="Tampilkan / Sembunyikan Password">👁️</button>
+                  </div>
                 </div>
-                <button class="btn btn-primary" id="btnDoLogin" style="margin-top:6px;padding:12px;">Masuk ke Portal Simulasi →</button>
-                <div style="text-align:center;font-size:12.5px;color:var(--text-muted);margin-top:4px;">
-                  Belum punya akun pegawai? <a href="#" id="linkToReg" style="color:var(--primary-light);font-weight:700;">Daftar di sini</a>
+                <button class="btn btn-primary" id="btnDoLogin" style="margin-top:4px;padding:11px;">Masuk ke Portal Simulasi →</button>
+                <div style="text-align:center;font-size:12.5px;color:var(--text-muted);margin-top:2px;">
+                  Belum punya akun pegawai? <a href="#" id="linkToReg" style="color:#4f46e5;font-weight:700;">Daftar di sini</a>
                 </div>
               </div>
             `
                 : `
-              <div style="display:flex;flex-direction:column;gap:11px;">
-                <div>
-                  <label style="font-size:12.5px;font-weight:700;display:block;margin-bottom:4px;">NIP / NPP Pegawai</label>
-                  <input type="text" id="regNip" class="select-input" style="width:100%;" placeholder="Contoh: 19900123" />
-                </div>
-                <div>
-                  <label style="font-size:12.5px;font-weight:700;display:block;margin-bottom:4px;">Nama Lengkap</label>
-                  <input type="text" id="regName" class="select-input" style="width:100%;" placeholder="Nama lengkap pegawai" />
+              <div style="display:flex;flex-direction:column;gap:9px;">
+                <div class="grid-2" style="gap:10px;grid-template-columns:1fr 1fr;">
+                  <div>
+                    <label style="font-size:12px;font-weight:700;display:block;margin-bottom:3px;">NIP / NPP Pegawai</label>
+                    <input type="text" id="regNip" class="select-input" style="width:100%;min-width:0;" placeholder="Contoh: 19900123" />
+                  </div>
+                  <div>
+                    <label style="font-size:12px;font-weight:700;display:block;margin-bottom:3px;">Nama Lengkap</label>
+                    <input type="text" id="regName" class="select-input" style="width:100%;min-width:0;" placeholder="Nama lengkap" />
+                  </div>
                 </div>
                 <div class="grid-2" style="gap:10px;grid-template-columns:1fr 1fr;">
                   <div>
-                    <label style="font-size:12.5px;font-weight:700;display:block;margin-bottom:4px;">Level / Grade</label>
+                    <label style="font-size:12px;font-weight:700;display:block;margin-bottom:3px;">Level / Grade</label>
                     <select id="regGrade" class="select-input" style="width:100%;min-width:0;">
                       <option value="BOD-3">BOD-3 (Grade 15–16)</option>
                       <option value="BOD-4" selected>BOD-4 (Grade 12–14)</option>
@@ -483,19 +488,19 @@
                     </select>
                   </div>
                   <div>
-                    <label style="font-size:12.5px;font-weight:700;display:block;margin-bottom:4px;">Unit / Bidang</label>
+                    <label style="font-size:12px;font-weight:700;display:block;margin-bottom:3px;">Unit / Bidang</label>
                     <select id="regUnit" class="select-input" style="width:100%;min-width:0;">
                       ${renderUnitOptions("Underwriting", false)}
                     </select>
                   </div>
                 </div>
                 <div>
-                  <label style="font-size:12.5px;font-weight:700;display:block;margin-bottom:4px;">Password</label>
+                  <label style="font-size:12px;font-weight:700;display:block;margin-bottom:3px;">Password</label>
                   <input type="password" id="regPw" class="select-input" style="width:100%;" placeholder="Minimal 6 karakter" />
                 </div>
-                <button class="btn btn-emerald" id="btnDoReg" style="margin-top:6px;padding:12px;">Kirim Pendaftaran Pegawai</button>
-                <div style="text-align:center;font-size:12.5px;color:var(--text-muted);margin-top:4px;">
-                  Sudah punya akun? <a href="#" id="linkToLogin" style="color:var(--primary-light);font-weight:700;">Masuk di sini</a>
+                <button class="btn btn-emerald" id="btnDoReg" style="margin-top:4px;padding:11px;">Kirim Pendaftaran Pegawai</button>
+                <div style="text-align:center;font-size:12.5px;color:var(--text-muted);margin-top:2px;">
+                  Sudah punya akun? <a href="#" id="linkToLogin" style="color:#4f46e5;font-weight:700;">Masuk di sini</a>
                 </div>
               </div>
             `
@@ -544,6 +549,16 @@
           else renderHome();
         };
         document.getElementById("btnDoLogin").addEventListener("click", submitLogin);
+        const btnEye = document.getElementById("btnToggleLoginPw");
+        if (btnEye) {
+          btnEye.addEventListener("click", () => {
+            const pwEl = document.getElementById("loginPw");
+            if (!pwEl) return;
+            const isPw = pwEl.type === "password";
+            pwEl.type = isPw ? "text" : "password";
+            btnEye.textContent = isPw ? "🙈" : "👁️";
+          });
+        }
         document.getElementById("loginPw").addEventListener("keydown", (e) => {
           if (e.key === "Enter") submitLogin();
         });
@@ -650,19 +665,39 @@
             <option value="full" ${state.examMode === "full" ? "selected" : ""}>Simulasi Penuh (Standar Asli 180–240 mnt)</option>
           </select>
         </div>
+      </div>
 
-        <div class="home-playbook-banner">
-          <div>
-            <div class="home-pb-kicker">PANDUAN RESMI VENDOR &amp; STUDI LATAR BELAKANG PERUSAHAAN</div>
-            <div class="home-pb-title">Persiapan Sebelum Ujian: Video Playbook PortrAI &amp; Dokumen AMBOJA</div>
-            <div class="home-pb-desc">Tonton 9 video tutorial resmi penggunaan platform asesmen dan pelajari 10 halaman Latar Belakang Perusahaan Fiktif (AMBOJA) sebelum memulai simulasi.</div>
+      <!-- 3-Column Colorful Bento Quick Launch Hub -->
+      <div class="bento-quick-grid">
+        <button type="button" class="bento-quick-card violet" id="btnHomeOpenPlaybook">
+          <div class="bq-icon">🎬</div>
+          <div class="bq-text">
+            <div class="bq-kicker">PLAYBOOK RESMI PORTRAI</div>
+            <div class="bq-title">9 Video Panduan Platform</div>
+            <div class="bq-sub">Pelajari alur Beranda, Email, Chat, Call &amp; AI Assistant (±11 mnt).</div>
           </div>
-          <div class="home-pb-btns">
-            <button type="button" class="btn btn-primary btn-sm" id="btnHomeOpenPlaybook">🎬 Tonton 9 Video Panduan (Playbook)</button>
-            <button type="button" class="btn btn-accent btn-sm" id="btnHomeOpenOverview">📖 Baca Latar Belakang Perusahaan (AMBOJA)</button>
-            <button type="button" class="btn btn-emerald btn-sm" id="btnHomeAiGen">⚡ Generate Kasus Baru dengan AI</button>
+          <span class="bq-arrow">→</span>
+        </button>
+
+        <button type="button" class="bento-quick-card teal" id="btnHomeOpenOverview">
+          <div class="bq-icon">📖</div>
+          <div class="bq-text">
+            <div class="bq-kicker">DOKUMEN PRA-ASESMEN</div>
+            <div class="bq-title">Latar Belakang AMBOJA (10 Hal)</div>
+            <div class="bq-sub">Baca visi, pemegang saham, milestone &amp; struktur organisasi Anda.</div>
           </div>
-        </div>
+          <span class="bq-arrow">→</span>
+        </button>
+
+        <button type="button" class="bento-quick-card sunset" id="btnHomeAiGen">
+          <div class="bq-icon">⚡</div>
+          <div class="bq-text">
+            <div class="bq-kicker">AI SCENARIO SYNTHESIZER</div>
+            <div class="bq-title">Generate Kasus Baru (AI)</div>
+            <div class="bq-sub">Ciptakan skenario krisis baru tanpa pengulangan soal statis.</div>
+          </div>
+          <span class="bq-arrow">→</span>
+        </button>
       </div>
 
       <div class="grid-3">
