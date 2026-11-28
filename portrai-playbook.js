@@ -1118,21 +1118,32 @@
             </div>
           </div>
 
-          <div class="ov-toc-strip">
-            ${pages
-              .map(
-                (pg, i) => `
-              <button
-                type="button"
-                class="ov-toc-chip ${!viewAll && curPage === i ? "active" : ""}"
-                data-ov-page="${i}"
-              >
-                <span class="num">${pg.pageNum}</span>
-                <span>${pg.shortTitle}</span>
-              </button>
-            `
-              )
-              .join("")}
+          <div class="ov-toc-carousel">
+            <button type="button" class="ov-toc-arrow left" id="ovTocLeft" aria-label="Geser ke kiri" title="Geser kiri">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+            </button>
+            <div class="ov-toc-strip" id="ovTocStrip">
+              ${pages
+                .map(
+                  (pg, i) => `
+                <button
+                  type="button"
+                  class="ov-toc-chip ${!viewAll && curPage === i ? "active" : ""}"
+                  data-ov-page="${i}"
+                >
+                  <span class="num">${pg.pageNum}</span>
+                  <span>${pg.shortTitle}</span>
+                </button>
+              `
+                )
+                .join("")}
+            </div>
+            <button type="button" class="ov-toc-arrow right" id="ovTocRight" aria-label="Geser ke kanan" title="Geser kanan">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
+            </button>
+          </div>
+          <div class="ov-toc-progress-rail" aria-hidden="true">
+            <div class="ov-toc-progress-bar" id="ovTocProgBar" style="width:${Math.round(((curPage + 1) / pages.length) * 100)}%;"></div>
           </div>
 
           ${
@@ -1183,6 +1194,49 @@
       const btnGoInst = container.querySelector("#ovBtnGoInstruct");
       if (btnGoInst && typeof options.onContinueToInstructions === "function") {
         btnGoInst.addEventListener("click", options.onContinueToInstructions);
+      }
+
+      const tocStrip = container.querySelector("#ovTocStrip");
+      const btnLeft = container.querySelector("#ovTocLeft");
+      const btnRight = container.querySelector("#ovTocRight");
+      const progBar = container.querySelector("#ovTocProgBar");
+      if (tocStrip) {
+        const syncTocArrows = () => {
+          const maxScroll = Math.max(0, tocStrip.scrollWidth - tocStrip.clientWidth);
+          if (btnLeft) btnLeft.classList.toggle("hidden", tocStrip.scrollLeft <= 4);
+          if (btnRight) btnRight.classList.toggle("hidden", maxScroll <= 4 || tocStrip.scrollLeft >= maxScroll - 4);
+          if (progBar && maxScroll > 4) {
+            const scrollPct = Math.round(((tocStrip.scrollLeft + tocStrip.clientWidth) / tocStrip.scrollWidth) * 100);
+            const pagePct = Math.round(((curPage + 1) / pages.length) * 100);
+            progBar.style.width = `${Math.max(12, Math.min(100, viewAll ? scrollPct : pagePct))}%`;
+          }
+        };
+        if (btnLeft) {
+          btnLeft.addEventListener("click", () => tocStrip.scrollBy({ left: -260, behavior: "smooth" }));
+        }
+        if (btnRight) {
+          btnRight.addEventListener("click", () => tocStrip.scrollBy({ left: 260, behavior: "smooth" }));
+        }
+        tocStrip.addEventListener(
+          "wheel",
+          (e) => {
+            if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
+              e.preventDefault();
+              tocStrip.scrollBy({ left: e.deltaY * 1.4, behavior: "smooth" });
+            }
+          },
+          { passive: false }
+        );
+        tocStrip.addEventListener("scroll", syncTocArrows, { passive: true });
+        const activeChip = tocStrip.querySelector(".ov-toc-chip.active");
+        if (activeChip && typeof activeChip.scrollIntoView === "function") {
+          setTimeout(() => {
+            activeChip.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
+            syncTocArrows();
+          }, 20);
+        } else {
+          setTimeout(syncTocArrows, 20);
+        }
       }
 
       container.querySelectorAll("[data-ov-page]").forEach((chip) => {

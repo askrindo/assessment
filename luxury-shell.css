@@ -87,6 +87,172 @@ body {
 }
 
 /* ============================================================================
+   0. PREMIUM ULTRA-SLEEK GLOBAL SCROLLBARS (Zero Legacy Windows Arrow Bars!)
+   ============================================================================ */
+html {
+  scroll-behavior: smooth;
+}
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(100, 116, 139, 0.34) transparent;
+}
+
+[data-theme="dark"] * {
+  scrollbar-color: rgba(148, 163, 184, 0.32) transparent;
+}
+
+*::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+
+*::-webkit-scrollbar-button {
+  display: none;
+  width: 0;
+  height: 0;
+}
+
+*::-webkit-scrollbar-track {
+  background: transparent;
+  border-radius: 999px;
+}
+
+*::-webkit-scrollbar-thumb {
+  background: rgba(100, 116, 139, 0.3);
+  border-radius: 999px;
+  border: 1.5px solid transparent;
+  background-clip: content-box;
+  transition: background 0.18s ease;
+}
+
+*::-webkit-scrollbar-thumb:hover {
+  background: linear-gradient(135deg, #0077b6 0%, #0891b2 100%);
+  border: 1px solid transparent;
+  background-clip: content-box;
+}
+
+[data-theme="dark"] *::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.28);
+  border: 1.5px solid transparent;
+  background-clip: content-box;
+}
+
+[data-theme="dark"] *::-webkit-scrollbar-thumb:hover {
+  background: linear-gradient(135deg, #38bdf8 0%, #0ea5e9 100%);
+  border: 1px solid transparent;
+  background-clip: content-box;
+}
+
+*::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+/* Sleek Horizontal Carousel for AMBOJA 10-Page Booklet & Tab Strips */
+.ov-toc-carousel {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.ov-toc-carousel .ov-toc-strip {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  overflow-x: auto;
+  padding: 4px 2px;
+  margin-bottom: 0 !important;
+  scroll-behavior: smooth;
+  scrollbar-width: none !important;
+  -ms-overflow-style: none;
+}
+
+.ov-toc-carousel .ov-toc-strip::-webkit-scrollbar {
+  display: none !important;
+  width: 0 !important;
+  height: 0 !important;
+}
+
+.ov-toc-arrow {
+  width: 32px;
+  height: 32px;
+  border-radius: 999px;
+  border: 1px solid var(--ent-border-strong);
+  background: var(--ent-surface);
+  color: var(--ent-text-secondary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.08);
+  transition: all 0.16s ease;
+}
+
+.ov-toc-arrow:hover {
+  background: linear-gradient(135deg, #00796b 0%, #0077b6 100%);
+  border-color: transparent;
+  color: #ffffff;
+  transform: scale(1.06);
+  box-shadow: 0 6px 16px rgba(0, 119, 182, 0.28);
+}
+
+.ov-toc-arrow.hidden {
+  opacity: 0.28;
+  pointer-events: none;
+  box-shadow: none;
+}
+
+.ov-toc-chip {
+  padding: 7px 14px !important;
+  border-radius: 999px !important;
+  background: var(--ent-surface) !important;
+  border: 1px solid var(--ent-border-strong) !important;
+  color: var(--ent-text-secondary) !important;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+}
+
+.ov-toc-chip:hover:not(.active) {
+  border-color: #00796b !important;
+  color: #00796b !important;
+  transform: translateY(-1px);
+}
+
+.ov-toc-chip.active {
+  background: linear-gradient(135deg, #00695c 0%, #00897b 60%, #0077b6 100%) !important;
+  border-color: transparent !important;
+  color: #ffffff !important;
+  box-shadow: 0 6px 16px -4px rgba(0, 121, 107, 0.45);
+}
+
+.ov-toc-progress-rail {
+  height: 4px;
+  width: 100%;
+  border-radius: 999px;
+  background: var(--ent-border);
+  overflow: hidden;
+  margin-bottom: 14px;
+}
+
+.ov-toc-progress-bar {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #00796b 0%, #0077b6 55%, #38bdf8 100%);
+  transition: width 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.potrai-tabs {
+  scrollbar-width: none;
+}
+
+.potrai-tabs::-webkit-scrollbar {
+  height: 4px;
+}
+
+/* ============================================================================
    1. ENTERPRISE APPLICATION SHELL (SIDEBAR + MAIN COLUMN + TOPBAR)
    ============================================================================ */
 .app-shell {
