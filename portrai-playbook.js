@@ -1,6 +1,6 @@
 // ============================================================================
-// SIMETA × PortrAI — Interactive Video Playbook (Clone of portrai-playbook.pages.dev)
-// & 10-Page Company Overview Booklet (AMBOJA — SIMETA Assessment Center)
+// SIMETA × PortrAI — Interactive Video Playbook
+// & Multi-Company 10-Page Company Overview Booklet (BOD-3 & BOD-4)
 // ============================================================================
 (function () {
   const PLAYBOOK_BASE = "https://portrai-playbook.pages.dev/";
@@ -242,7 +242,7 @@
             </div>
             ${
               options.onSwitchToOverview
-                ? `<button type="button" class="pb-btn pb-btn-overview" id="pbBtnGoOverview">📖 Baca Latar Belakang Perusahaan (AMBOJA) →</button>`
+                ? `<button type="button" class="pb-btn pb-btn-overview" id="pbBtnGoOverview">📖 Baca Profil Perusahaan (4 Kasus) →</button>`
                 : ""
             }
           </div>
@@ -420,726 +420,120 @@
   }
 
   // ==========================================================================
-  // 2. 10-PAGE COMPANY OVERVIEW BOOKLET (AMBOJA — Exact PDF Clone + Asuransi Kredit)
+  // 2. MULTI-COMPANY 10-PAGE COMPANY OVERVIEW BOOKLET (BOD-3 & BOD-4)
   // ==========================================================================
-  function getAmbojaPages(roleLabel) {
-    const activeRole = roleLabel || "GM of Earth Manufacturing";
+  function getCompanyList() {
+    if (window.SIMETA_COMPANIES && typeof window.SIMETA_COMPANIES.list === "function") {
+      return window.SIMETA_COMPANIES.list();
+    }
+    return [];
+  }
+
+  function getCompanyConfig(companyId) {
+    if (window.SIMETA_COMPANIES && typeof window.SIMETA_COMPANIES.get === "function") {
+      return window.SIMETA_COMPANIES.get(companyId || "amboja");
+    }
+    return {
+      id: "amboja",
+      name: "AMBOJA",
+      shortLabel: "AMBOJA",
+      sector: "Teknologi Pangan",
+      defaultRoleBod3: "GM of Earth Manufacturing",
+      theme: {
+        primary: "#00796b",
+        dark: "#004d40",
+        secondary: "#4b6e4e",
+        soft: "#e0f2f1",
+        softBorder: "#b2dfdb",
+        accent: "#F37021",
+        dirBg: "#cbece6",
+        vpBg: "#ebfaf7"
+      }
+    };
+  }
+
+  function getCompanyPages(companyId, roleLabel) {
+    if (window.SIMETA_COMPANIES && typeof window.SIMETA_COMPANIES.getPages === "function") {
+      return window.SIMETA_COMPANIES.getPages(companyId || "amboja", roleLabel);
+    }
     return [
-      // PAGE 1: COVER
       {
         pageNum: 1,
         shortTitle: "Sampul — AMBOJA",
-        html: `
-          <div class="ov-page ov-page-cover">
-            <div class="ov-cover-top">SIMETA — Simulasi Assessment Terpadu</div>
-            <div class="ov-cover-center">
-              <div class="ov-amboja-logo">
-                <svg viewBox="0 0 120 100" width="96" height="80">
-                  <path d="M60 10 L95 85 L74 85 L60 52 L46 85 L25 85 Z" fill="#18a999"/>
-                  <path d="M25 85 C40 55, 65 48, 86 65 L95 85 L74 85 C62 68, 45 68, 25 85 Z" fill="#b2dfdb"/>
-                  <path d="M55 40 C68 42, 82 55, 95 85 L74 85 C66 64, 58 55, 48 52 Z" fill="#6b8e23"/>
-                </svg>
-              </div>
-              <div class="ov-cover-brand">A M B O J A</div>
-              <div class="ov-cover-sub">L A T A R &nbsp; B E L A K A N G</div>
-            </div>
-            <div class="ov-cover-visual">
-              <div class="ov-cover-grid-overlay"></div>
-              <div class="ov-cover-disclaimer">
-                Seluruh karakter, nama organisasi serta kejadian yang digambarkan dalam simulasi ini adalah fiktif.
-                Semua kemiripan terhadap individu, organisasi, atau kejadian nyata adalah suatu kebetulan belaka.
-              </div>
-            </div>
-          </div>
-        `
-      },
-      // PAGE 2: TENTANG PERUSAHAAN, VISI, MISI, NILAI
-      {
-        pageNum: 2,
-        shortTitle: "Tentang, Visi, Misi & Nilai",
-        html: `
-          <div class="ov-page">
-            <div class="ov-page-head">
-              <div>
-                <h2 class="ov-h2">TENTANG<br/>PERUSAHAAN</h2>
-              </div>
-              <div class="ov-mini-logo">
-                <svg viewBox="0 0 120 100" width="54" height="45">
-                  <path d="M60 10 L95 85 L74 85 L60 52 L46 85 L25 85 Z" fill="#00796b"/>
-                  <path d="M25 85 C40 55, 65 48, 86 65 L95 85 L74 85 C62 68, 45 68, 25 85 Z" fill="#80cbc4"/>
-                  <path d="M55 40 C68 42, 82 55, 95 85 L74 85 C66 64, 58 55, 48 52 Z" fill="#558b2f"/>
-                </svg>
-              </div>
-            </div>
-
-            <p class="ov-p">
-              <strong style="color:#00796b;">AMBOJA</strong> yang didirikan tahun <strong>20XX-30</strong>, merupakan perusahaan teknologi pangan
-              terintegrasi yang beroperasi dari hulu hingga hilir, baik di Bumi maupun di Stasiun Ruang Angkasa.
-              AMBOJA memiliki lima lini utama dalam rantai produksinya:
-            </p>
-            <ul class="ov-bullet-list">
-              <li>Agrikultur di Bumi</li>
-              <li>Pengolahan Makanan di Bumi</li>
-              <li>Pengelolaan Limbah di Bumi</li>
-              <li>Agrikultur di Ruang Angkasa</li>
-              <li>Pengolahan Makanan di Ruang Angkasa</li>
-            </ul>
-            <p class="ov-p">
-              Amboja memiliki pendekatan yang canggih dan berkelanjutan, beroperasi penuh dalam industri teknologi pangan dari hulu hingga hilir.
-              Kantor pusat Amboja terletak di <strong>Tapunesia</strong>, sebuah negara republik berdaulat sejak tahun 1975. Produk agrikultur Amboja
-              mengakar pada warisan pertanian Tapunesia, sebuah hal yang menjadi kebanggaan Amboja.
-            </p>
-
-            <div class="ov-vmn-grid">
-              <div class="ov-vmn-row">
-                <div class="ov-vmn-label teal">VISI</div>
-                <div class="ov-vmn-body">
-                  Menciptakan masa depan di mana teknologi canggih, praktik berkelanjutan, dan inovasi bersatu untuk merevolusi sistem pangan global.
-                  Amboja berkomitmen untuk memastikan bahwa setiap orang memiliki akses untuk mendapatkan makanan berkualitas tinggi yang bergizi,
-                  sambil tetap menjaga kelestarian lingkungan dan menjamin kesejahteraan generasi mendatang.
-                </div>
-              </div>
-              <div class="ov-vmn-row">
-                <div class="ov-vmn-label olive">MISI</div>
-                <div class="ov-vmn-body">
-                  <p><strong>Pionir Pertanian Berkelanjutan:</strong> Merevolusi pertanian melalui praktik berkelanjutan dan teknologi canggih.</p>
-                  <p><strong>Transformasi Pengolahan Makanan:</strong> Inovasi teknik pengolahan makanan yang menjaga integritas gizi dan mengurangi limbah.</p>
-                  <p><strong>Mendorong Inovasi dan Penelitian:</strong> Mendorong inovasi dan penelitian terus menerus untuk meningkatkan ketahanan tanaman dan optimasi sumber daya.</p>
-                </div>
-              </div>
-              <div class="ov-vmn-row">
-                <div class="ov-vmn-label teal">NILAI</div>
-                <div class="ov-vmn-body">
-                  <p><strong>Inovasi</strong> — Mendorong solusi terobosan melalui teknologi dan ilmu pengetahuan.</p>
-                  <p><strong>Keberlanjutan</strong> — Mengurangi dampak lingkungan dan mendukung sistem pangan yang bisa bertahan dalam jangka panjang.</p>
-                  <p><strong>Kualitas</strong> — Memastikan standar tertinggi dalam semua aspek operasi.</p>
-                  <p><strong>Kesejahteraan</strong> — Memberikan prioritas kepada produk yang berkontribusi pada kesehatan dan vitalitas secara menyeluruh.</p>
-                  <p><strong>Pertumbuhan</strong> — Memfasilitasi pembelajaran dan memberdayakan individu untuk membuat pilihan yang informatif serta mempromosikan keberlanjutan.</p>
-                </div>
-              </div>
-            </div>
-
-            <div class="ov-page-foot">AMBOJA — Materi Studi Kasus Simulasi • SIMETA Assessment Center</div>
-          </div>
-        `
-      },
-      // PAGE 3: RINCIAN KUNCI, PEMEGANG SAHAM, PROSES BISNIS
-      {
-        pageNum: 3,
-        shortTitle: "Rincian Kunci & Proses Bisnis",
-        html: `
-          <div class="ov-page">
-            <div style="display:flex;justify-content:flex-end;margin-bottom:16px;">
-              <span class="ov-section-ribbon">RINCIAN KUNCI</span>
-            </div>
-
-            <table class="ov-kv-table">
-              <tbody>
-                <tr><td>Jumlah Karyawan Total</td><td>:</td><td><strong>±2200 karyawan</strong></td></tr>
-                <tr><td>Badan Usaha</td><td>:</td><td><strong>Swasta</strong></td></tr>
-                <tr><td>Tahun Pendirian</td><td>:</td><td><strong>20XX-30</strong></td></tr>
-                <tr><td>Industri Utama</td><td>:</td><td><strong>Teknologi Pangan</strong></td></tr>
-                <tr><td>Model Bisnis</td><td>:</td><td><strong>Bisnis ke Bisnis (B2B)</strong></td></tr>
-                <tr><td>Pemegang Saham</td><td>:</td><td>Lihat tabel komposisi di bawah</td></tr>
-              </tbody>
-            </table>
-
-            <div class="ov-shareholder-card">
-              <div class="ov-shareholder-head">
-                Komposisi Pemegang Saham dalam Perusahaan<br/>pada tanggal 31 Desember 20XX-1
-              </div>
-              <table class="ov-shareholder-table">
-                <tbody>
-                  <tr>
-                    <td><strong>Amboja Holding</strong></td>
-                    <td class="pct">86%</td>
-                  </tr>
-                  <tr>
-                    <td>
-                      <strong>Ventura Nararla</strong>
-                      <div class="sub"><em>Ventura Nararla adalah perusahaan investor global yang didirikan oleh Eleanor Wood</em></div>
-                    </td>
-                    <td class="pct">6%</td>
-                  </tr>
-                  <tr>
-                    <td>
-                      <strong>SpaceY</strong>
-                      <div class="sub"><em>Perusahaan penerbangan ruang angkasa</em></div>
-                    </td>
-                    <td class="pct">5%</td>
-                  </tr>
-                  <tr>
-                    <td><strong>Publik</strong></td>
-                    <td class="pct">3%</td>
-                  </tr>
-                </tbody>
-              </table>
-            </div>
-
-            <div style="margin-top:24px;margin-bottom:12px;">
-              <span class="ov-section-ribbon">PROSES BISNIS</span>
-            </div>
-            <p class="ov-p">
-              Amboja utamanya berfokus pada <em>Business-to-Business</em> (B2B), memasok produk ke mitra dimana para konsumen dapat membeli produk yang tersedia.
-            </p>
-
-            <div class="ov-b2b-flow">
-              <div class="ov-b2b-node">
-                <div class="ov-b2b-icon">🏭</div>
-                <h4>Produksi</h4>
-                <ul>
-                  <li>Agrikultur Bumi</li>
-                  <li>Pengolahan Makanan Bumi</li>
-                  <li>Pengelolaan Limbah Bumi</li>
-                  <li>Agrikultur Ruang Angkasa</li>
-                  <li>Pengolahan Makanan Ruang Angkasa</li>
-                </ul>
-              </div>
-              <div class="ov-b2b-arrow">
-                <span>Pasokan B2B Hulu ke Hilir</span>
-                <div class="arrow-line">➔</div>
-              </div>
-              <div class="ov-b2b-node">
-                <div class="ov-b2b-icon">🏬</div>
-                <h4>Mitra Bisnis</h4>
-                <ul>
-                  <li>Toko Bahan Pangan (Supermarket, Retail, OzMart, Tashop)</li>
-                  <li>Penyedia Wisata Ruang Angkasa (BlueOri, Stasiun Antariksa)</li>
-                </ul>
-              </div>
-            </div>
-
-            <div class="ov-page-foot">AMBOJA — Materi Studi Kasus Simulasi • SIMETA Assessment Center</div>
-          </div>
-        `
-      },
-      // PAGE 4: MILESTONE
-      {
-        pageNum: 4,
-        shortTitle: "Milestone Perusahaan (20XX-30 s/d 20XX-1)",
-        html: `
-          <div class="ov-page">
-            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;flex-wrap:wrap;gap:8px;">
-              <div>
-                <div style="font-size:12px;font-weight:700;color:#00796b;letter-spacing:0.8px;">JEJAK PERTUMBUHAN</div>
-                <h2 class="ov-h2" style="margin:0;">MILESTONE AMBOJA</h2>
-              </div>
-              <span class="ov-section-ribbon">MILESTONE</span>
-            </div>
-
-            <!-- Visual SVG Growth Curve -->
-            <div class="ov-milestone-chart">
-              <svg viewBox="0 0 780 140" width="100%" height="130" preserveAspectRatio="none">
-                <defs>
-                  <linearGradient id="ovCurveGrad" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stop-color="#00796b" stop-opacity="0.28"/>
-                    <stop offset="100%" stop-color="#00796b" stop-opacity="0.0"/>
-                  </linearGradient>
-                </defs>
-                <path d="M 20 120 Q 110 45, 220 55 T 430 62 T 620 35 L 750 18 L 750 130 L 20 130 Z" fill="url(#ovCurveGrad)"/>
-                <path d="M 20 120 Q 110 45, 220 55 T 430 62 T 620 35 L 750 18" fill="none" stroke="#00796b" stroke-width="5" stroke-linecap="round"/>
-                <circle cx="45" cy="100" r="6" fill="#004d40"/>
-                <circle cx="195" cy="54" r="6" fill="#004d40"/>
-                <circle cx="330" cy="60" r="6" fill="#004d40"/>
-                <circle cx="470" cy="58" r="6" fill="#004d40"/>
-                <circle cx="615" cy="36" r="6" fill="#004d40"/>
-                <circle cx="745" cy="19" r="7" fill="#F37021"/>
-              </svg>
-            </div>
-
-            <div class="ov-milestone-grid">
-              <div class="ov-ms-card">
-                <div class="ov-ms-year">20XX-30</div>
-                <ul>
-                  <li><strong>AMBOJA didirikan</strong> sebagai Perusahaan Agrikultur, dengan memperkenalkan <em>Resource-Efficient Crop</em>.</li>
-                  <li>Pengembangan Produk: <em>Cultured Meat and Lab-Grown Salmon</em>.</li>
-                </ul>
-              </div>
-              <div class="ov-ms-card">
-                <div class="ov-ms-year">20XX-20</div>
-                <ul>
-                  <li>AMBOJA membangun <strong>PT. AmE FP</strong> dengan produk: <em>Innovative and Futuristic Meal Replacement Bar</em>. Laba mencapai rekor tertinggi satu dekade.</li>
-                  <li>Resesi ekonomi Tapunesia akibat pandemi global (inflasi 120%). AMBOJA berhasil bertahan dengan strategi keberlanjutannya.</li>
-                  <li>Menjalin kemitraan dengan <strong>OzMart</strong> dan <strong>Tashop</strong> untuk ekspansi ke Eropa dan Amerika.</li>
-                </ul>
-              </div>
-              <div class="ov-ms-card">
-                <div class="ov-ms-year">20XX-16</div>
-                <ul>
-                  <li><strong>SpaceY</strong> menginvestasikan sahamnya (5%) dan bermitra dengan AMBOJA.</li>
-                  <li><strong>Ventura Nararla</strong> berinvestasi (6%) di AMBOJA.</li>
-                  <li><em>Konteks Pasar:</em> Industri pariwisata antariksa melesat setelah <strong>BlueOri</strong> menawarkan paket wisata bulan &amp; Stasiun Antariksa.</li>
-                </ul>
-              </div>
-              <div class="ov-ms-card">
-                <div class="ov-ms-year">20XX-13</div>
-                <ul>
-                  <li>AMBOJA memasuki operasi agrikultur ruang angkasa dengan membangun <strong>PT. AmS AG</strong> (produk: <em>Space-Grown Fresh Fruits and Vegetables</em>).</li>
-                  <li>AMBOJA meresmikan penjualan sahamnya (IPO) di <strong>Bursa Efek Tapunesia</strong>.</li>
-                </ul>
-              </div>
-              <div class="ov-ms-card">
-                <div class="ov-ms-year">20XX-10</div>
-                <ul>
-                  <li>AMBOJA memperkenalkan <strong>PT. AmE WM</strong> (Waste Management), menjadikan proses bisnis terintegrasi penuh dari hulu ke hilir.</li>
-                  <li>Ekspansi membangun <strong>PT. AmS FP</strong> dengan produk <em>Ready-to-Eat Space Meals</em> seiring tumbuhnya wisata ruang angkasa global.</li>
-                </ul>
-              </div>
-              <div class="ov-ms-card highlight">
-                <div class="ov-ms-year">20XX-1</div>
-                <ul>
-                  <li>Meningkatnya permintaan produk-produk AMBOJA di ruang angkasa diikuti dengan <strong>meningkatnya penjualan AMBOJA hingga 23% dalam 5 tahun terakhir</strong>.</li>
-                </ul>
-              </div>
-            </div>
-
-            <div class="ov-page-foot">AMBOJA — Materi Studi Kasus Simulasi • SIMETA Assessment Center</div>
-          </div>
-        `
-      },
-      // PAGE 5: STRUKTUR ORGANISASI KORPORAT
-      {
-        pageNum: 5,
-        shortTitle: "Struktur Organisasi Korporat",
-        html: `
-          <div class="ov-page">
-            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;flex-wrap:wrap;gap:8px;">
-              <div class="ov-org-top-pill">
-                <div class="role">PRESIDENT DIRECTOR</div>
-                <div class="name">Arya Prajida</div>
-              </div>
-              <h2 class="ov-h2" style="margin:0;text-align:right;">STRUKTUR<br/>ORGANISASI</h2>
-            </div>
-
-            <div class="ov-org-directors">
-              <div class="ov-org-dir-block">
-                <div class="ov-org-box dir">
-                  <div class="r">Director of Finance</div>
-                  <div class="n">Fian Darwi</div>
-                </div>
-                <div class="ov-org-desc">Mengarahkan strategi keuangan perusahaan, termasuk pengelolaan anggaran, arus kas, pelaporan, dan kepatuhan untuk mendukung efisiensi dan pertumbuhan bisnis.</div>
-              </div>
-
-              <div class="ov-org-dir-block">
-                <div class="ov-org-box dir">
-                  <div class="r">Director of Technology</div>
-                  <div class="n">Hayna Rifa</div>
-                </div>
-                <div class="ov-org-desc">Mengarahkan strategi dan implementasi teknologi untuk mendukung efisiensi operasional, inovasi, dan pertumbuhan bisnis secara berkelanjutan.</div>
-                <div class="ov-org-subgrid-3">
-                  <div class="ov-org-box vp">
-                    <div class="r">VP of Technology Strategy &amp; Innovation</div>
-                    <div class="n">Baskara Triyana</div>
-                    <div class="ov-org-leaf">• <strong>GM of Process &amp; Technology Dev:</strong> Pram Suryana</div>
-                  </div>
-                  <div class="ov-org-box vp">
-                    <div class="r">VP of Operation Technology</div>
-                    <div class="n">Vela Norr</div>
-                  </div>
-                  <div class="ov-org-box vp">
-                    <div class="r">VP of Information Technology</div>
-                    <div class="n">Talin Mahendra</div>
-                  </div>
-                </div>
-              </div>
-
-              <div class="ov-org-dir-block">
-                <div class="ov-org-box dir">
-                  <div class="r">Director of Support</div>
-                  <div class="n">Riani Haris</div>
-                </div>
-                <div class="ov-org-desc">Mengarahkan fungsi pendukung perusahaan, termasuk pengelolaan SDM dan kepatuhan hukum, untuk memastikan stabilitas operasional dan keberlanjutan bisnis.</div>
-                <div class="ov-org-subgrid-2">
-                  <div class="ov-org-box vp">
-                    <div class="r">VP of Human Resource</div>
-                    <div class="n">Mia Avira</div>
-                    <div class="ov-org-leaf">• <strong>GM of HR Operations:</strong> Mira Solen</div>
-                    <div class="ov-org-leaf">• <strong>GM of Recruitment &amp; Dev:</strong> Risa Dewanti</div>
-                  </div>
-                  <div class="ov-org-box vp">
-                    <div class="r">VP of Legal &amp; Compliance</div>
-                    <div class="n">Prita Una</div>
-                    <div class="ov-org-leaf">• <strong>GM of Legal Affairs:</strong> Arga Wening</div>
-                    <div class="ov-org-leaf">• <strong>GM of Compliance &amp; Regulatory:</strong> Nira Kess</div>
-                  </div>
-                </div>
-              </div>
-
-              <div class="ov-org-dir-block">
-                <div class="ov-org-box dir">
-                  <div class="r">Director of Operation</div>
-                  <div class="n">Rayden Myles</div>
-                </div>
-                <div class="ov-org-desc">Memimpin dan mengawasi keseluruhan operasional termasuk membuat perencanaan dan pengembangan strategi.</div>
-                <div class="ov-org-subgrid-2">
-                  <div class="ov-org-box vp">
-                    <div class="r">VP of Solution</div>
-                    <div class="n">Nova Xian</div>
-                    <div class="ov-org-mini-note">Mengelola efektivitas &amp; efisiensi produksi dan pengembangan produk</div>
-                    <div class="ov-org-avp">
-                      <strong>AVP of Research &amp; Development</strong> — Leo Daria
-                      <div class="ov-org-leaf">• GM of Product Innovation: Sena Wicaksana</div>
-                    </div>
-                    <div class="ov-org-avp">
-                      <strong>AVP of Space Operation</strong> — Micah Elara
-                      <div class="ov-org-leaf">• GM of Space Manufacturing: Ken Raras</div>
-                    </div>
-                    <div class="ov-org-avp">
-                      <strong>AVP of Earth Operation</strong> — Ezra Kael
-                      <div class="ov-org-leaf you">★ <strong>GM of Earth Manufacturing: ANDA (${activeRole})</strong></div>
-                    </div>
-                  </div>
-
-                  <div class="ov-org-box vp">
-                    <div class="r">VP of Commercial</div>
-                    <div class="n">Damar Wisesa</div>
-                    <div class="ov-org-mini-note">Mengelola dan memastikan pelaksanaan keseluruhan komersial perusahaan</div>
-                    <div class="ov-org-avp">
-                      <strong>AVP of Business Development</strong> — Vela Adrien
-                      <div class="ov-org-leaf">• GM of Business Development: Joshua Graina</div>
-                    </div>
-                    <div class="ov-org-avp">
-                      <strong>AVP of Marketing</strong> — Rhea Lioré
-                      <div class="ov-org-leaf">• GM of Marketing: Neo Lunama</div>
-                    </div>
-                    <div class="ov-org-avp">
-                      <strong>AVP of Sales &amp; Partnership</strong> — Juno Amaris
-                      <div class="ov-org-leaf">• GM of Customer Service: Aria Meline</div>
-                    </div>
-                    <div class="ov-org-avp">
-                      <strong>AVP of Corporate Affair</strong> — Isla Astrid
-                      <div class="ov-org-leaf">• GM of Corporate Affair: Conrad Novalo</div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <div class="ov-page-foot">AMBOJA — Materi Studi Kasus Simulasi • SIMETA Assessment Center</div>
-          </div>
-        `
-      },
-      // PAGE 6: STRUKTUR ORGANISASI UNIT KERJA (EARTH OPERATION)
-      {
-        pageNum: 6,
-        shortTitle: "Struktur Unit Kerja Anda (Earth Operation)",
-        html: `
-          <div class="ov-page">
-            <h3 style="color:#004d40;font-size:16px;margin-bottom:12px;">STRUKTUR ORGANISASI DIVISI — EARTH OPERATION</h3>
-
-            <div class="ov-unit-tree">
-              <div class="ov-unit-top">
-                <div class="ov-unit-pill-gray">
-                  <div class="r">AVP of Earth Operation</div>
-                  <div class="n">Ezra Kael</div>
-                </div>
-                <div class="ov-unit-desc">
-                  Mengawasi dan memastikan efisiensi, efektivitas, produktivitas, dan profitabilitas kegiatan operasional,
-                  serta memonitor kinerja dan menjamin kelancaran koordinasi antar lini produksi dan fungsi terkait.
-                </div>
-              </div>
-
-              <div class="ov-unit-branches">
-                <div class="ov-unit-row">
-                  <div class="ov-unit-pill-tan">
-                    <div class="r">Manager of General Affairs</div>
-                    <div class="n">Alfa Royce</div>
-                  </div>
-                  <div class="ov-unit-desc">Mengelola urusan umum operasional Bumi, mencakup fasilitas, keamanan, dan administrasi untuk mendukung lingkungan kerja yang efisien dan nyaman.</div>
-                </div>
-
-                <div class="ov-unit-row">
-                  <div class="ov-unit-pill-tan">
-                    <div class="r">Manager of Procurement &amp; IT</div>
-                    <div class="n">Orin Waraningrum</div>
-                  </div>
-                  <div class="ov-unit-desc">Mengelola infrastruktur IT untuk mendukung operasional Bumi, serta melakukan koordinasi dan pelaporan pada Director of Technology.</div>
-                </div>
-
-                <div class="ov-unit-row">
-                  <div class="ov-unit-pill-tan">
-                    <div class="r">Manager of Health, Safety, and Environment</div>
-                    <div class="n">Riven Odessa</div>
-                  </div>
-                  <div class="ov-unit-desc">Mengelola kebijakan dan implementasi K3L untuk memastikan kepatuhan, mitigasi risiko, dan terciptanya budaya kerja yang aman.</div>
-                </div>
-
-                <div class="ov-unit-row you-row">
-                  <div class="ov-unit-pill-you">
-                    <div class="r">GM of Earth Manufacturing</div>
-                    <div class="n">ANDA</div>
-                  </div>
-                  <div class="ov-unit-desc"><strong>Peran Anda:</strong> Mengelola produktivitas dan profitabilitas operasional agrikultur, pengelolaan makanan, dan pengolahan limbah hingga proses distribusi.</div>
-                </div>
-
-                <!-- Direct Reports under ANDA -->
-                <div class="ov-unit-subbranches">
-                  <div class="ov-sub-card">
-                    <div class="ov-sub-head">
-                      <strong>Production Manager of Agriculture</strong> — Leo Daria
-                    </div>
-                    <p class="ov-sub-p">Mengelola seluruh proses produksi pertanian, memastikan hasil yang optimal, efisien, dan sesuai standar kualitas serta keberlanjutan.</p>
-                    <ul class="ov-leads-list">
-                      <li><strong>Agriculture Production Lead:</strong> Kai Armand <em>(Mengelola seluruh proses produksi produk agrikultur harian)</em></li>
-                      <li><strong>Agriculture Quality Assurance Lead:</strong> Naya Celeste <em>(Memastikan standar kualitas dan keamanan pangan terpenuhi)</em></li>
-                      <li><strong>Agriculture Maintenance &amp; Engineering Lead:</strong> Idris Soleil <em>(Mengelola mesin produksi berfungsi optimal serta pemeliharaan rutin)</em></li>
-                    </ul>
-                  </div>
-
-                  <div class="ov-sub-card">
-                    <div class="ov-sub-head">
-                      <strong>Production Manager of Food Processing</strong> — Nero Atlas
-                    </div>
-                    <ul class="ov-leads-list">
-                      <li><strong>Food Production Lead:</strong> Keon Elias</li>
-                      <li><strong>Food Production Quality Assurance Lead:</strong> Wira Satmaka</li>
-                      <li><strong>Food Production Maintenance &amp; Engineering Lead:</strong> Kaela Rue</li>
-                    </ul>
-                  </div>
-
-                  <div class="ov-sub-card">
-                    <div class="ov-sub-head">
-                      <strong>Production Manager of Waste Management</strong> — Mella Alexa
-                    </div>
-                    <ul class="ov-leads-list">
-                      <li><strong>Waste Management Production Lead:</strong> Litha Elwina</li>
-                      <li><strong>Waste Management Quality Assurance Lead:</strong> Alina Sage</li>
-                      <li><strong>Waste Management Maintenance &amp; Engineering Lead:</strong> Rara Melati</li>
-                    </ul>
-                  </div>
-
-                  <div class="ov-sub-card">
-                    <div class="ov-sub-head">
-                      <strong>Manager of Logistic and Distribution</strong> — Ianita Andiya
-                    </div>
-                    <p class="ov-sub-p">Mengelola perencanaan, pelaksanaan, dan pengawasan logistik serta distribusi untuk memastikan kelancaran pengiriman produk.</p>
-                    <ul class="ov-leads-list">
-                      <li><strong>Warehouse Lead:</strong> Nira Maelis <em>(Mengelola operasional gudang; memastikan ketersediaan dan penataan barang)</em></li>
-                      <li><strong>Distribution Lead:</strong> Ronan Vail <em>(Mengelola proses distribusi produk secara tepat waktu dan efisien serta pemeliharaan armada)</em></li>
-                    </ul>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <div class="ov-page-foot">AMBOJA — Materi Studi Kasus Simulasi • SIMETA Assessment Center</div>
-          </div>
-        `
-      },
-      // PAGE 7: PRODUK
-      {
-        pageNum: 7,
-        shortTitle: "Katalog Produk Utama",
-        html: `
-          <div class="ov-page">
-            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
-              <span style="font-size:13px;font-weight:800;color:#00796b;letter-spacing:0.6px;">PORTOFOLIO INOVASI</span>
-              <h2 class="ov-h2" style="margin:0;">PRODUK</h2>
-            </div>
-
-            <div class="ov-prod-cat">AGRIKULTUR</div>
-            <div class="ov-prod-list">
-              <div class="ov-prod-item">
-                <div class="ov-prod-thumb">🫑</div>
-                <div>
-                  <h4>Space-Grown Fresh Fruits and Vegetables</h4>
-                  <p>Gandum, paprika, brokoli, apel, jeruk, dan jambu, yang ditanam di fasilitas agrikultur dalam Stasiun Ruang Angkasa. Memiliki cita rasa, kualitas, dan nilai gizi optimal.</p>
-                </div>
-              </div>
-              <div class="ov-prod-item">
-                <div class="ov-prod-thumb">🥔</div>
-                <div>
-                  <h4>Resource-Efficient Crop</h4>
-                  <p>Melalui metode budidaya yang unik, seluruh bagian tanaman kentang dan jagung, termasuk akar, tunas dan daunnya dapat dikonsumsi.</p>
-                </div>
-              </div>
-              <div class="ov-prod-item">
-                <div class="ov-prod-thumb">🥩</div>
-                <div>
-                  <h4>Cultured Meat and Lab-Grown Salmon</h4>
-                  <p>Daging dan salmon buatan yang lezat, berkelanjutan, dan <em>cruelty-free</em> dibudidayakan melalui teknik pertanian berbasis sel yang inovatif.</p>
-                </div>
-              </div>
-            </div>
-
-            <div class="ov-prod-cat">PENGOLAHAN MAKANAN</div>
-            <div class="ov-prod-list">
-              <div class="ov-prod-item">
-                <div class="ov-prod-thumb">🍱</div>
-                <div>
-                  <h4>Ready-to-Eat Space Meals</h4>
-                  <p>Dirancang untuk astronaut dan wisatawan ruang angkasa: makanan siap saji, bergizi tinggi, cita rasa yang lezat, tanpa membutuhkan persiapan tambahan.</p>
-                </div>
-              </div>
-              <div class="ov-prod-item">
-                <div class="ov-prod-thumb">🍫</div>
-                <div>
-                  <h4>Nutrition Meal-Replacement Bar</h4>
-                  <p>Produk makanan pengganti yang menggabungkan teknologi mutakhir dengan formulasi gizi canggih. Memenuhi kebutuhan nutrisi penting tanpa mengorbankan kualitas atau rasa.</p>
-                </div>
-              </div>
-              <div class="ov-prod-item">
-                <div class="ov-prod-thumb">💧</div>
-                <div>
-                  <h4>Edible Water Drops</h4>
-                  <p>Air mineral dalam bentuk tetesan yang langsung bisa ditelan. Satu tetesan setara dengan 1 liter air, memberikan kenyamanan dan efisiensi dalam memenuhi kebutuhan hidrasi sehari-hari.</p>
-                </div>
-              </div>
-            </div>
-
-            <div class="ov-prod-cat">PENGELOLAAN LIMBAH</div>
-            <div class="ov-prod-list">
-              <div class="ov-prod-item">
-                <div class="ov-prod-thumb">🌱</div>
-                <div>
-                  <h4>Innovative Fertilizer</h4>
-                  <p>Pupuk berkualitas tinggi dihasilkan melalui pengolahan limbah organik Amboja. Digunakan secara luas dalam pertanian Amboja dan juga tersedia untuk komersial.</p>
-                </div>
-              </div>
-              <div class="ov-prod-item">
-                <div class="ov-prod-thumb">📦</div>
-                <div>
-                  <h4>Smart Packaging</h4>
-                  <p>Kemasan yang terbuat dari bahan limbah organik, dapat secara alami terurai seiring dengan waktu tanpa meninggalkan residu berbahaya.</p>
-                </div>
-              </div>
-              <div class="ov-prod-item">
-                <div class="ov-prod-thumb">🧬</div>
-                <div>
-                  <h4>Nanotechnology Waste Converters</h4>
-                  <p>Nanobot memecah bahan limbah pada tingkat molekuler, mengubah limbah menjadi sumber daya yang dapat digunakan kembali atau bahkan menjadi energi baru.</p>
-                </div>
-              </div>
-            </div>
-
-            <div class="ov-page-foot">AMBOJA — Materi Studi Kasus Simulasi • SIMETA Assessment Center</div>
-          </div>
-        `
-      },
-      // PAGE 8: LINI BISNIS (AGRIKULTUR & PENGOLAHAN MAKANAN)
-      {
-        pageNum: 8,
-        shortTitle: "Lini Bisnis & Fasilitas Produksi",
-        html: `
-          <div class="ov-page">
-            <h2 class="ov-h2" style="margin-bottom:12px;">LINI BISNIS</h2>
-
-            <div class="ov-prod-cat">AGRIKULTUR</div>
-            <p class="ov-p">
-              Lini bisnis ini fokus pada budi daya dan pertumbuhan bahan baku pertanian yang diproses oleh perusahaan mulai dari pengelolaan tanah,
-              penanaman benih, budi daya, hingga panen. Berikut fasilitas yang dimiliki pada lini bisnis ini:
-            </p>
-            <ul class="ov-detail-list">
-              <li>
-                <strong>Pertanian vertikal di Bumi:</strong> Metode budi daya tanaman dalam lapisan atau struktur yang ditumpuk secara vertikal,
-                menggunakan hidroponik atau aeroponik untuk mengoptimalkan ruang dan efisiensi sumber daya. Dengan memanfaatkan teknologi yang
-                memungkinkan benih lebih tahan lama, resisten terhadap hama, dan cepat pertumbuhannya, Amboja memproduksi hasil pertanian yang lebih sehat, inovatif, dan terjaga kualitasnya.
-              </li>
-              <li>
-                <strong>Laboratorium penelitian peternakan &amp; perikanan di Bumi:</strong> Fasilitas yang digunakan untuk mengembangkan bahan baku
-                dengan waktu dan kualitas yang terkendali. Beberapa hasilnya berupa makanan buatan inovatif dari pertanian berbasis sel, yakni bahan makanan daging dan salmon melalui teknik kultur sel.
-              </li>
-              <li>
-                <strong>Lingkungan ekstraterestrial terkendali di Stasiun Ruang Angkasa:</strong> Perusahaan mendirikan ekosistem pertanian mandiri
-                dengan memanfaatkan hidroponik, aeroponik, dan teknik pertanian vertikal. Amboja memaksimalkan hasil panen dengan memanfaatkan AI dan robotika
-                dalam seluruh operasinya, serta menggunakan algoritma optimasi nutrisi sambil meminimalkan konsumsi sumber daya dan limbah.
-              </li>
-            </ul>
-
-            <div class="ov-prod-cat" style="margin-top:18px;">PENGOLAHAN MAKANAN</div>
-            <p class="ov-p">
-              Dengan penekanan pada pengawetan makanan, perusahaan menggunakan teknologi mutakhir seperti pengeringan beku (<em>freeze-drying</em>),
-              pengemasan vakum, dan teknik gastronomi molekuler. Metode-metode ini memastikan bahwa kandungan gizi dan profil rasa dari tanaman yang tumbuh di Bumi
-              dan Ruang Angkasa tetap terjaga. Terdapat tiga fasilitas utama:
-            </p>
-            <ul class="ov-detail-list">
-              <li>
-                <strong>Pabrik di Bumi dan di Stasiun Ruang Angkasa:</strong> Untuk memproses makanan dari bahan mentah, tempat ini menggunakan sejumlah mesin
-                yang efisien memproduksi makanan dalam jumlah besar, sekaligus memastikan keamanan, kualitas, dan konsistensi proses produksi.
-              </li>
-            </ul>
-
-            <div class="ov-page-foot">AMBOJA — Materi Studi Kasus Simulasi • SIMETA Assessment Center</div>
-          </div>
-        `
-      },
-      // PAGE 9: LAB, GUDANG, PENGELOLAAN LIMBAH & PROSES DISTRIBUSI
-      {
-        pageNum: 9,
-        shortTitle: "Gudang, Limbah & Proses Distribusi",
-        html: `
-          <div class="ov-page">
-            <ul class="ov-detail-list">
-              <li>
-                <strong>Laboratorium Penelitian di Bumi:</strong> Pengolahan makanan dapat mengurangi kandungan gizi dalam sayuran dan daging.
-                Dengan melakukan penelitian di laboratorium ini, Amboja menciptakan produk makanan dengan nutrisi yang lebih terjaga keseimbangannya
-                dan dengan sensasi cara makan yang tetap terasa enak namun praktis.
-              </li>
-              <li>
-                <strong>Gudang Penyimpanan di Bumi:</strong> Fasilitas ini dirancang untuk mengoptimalkan penyimpanan dan pengambilan barang hasil pengolahan
-                yang telah selesai diproduksi. Sebagian besar sistem operasi gudang telah menggunakan sistem otomatis, robotika, dan manajemen inventaris yang dikendalikan oleh AI
-                untuk meningkatkan efisiensi, akurasi, dan pemanfaatan ruang.
-              </li>
-            </ul>
-
-            <div class="ov-prod-cat" style="margin-top:18px;">PENGELOLAAN LIMBAH DI BUMI</div>
-            <p class="ov-p">
-              Perusahaan mengakui pentingnya pengelolaan limbah yang berkelanjutan dalam industri pangan. Pengelolaan limbah Amboja menggunakan teknologi
-              daur ulang dan <em>upcycling</em> untuk mengatasi hal ini. Amboja mengolah limbah organik menjadi pupuk dan kemasan yang dapat terurai.
-              Sementara limbah non-organik diproses ulang oleh pihak eksternal melalui kemitraan dengan organisasi ramah lingkungan.
-            </p>
-
-            <div class="ov-prod-cat" style="margin-top:18px;">PROSES DISTRIBUSI</div>
-            <p class="ov-p">
-              Amboja mendistribusikan produknya ke wilayah Eropa dan sebagian Amerika kepada berbagai mitra bisnis seperti <em>supermarket</em>, toko kelontong,
-              hingga perusahaan retail. Proses distribusi di Amboja dibagi menjadi dua kategori yakni <strong>dalam wilayah Tapunesia</strong> dan <strong>antar wilayah</strong>:
-            </p>
-            <ul class="ov-detail-list">
-              <li><strong>Distribusi Dalam Wilayah (Drone AI):</strong> Menggunakan teknologi <em>drone</em> yang beroperasi secara otomatis dengan bantuan kecerdasan buatan.</li>
-              <li><strong>Distribusi Antar Wilayah di Bumi (Kemitraan ShipO):</strong> Mengandalkan kemitraan strategis dengan <strong>ShipO</strong> untuk mencapai berbagai lokasi di Bumi secara efektif dan relatif cepat.</li>
-              <li><strong>Distribusi Ruang Angkasa (Kemitraan SpaceY):</strong> Membentuk rantai pasokan dengan berbagai stasiun ruang angkasa untuk mengangkut produk agrikultur ruang angkasa ke Bumi serta mendistribusikan produk makanan siap saji kepada wisatawan ruang angkasa, penjelajah, ilmuwan, dan astronot.</li>
-            </ul>
-
-            <div class="ov-page-foot">AMBOJA — Materi Studi Kasus Simulasi • SIMETA Assessment Center</div>
-          </div>
-        `
-      },
-      // PAGE 10: CLOSING COVER
-      {
-        pageNum: 10,
-        shortTitle: "Penutup — AMBOJA",
-        html: `
-          <div class="ov-page ov-page-cover" style="min-height:360px;justify-content:space-between;">
-            <div></div>
-            <div class="ov-cover-center">
-              <div class="ov-cover-brand" style="font-size:32px;letter-spacing:6px;">AMBOJA</div>
-              <div style="font-size:13px;opacity:0.85;margin-top:8px;">Dokumen Latar Belakang Perusahaan Simulasi</div>
-            </div>
-            <div style="font-size:12px;opacity:0.85;text-align:center;padding:16px;">
-              <em>Materi Studi Kasus Simulasi Internal • SIMETA Assessment Center</em>
-            </div>
-          </div>
-        `
+        html: `<div class="ov-page"><h3>Dokumen Profil Perusahaan sedang dimuat...</h3></div>`
       }
     ];
   }
 
   function renderCompanyOverviewWidget(container, options = {}) {
     if (!container) return;
-    const pages = getAmbojaPages(options.roleLabel);
+    const companies = getCompanyList();
+    let activeCompanyId = options.companyId || "amboja";
     let curPage = 0; // 0-indexed
     let viewAll = Boolean(options.defaultViewAll);
 
     function drawOverview() {
+      const co = getCompanyConfig(activeCompanyId);
+      const effectiveRole =
+        options.companyId && activeCompanyId === options.companyId && options.roleLabel
+          ? options.roleLabel
+          : co.defaultRoleBod3;
+      const pages = getCompanyPages(activeCompanyId, effectiveRole);
+      if (curPage >= pages.length) curPage = 0;
       const p = pages[curPage];
+      const th = co.theme || {};
+      const themeStyle = [
+        `--ov-primary:${th.primary || "#00796b"}`,
+        `--ov-dark:${th.dark || "#004d40"}`,
+        `--ov-secondary:${th.secondary || "#4b6e4e"}`,
+        `--ov-soft:${th.soft || "#e0f2f1"}`,
+        `--ov-soft-border:${th.softBorder || "#b2dfdb"}`,
+        `--ov-accent:${th.accent || "#F37021"}`,
+        `--ov-dir-bg:${th.dirBg || "#cbece6"}`,
+        `--ov-vp-bg:${th.vpBg || "#ebfaf7"}`
+      ].join(";");
+
+      const switcherHtml =
+        companies.length > 1
+          ? `
+          <div class="ov-company-switcher" role="tablist" aria-label="Pilih Perusahaan Studi Kasus">
+            ${companies
+              .map((c) => {
+                const isSel = c.id === co.id;
+                const logoFn = window.SIMETA_COMPANIES && window.SIMETA_COMPANIES.BRAND_LOGOS && window.SIMETA_COMPANIES.BRAND_LOGOS[c.id];
+                const miniLogo = typeof logoFn === "function" ? logoFn(28, 24) : "";
+                return `
+                  <button
+                    type="button"
+                    class="ov-co-pill ${isSel ? "active" : ""}"
+                    data-ov-company="${c.id}"
+                    style="--co-c1:${c.theme.primary};--co-dark:${c.theme.dark};"
+                    role="tab"
+                    aria-selected="${isSel ? "true" : "false"}"
+                  >
+                    <span class="ov-co-pill-logo">${miniLogo}</span>
+                    <span class="ov-co-pill-meta">
+                      <span class="ov-co-pill-name">${c.name}</span>
+                      <span class="ov-co-pill-sec">${c.sector}</span>
+                    </span>
+                  </button>
+                `;
+              })
+              .join("")}
+          </div>
+        `
+          : "";
+
       container.innerHTML = `
-        <div class="ov-booklet-shell">
+        <div class="ov-booklet-shell" style="${themeStyle}">
+          ${switcherHtml}
+
           <div class="ov-booklet-toolbar">
             <div class="ov-booklet-title-wrap">
-              <span class="ov-badge-ddi">DOKUMEN PRA-ASESMEN</span>
+              <span class="ov-badge-ddi">DOKUMEN PRA-ASESMEN • ${co.sector.toUpperCase()}</span>
               <div>
-                <h3 class="ov-toolbar-title">Latar Belakang Perusahaan — AMBOJA</h3>
-                <p class="ov-toolbar-sub">Pelajari profil, struktur organisasi (posisi ANDA), produk, dan proses bisnis perusahaan sebelum memulai ujian.</p>
+                <h3 class="ov-toolbar-title">Latar Belakang Perusahaan — ${co.name}</h3>
+                <p class="ov-toolbar-sub">Pelajari profil, struktur organisasi (posisi ANDA: <strong>${effectiveRole}</strong>), produk, dan proses bisnis sebelum memulai ujian.</p>
               </div>
             </div>
             <div class="ov-toolbar-actions">
@@ -1190,7 +584,7 @@
                     .map(
                       (pg) => `
                     <div class="ov-page-wrapper" id="ovPageAnchor_${pg.pageNum}">
-                      <div class="ov-page-indicator">Halaman ${pg.pageNum} dari ${pages.length} — ${pg.shortTitle}</div>
+                      <div class="ov-page-indicator">${co.name} • Halaman ${pg.pageNum} dari ${pages.length} — ${pg.shortTitle}</div>
                       ${pg.html}
                     </div>
                   `
@@ -1201,7 +595,7 @@
               : `
                 <div class="ov-single-page-stage">
                   <div class="ov-page-wrapper">
-                    <div class="ov-page-indicator">Halaman ${p.pageNum} dari ${pages.length} — ${p.shortTitle}</div>
+                    <div class="ov-page-indicator">${co.name} • Halaman ${p.pageNum} dari ${pages.length} — ${p.shortTitle}</div>
                     ${p.html}
                   </div>
                   <div class="ov-page-nav-bar">
@@ -1218,6 +612,17 @@
           }
         </div>
       `;
+
+      container.querySelectorAll("[data-ov-company]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const nextId = btn.getAttribute("data-ov-company");
+          if (nextId && nextId !== activeCompanyId) {
+            activeCompanyId = nextId;
+            curPage = 0;
+            drawOverview();
+          }
+        });
+      });
 
       const btnMode = container.querySelector("#ovBtnToggleMode");
       if (btnMode) {
@@ -1313,9 +718,9 @@
   }
 
   // ==========================================================================
-  // 3. FLOATING / MODAL DRAWER LAUNCHER (Can be opened from anywhere in SIMETA!)
+  // 3. FLOATING / MODAL DRAWER LAUNCHER (BOD-3 & BOD-4 ONLY!)
   // ==========================================================================
-  function openPlaybookOrOverviewModal(initialTab = "playbook", roleLabel = "GM of Earth Manufacturing") {
+  function openPlaybookOrOverviewModal(initialTab = "playbook", roleLabel = "", companyId = "amboja") {
     try {
       const sess = JSON.parse(localStorage.getItem("askrindo_session_v1") || "null");
       if (sess && sess.role !== "admin" && !sess.allow_all_grades && sess.grade === "BOD-5") {
@@ -1324,8 +729,8 @@
             variant: "info",
             icon: "info",
             badge: "KHUSUS BOD-3 & BOD-4",
-            title: "Playbook & Kasus AMBOJA Khusus BOD-3 / BOD-4",
-            message: "Modul Video Playbook Virtual Office dan studi kasus AMBOJA hanya digunakan pada asesmen level BOD-3 dan BOD-4. Untuk level BOD-5, silakan gunakan rangkaian 6 tes Virtual Assessment BOD-5."
+            title: "Playbook & Profil Perusahaan Khusus BOD-3 / BOD-4",
+            message: "Modul Video Playbook Virtual Office dan studi kasus perusahaan simulasi (AMBOJA, NUSAENERGA, VITALIS MEDIKA, SAMUDRA LOGISTIK) hanya digunakan pada asesmen level BOD-3 dan BOD-4. Untuk level BOD-5, silakan gunakan rangkaian 6 tes Virtual Assessment BOD-5."
           });
         }
         return;
@@ -1340,6 +745,7 @@
     overlay.className = "pb-modal-overlay";
 
     function renderModalShell() {
+      const totalCompanies = Math.max(1, getCompanyList().length);
       overlay.innerHTML = `
         <div class="pb-modal-dialog">
           <div class="pb-modal-top-tabs">
@@ -1348,7 +754,7 @@
                 🎬 Video Panduan Platform (9 Video Playbook)
               </button>
               <button type="button" class="pb-modal-tab ${activeTab === "overview" ? "active" : ""}" data-pb-modal-tab="overview">
-                📖 Latar Belakang Perusahaan (AMBOJA — 10 Halaman)
+                📖 Profil Perusahaan Simulasi (${totalCompanies} Perusahaan • 10 Hal)
               </button>
             </div>
             <button type="button" class="pb-modal-close" id="pbModalCloseBtn">✕ Tutup</button>
@@ -1367,6 +773,7 @@
         });
       } else {
         renderCompanyOverviewWidget(body, {
+          companyId: companyId || "amboja",
           roleLabel,
           defaultViewAll: false
         });

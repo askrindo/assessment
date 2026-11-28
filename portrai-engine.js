@@ -796,19 +796,41 @@
         aiChat: [
           {
             role: "ai",
-            text: `Halo! Saya Your AI Assistant berbasis RAG. Anda dapat menanyakan data dokumen kasus "${item.title}", struktur organisasi AMBOJA (Arya Prajida, Ezra Kael, Leo Daria, SpaceY, ShipO), maupun simulasi perhitungan rasio.`,
-            sources: ["Dokumen Kasus Aktif", "Latar Belakang Perusahaan AMBOJA"]
+            text: (() => {
+              const co = window.SIMETA_COMPANIES ? window.SIMETA_COMPANIES.get(item && item.companyId) : { name: "AMBOJA" };
+              return `Halo! Saya Your AI Assistant berbasis RAG. Anda dapat menanyakan data dokumen kasus "${item.title}", struktur organisasi & produk ${co.name} (10 halaman), maupun simulasi perhitungan rasio.`;
+            })(),
+            sources: [
+              "Dokumen Kasus Aktif",
+              `Latar Belakang Perusahaan ${window.SIMETA_COMPANIES ? window.SIMETA_COMPANIES.get(item && item.companyId).name : "AMBOJA"}`
+            ]
           }
         ]
       };
     }
 
+    function getActiveCompany(item) {
+      const co = window.SIMETA_COMPANIES
+        ? window.SIMETA_COMPANIES.get((item && item.companyId) || "amboja")
+        : {
+            id: "amboja",
+            name: "AMBOJA",
+            shortLabel: "AMBOJA",
+            foundedYear: "20XX-30",
+            defaultRoleBod3: "GM of Earth Manufacturing",
+            defaultRoleBod4: "AVP of Earth Operation"
+          };
+      const simRole = gradeId === "BOD-3" ? co.defaultRoleBod3 || "GM of Earth Manufacturing" : co.defaultRoleBod4 || "AVP of Earth Operation";
+      return { ...co, simRole };
+    }
+
     function draw() {
       const item = pool[idx];
+      const activeCo = getActiveCompany(item);
 
-      // SLIDE 1: HARI-H PERSIAPAN PRA-ASESMEN (Kompatibilitas, Video Panduan Playbook, Latar Belakang AMBOJA, Instruksi Umum)
+      // SLIDE 1: HARI-H PERSIAPAN PRA-ASESMEN (Kompatibilitas, Video Panduan Playbook, Latar Belakang Perusahaan, Instruksi Umum)
       if (!startedAssessment) {
-        const simRole = gradeId === "BOD-3" ? "GM of Earth Manufacturing" : "AVP of Earth Operation";
+        const simRole = activeCo.simRole;
         root.innerHTML = `
           <div class="pt-pre-shell">
             <!-- Top Header Bar (Clean 3-Column Alignment) -->
@@ -817,7 +839,7 @@
                 <div class="pb-logo-mark">P</div>
                 <div>
                   <div class="pt-pre-brand-title">SIMETA <span style="font-weight:500;color:#64748b;font-size:12px;">Virtual Assessment Center</span></div>
-                  <div style="font-size:11.5px;color:#64748b;">Peran: <strong>${simRole}</strong> (${data.title})</div>
+                  <div style="font-size:11.5px;color:#64748b;">Peran: <strong>${simRole}</strong> — ${activeCo.name} (${data.title})</div>
                 </div>
               </div>
 
@@ -836,7 +858,7 @@
             <!-- Dedicated Colorful Active Theme Ribbon -->
             <div class="pt-theme-ribbon">
               <div class="pt-theme-ribbon-left">
-                <span class="pt-theme-tag">🎯 TEMA SIMULASI BARU</span>
+                <span class="pt-theme-tag">🎯 TEMA SIMULASI • ${activeCo.name}</span>
                 <strong class="pt-theme-name">${item.title}</strong>
               </div>
               ${
@@ -858,7 +880,7 @@
               </button>
               <button type="button" class="pt-pre-tab ${preExamTab === "overview" ? "active" : ""}" data-pre-tab="overview">
                 <span class="pt-tab-check">📖</span>
-                <span>Latar Belakang Perusahaan (AMBOJA)</span>
+                <span>Latar Belakang (${activeCo.name})</span>
               </button>
               <button type="button" class="pt-pre-tab ${preExamTab === "instruct" ? "active" : ""}" data-pre-tab="instruct">
                 <span class="pt-tab-check">${finishedReading ? "✓" : "4"}</span>
@@ -996,6 +1018,7 @@
           stopPreCam();
           if (window.PortraiPlaybook) {
             window.PortraiPlaybook.renderCompanyOverviewWidget(tabBody, {
+              companyId: activeCo.id,
               roleLabel: simRole,
               defaultViewAll: false,
               onContinueToInstructions: () => {
@@ -1016,7 +1039,7 @@
               <div class="pt-instruct-section">
                 <h4>APA YANG AKAN ANDA KERJAKAN</h4>
                 <p>
-                  Anda akan mengikuti simulasi kerja interaktif dimana Anda berperan sebagai <strong>${simRole}</strong> (${data.roleLabel}) di perusahaan <strong>AMBOJA</strong>.
+                  Anda akan mengikuti simulasi kerja interaktif dimana Anda berperan sebagai <strong>${simRole}</strong> (${data.roleLabel}) di perusahaan <strong>${activeCo.name}</strong>.
                   Selama sesi berlangsung, Anda akan menghadapi berbagai situasi bisnis dan operasional yang menuntut analisis tajam, pengambilan keputusan, serta koordinasi tim.
                 </p>
                 <p>Anda akan bekerja menggunakan fitur-fitur utama pada platform kerja virtual:</p>
@@ -1034,7 +1057,7 @@
                 <h4>BANTUAN TEKNIS DAN TROUBLESHOOTING</h4>
                 <ul>
                   <li><strong>Jika Koneksi Internet Terputus:</strong> Sistem akan menyimpan progres terakhir Anda secara otomatis. Segera periksa jaringan Anda hingga status kembali terhubung.</li>
-                  <li><strong>Jika Perlu Membaca Ulang Profil Perusahaan:</strong> Anda dapat membuka kembali dokumen <strong>Latar Belakang Perusahaan (AMBOJA — 10 Halaman)</strong> maupun <strong>Video Panduan</strong> kapan saja selama ujian melalui tombol <strong>📖 Overview</strong> di bar atas/kiri atau di dalam menu <strong>Docs</strong>.</li>
+                  <li><strong>Jika Perlu Membaca Ulang Profil Perusahaan:</strong> Anda dapat membuka kembali dokumen <strong>Latar Belakang Perusahaan (${activeCo.name} — 10 Halaman)</strong> maupun <strong>Video Panduan</strong> kapan saja selama ujian melalui tombol <strong>📖 Profil</strong> di bar kiri atau di dalam menu <strong>Docs</strong>.</li>
                 </ul>
               </div>
 
@@ -1044,7 +1067,7 @@
                 <ul>
                   <li><strong>20XX</strong> = Tahun ini (tahun berjalan saat simulasi berlangsung)</li>
                   <li><strong>20XX-1</strong> = Tahun lalu (1 tahun sebelum tahun ini)</li>
-                  <li><strong>20XX-2</strong> = Dua tahun yang lalu (dan seterusnya, mis. <strong>20XX-30</strong> = 30 tahun yang lalu saat AMBOJA didirikan)</li>
+                  <li><strong>20XX-2</strong> = Dua tahun yang lalu (dan seterusnya, mis. <strong>${activeCo.foundedYear}</strong> saat ${activeCo.name} didirikan)</li>
                 </ul>
               </div>
 
@@ -1279,9 +1302,9 @@
               <span class="rail-badge ${docDone ? "done" : ""}">${docDone ? "✓" : "4"}</span>
             </button>
             <div style="margin-top:auto;padding-top:12px;border-top:1px solid rgba(255,255,255,0.12);display:flex;flex-direction:column;gap:8px;width:100%;">
-              <button class="rail-btn" type="button" id="btnRailOverview" title="Buka Latar Belakang Perusahaan (AMBOJA)">
+              <button class="rail-btn" type="button" id="btnRailOverview" title="Buka Latar Belakang Perusahaan (${activeCo.name} & 3 Perusahaan Lainnya)">
                 <span class="rail-icon">📖</span>
-                <span>AMBOJA</span>
+                <span>Profil</span>
               </button>
               <button class="rail-btn" type="button" id="btnRailPlaybook" title="Buka 9 Video Panduan Platform">
                 <span class="rail-icon">🎬</span>
@@ -1328,7 +1351,7 @@
             <div class="assistant-messages" id="aiMessages">
               ${ws.aiChat
                 .map((m) => {
-                  const srcs = Array.isArray(m.sources) && m.sources.length ? m.sources : ["Dokumen AMBOJA & Brief Kasus"];
+                  const srcs = Array.isArray(m.sources) && m.sources.length ? m.sources : [`Dokumen ${activeCo.name} & Brief Kasus`];
                   return `
                 <div class="chat-msg ${m.role}" style="max-width:94%;font-size:12.5px;">
                   <div class="chat-sender">${m.role === "ai" ? "Your AI Assistant" : "Anda"}</div>
@@ -1347,7 +1370,7 @@
                 .join("")}
               ${
                 ws.aiThinking
-                  ? `<div class="chat-msg ai" style="max-width:90%;font-size:12px;opacity:0.85;">✨ <em>Menelusuri pengetahuan AMBOJA &amp; dokumen kasus...</em></div>`
+                  ? `<div class="chat-msg ai" style="max-width:90%;font-size:12px;opacity:0.85;">✨ <em>Menelusuri pengetahuan ${activeCo.name} &amp; dokumen kasus...</em></div>`
                   : ""
               }
             </div>
@@ -1733,6 +1756,7 @@
 
       // SLIDE 6: DOCUMENTS (Folders + All Files Table + Working Editor)
       if (activeMod === "documents") {
+        const activeCo = getActiveCompany(item);
         const files = [
           { name: item.documents.title, date: "Hari ini • 08:30", owner: "Executive Office", loc: "Project_X", content: item.documents.brief },
           { name: "Pedoman Tata Kelola & Batas Kewenangan", date: "Hari ini • 08:45", owner: "Compliance Div", loc: "Policy_Docs", content: "Setiap keputusan bisnis wajib mempertimbangkan keseimbangan antara target pertumbuhan, kepatuhan SOP/regulasi, serta mitigasi risiko operasional." },
@@ -1745,7 +1769,7 @@
             <div style="display:flex;gap:8px;flex-wrap:wrap;">
               <button class="btn ${ws.docView === "files" ? "btn-primary" : "btn-outline-dark"} btn-sm" id="btnDocFiles">📁 Folders &amp; All Files</button>
               <button class="btn ${ws.docView === "editor" ? "btn-primary" : "btn-outline-dark"} btn-sm" id="btnDocEditor">📝 Buat / Edit Dokumen Kerja</button>
-              <button class="btn btn-accent btn-sm" type="button" id="btnDocOpenOverview">📖 Buka Latar Belakang Perusahaan (AMBOJA — 10 Halaman)</button>
+              <button class="btn btn-accent btn-sm" type="button" id="btnDocOpenOverview">📖 Buka Latar Belakang Perusahaan (${activeCo.name} — 10 Halaman)</button>
             </div>
             <span style="font-size:12px;color:var(--text-muted);">${ws.docSavedAt ? "✓ Disimpan otomatis " + ws.docSavedAt : "✓ Auto-save aktif"}</span>
           </div>
@@ -1764,7 +1788,7 @@
               <thead><tr><th>File Name</th><th>Date Created</th><th>Owner</th><th>Location</th><th>Aksi</th></tr></thead>
               <tbody>
                 <tr style="background:#f0fdf4;">
-                  <td><strong>📘 Latar Belakang Perusahaan — AMBOJA (10 Halaman Lengkap)</strong></td>
+                  <td><strong>📘 Latar Belakang Perusahaan — ${activeCo.name} (10 Halaman Lengkap)</strong></td>
                   <td>20XX • 08:00</td>
                   <td>SIMETA Assessment Center</td>
                   <td>📁 Company_Overview</td>
@@ -1830,12 +1854,13 @@
     }
 
     function bindEvents(item) {
-      const simRole = gradeId === "BOD-3" ? "GM of Earth Manufacturing" : "AVP of Earth Operation";
+      const activeCo = getActiveCompany(item);
+      const simRole = activeCo.simRole;
       const openOv = () => {
-        if (window.PortraiPlaybook) window.PortraiPlaybook.openModal("overview", simRole);
+        if (window.PortraiPlaybook) window.PortraiPlaybook.openModal("overview", simRole, activeCo.id);
       };
       const openPb = () => {
-        if (window.PortraiPlaybook) window.PortraiPlaybook.openModal("playbook", simRole);
+        if (window.PortraiPlaybook) window.PortraiPlaybook.openModal("playbook", simRole, activeCo.id);
       };
       ["btnRailOverview", "btnTopOverview", "btnDocOpenOverview", "btnTableOpenOverview"].forEach((id) => {
         const el = document.getElementById(id);

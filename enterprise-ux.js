@@ -196,7 +196,7 @@
       <div class="cmdk-dialog" role="dialog" aria-modal="true" aria-label="SIMETA Quick Command Palette">
         <div class="cmdk-search-row">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
-          <input type="text" id="cmdkInput" placeholder="Ketik modul, aksi cepat, atau navigasi (mis. PortrAI, AMBOJA, History Log)..." autocomplete="off" />
+          <input type="text" id="cmdkInput" placeholder="Ketik modul, aksi cepat, atau navigasi (mis. PortrAI, Profil Perusahaan, History Log)..." autocomplete="off" />
           <kbd class="cmdk-kbd">ESC</kbd>
         </div>
         <div class="cmdk-list" id="cmdkList"></div>

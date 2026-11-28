@@ -259,11 +259,11 @@
               {
                 id: "amboja",
                 icon: "book",
-                label: "Profil AMBOJA",
-                badge: "10 Hal",
+                label: "Profil Perusahaan",
+                badge: "4 Kasus",
                 run: () => {
-                  trackActivity("LEARNING", "Buka Profil AMBOJA", "Membaca booklet Company Overview AMBOJA (10 halaman).");
-                  if (window.PortraiPlaybook) window.PortraiPlaybook.openModal("overview", "GM of Earth Manufacturing");
+                  trackActivity("LEARNING", "Buka Profil Perusahaan", "Membaca katalog Company Overview 4 perusahaan simulasi (40 halaman).");
+                  if (window.PortraiPlaybook) window.PortraiPlaybook.openModal("overview", "GM of Earth Manufacturing", "amboja");
                 }
               }
             ]
@@ -710,7 +710,7 @@
 
             <div class="ent-login-foot">
               <span>${ic("shield", 14)} Enkripsi SHA-256 &amp; Audit Trail Terpusat</span>
-              <span>PortrAI • DIVE V.2 • CAP STAR • AMBOJA</span>
+              <span>PortrAI • DIVE V.2 • CAP STAR • 4 Perusahaan Kasus</span>
             </div>
           </section>
 
@@ -1122,7 +1122,7 @@
               `
               : `
                 <button type="button" class="btn btn-outline-dark btn-sm" id="btnHomeOpenPlaybook">${ic("play", 14)} Playbook (9 Video)</button>
-                <button type="button" class="btn btn-outline-dark btn-sm" id="btnHomeOpenOverview">${ic("book", 14)} Profil AMBOJA</button>
+                <button type="button" class="btn btn-outline-dark btn-sm" id="btnHomeOpenOverview">${ic("book", 14)} Profil Perusahaan (4 Kasus)</button>
                 <button type="button" class="btn btn-primary btn-sm" id="btnHomeAiGen">${ic("zap", 14)} Generate Kasus AI</button>
               `
           }
@@ -1230,7 +1230,7 @@
                 </label>
                 <label class="exec-check-row ${checklist.amboja ? "done" : ""}">
                   <input type="checkbox" data-prep-chk="amboja" ${checklist.amboja ? "checked" : ""} />
-                  <span>Pelajari Profil AMBOJA (10 Halaman)</span>
+                  <span>Pelajari Profil Perusahaan (4 Kasus × 10 Hal)</span>
                 </label>
                 <label class="exec-check-row ${checklist.device ? "done" : ""}">
                   <input type="checkbox" data-prep-chk="device" ${checklist.device ? "checked" : ""} />
@@ -1315,9 +1315,9 @@
     const btnHomeOv = document.getElementById("btnHomeOpenOverview");
     if (btnHomeOv) {
       btnHomeOv.addEventListener("click", () => {
-        trackActivity("LEARNING", "Buka Profil AMBOJA", "Membaca booklet Company Overview AMBOJA (10 halaman).");
+        trackActivity("LEARNING", "Buka Profil Perusahaan", "Membaca katalog Company Overview 4 perusahaan simulasi (AMBOJA, NUSAENERGA, VITALIS MEDIKA, SAMUDRA LOGISTIK).");
         if (window.SimetaUX) window.SimetaUX.setChecklistItem(u.nip, "amboja", true);
-        if (window.PortraiPlaybook) window.PortraiPlaybook.openModal("overview", "GM of Earth Manufacturing");
+        if (window.PortraiPlaybook) window.PortraiPlaybook.openModal("overview", "GM of Earth Manufacturing", "amboja");
       });
     }
     const btnHomeAiGen = document.getElementById("btnHomeAiGen");
@@ -1746,10 +1746,12 @@
       // 3. Jika seluruh tema bawaan sudah pernah dikerjakan, otomatis sintetis tema BARU dengan AI!
       if (pool.length === 0 && window.SimetaAI && typeof window.SimetaAI.generateDynamicScenario === "function") {
         const excludeTitles = completedThemes.map((x) => x.title).filter(Boolean);
+        const corpUniverses = ["amboja", "nusaenerga", "vitalis", "samudra"];
+        const randCorp = corpUniverses[Math.floor(Math.random() * corpUniverses.length)];
         const genRes = await window.SimetaAI.generateDynamicScenario({
           gradeId,
           unit: state.unitFilter,
-          universe: state.unitFilter === "Umum (Generik PortrAI)" ? "amboja" : "ifg",
+          universe: state.unitFilter === "Umum (Generik PortrAI)" ? randCorp : "ifg",
           difficulty: "high-stakes",
           excludeTitles
         });
@@ -1800,10 +1802,12 @@
             await renderPotrai(gradeId, null, nextSkip);
           } else if (window.SimetaAI && typeof window.SimetaAI.generateDynamicScenario === "function") {
             const excludeTitles = [...completedThemes.map((x) => x.title), currentItem.title].filter(Boolean);
+            const universes = ["amboja", "nusaenerga", "vitalis", "samudra", "ifg"];
+            const pickUniv = universes[Math.floor(Math.random() * universes.length)];
             const genRes = await window.SimetaAI.generateDynamicScenario({
               gradeId,
               unit: state.unitFilter,
-              universe: Math.random() > 0.4 ? "amboja" : "ifg",
+              universe: pickUniv,
               difficulty: "high-stakes",
               excludeTitles
             });

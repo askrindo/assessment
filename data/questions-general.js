@@ -1,7 +1,136 @@
 window.DATA_GENERAL = {
   potrai_bod3: [
     {
+      id: "amboja3-p1",
+      companyId: "amboja",
+      units: ["Umum (Generik PortrAI)"],
+      unit: "Umum (Generik PortrAI)",
+      title: "[AMBOJA] Anomali Yield Aeroponik 32% & Ancaman Penalti Kontrak OzMart Eropa",
+      durationSec: 1800,
+      email: {
+        from: "Ezra Kael — AVP of Earth Operation <ezra.kael@amboja.tap>",
+        subject: "[URGENT] Penurunan Yield 32% Resource-Efficient Crop & Penalti Kontrak OzMart",
+        body: `<p>Yth. GM of Earth Manufacturing,</p><p>Laporan QC pagi ini dari Naya Celeste menunjukkan anomali nutrisi pada <strong>32% batch Resource-Efficient Crop</strong> akibat fluktuasi sistem aeroponik. Di saat bersamaan, mitra utama <strong>OzMart Eropa</strong> mengancam penalti kontrak sebesar <strong>14% nilai invoice (USD 480.000)</strong> jika pengiriman 18 ton tidak tiba dalam <strong>72 jam</strong>.</p><p>Sementara itu, VP Commercial (Damar Wisesa) meminta batch tetap dikirim tanpa uji ulang QA 18 jam agar target pertumbuhan penjualan 23% tidak terganggu. Mohon keputusan tegas Anda, strategi realokasi kapasitas, serta mekanisme jaminan kualitas sebelum pukul 15.00 hari ini.</p>`
+      },
+      chat: {
+        partnerName: "Nero Atlas — Production Manager of Food Processing (AMBOJA)",
+        opening: "Pak/Bu, tim VP Commercial barusan menelepon saya meminta jalur pengemasan meloloskan 18 ton batch OzMart tanpa menunggu uji ulang lab 18 jam. Kalau saya tahan, mereka mengancam lapor Direksi. Bagaimana sikap kita?",
+        followUp: "Saya paham Nilai Inti Kualitas AMBOJA tidak boleh dikompromikan, tapi stok lolos QA di gudang Nira Maelis hanya menutup 65% pesanan (11,7 ton). Bagaimana strategi kita menghadapi OzMart?"
+      },
+      call: {
+        partnerName: "Ianita Andiya — Manager of Logistic & Distribution (AMBOJA)",
+        prompt: "Halo selamat pagi Pak/Bu, saya Ianita dari Logistic dan Distribution AMBOJA. Mitra pengiriman ShipO mengabarkan slot kargo udara ke Eropa hanya tersisa satu jadwal malam ini. Apakah kita kirim parsial 65% batch yang 100% lolos QA malam ini lalu sisanya menyusul dalam 48 jam, atau tahan seluruh kiriman sambil negosiasi ulang?"
+      },
+      documents: {
+        title: "Laporan Operasional AMBOJA Q3 20XX — Kapasitas & Risiko Penalti OzMart",
+        brief: "Data Aktual: (1) Total pesanan OzMart: 18 ton (nilai USD 3,4 juta, penalti telat 14% = USD 480.000 jika tanpa addendum); (2) Stok 100% lolos QA di gudang AI Nira Maelis: 11,7 ton (65%); (3) Batch karantina QA: 6,3 ton (butuh 18 jam uji keamanan pangan); (4) Nilai Inti AMBOJA (Kualitas & Keberlanjutan) melarang keras pelepasan produk non-QA karena risiko recall global."
+      },
+      aiHints: [
+        { q: "Hitung selisih kapasitas & risiko recall OzMart", a: "Stok aman QA = 11,7 ton (65%), defisit 6,3 ton (35%). Meloloskan non-QA berisiko recall & hilangnya kontrak Eropa. Solusi optimal: kirim parsial 65% via ShipO malam ini + negosiasi addendum tahap 2 (35%) dalam 48 jam bersama Damar Wisesa & Legal Prita Una." }
+      ],
+      keywords: ["kualitas", "qa", "65%", "parsial", "ozmart", "shipo", "addendum", "ezra", "nero", "ianita", "mitigasi", "sla"],
+      rubric: ["Strategic Business Acumen", "Integritas Standar Kualitas", "Negosiasi Lintas Divisi", "Kontingensi Rantai Pasok"],
+      benchmark: "Menolak meloloskan batch non-QA demi menjaga integritas Nilai Inti Kualitas AMBOJA, segera mengirim parsial 11,7 ton (65%) via ShipO malam ini, mempercepat uji QA 6,3 ton sisa, dan mengawal addendum resmi dengan OzMart."
+    },
+    {
+      id: "nusa3-p1",
+      companyId: "nusaenerga",
+      units: ["Umum (Generik PortrAI)"],
+      unit: "Umum (Generik PortrAI)",
+      title: "[NUSAENERGA] Anomali Thermal BESS Pesisir & Ancaman Pemadaman Kawasan Industri KaryaTek",
+      durationSec: 1800,
+      email: {
+        from: "Rendra Maheswara — AVP of Grid & Storage Operation <rendra@nusaenerga.nk>",
+        subject: "[KRITIS] Lonjakan Suhu 3 Kontainer NusaCell BESS & Penalti SLA PPA KaryaTek Park",
+        body: `<p>Yth. GM of Grid &amp; Storage Operations,</p><p>Sensor SCADA mendeteksi anomali pendingin cair pada <strong>3 dari 12 kontainer NusaCell Solid-State BESS</strong> di terminal pesisir (kapasitas terdampak 360 MWh) tepat menjelang beban puncak sore Kawasan Industri <strong>KaryaTek Park</strong>. Jika pasokan daya turun di bawah SLA PPA (99,95%), NUSAENERGA menghadapi penalti <strong>USD 620.000</strong>.</p><p>Di sisi lain, <strong>Hendra Gunawan (HSE &amp; Grid Safety)</strong> mewajibkan isolasi segera 3 kontainer tersebut untuk mencegah risiko <em>thermal runaway</em>, sementara <strong>Taufik Hidayat (VP Commercial)</strong> mendesak agar BESS tetap dioperasikan hingga pukul 21.00. Sampaikan keputusan teknis, proteksi K3L, dan langkah pengamanan pasokan daya sebelum pukul 14.30.</p>`
+      },
+      chat: {
+        partnerName: "Laras Anggraini — Manager of BESS & Battery Ops (NUSAENERGA)",
+        opening: "Pak/Bu, suhu modul BESS blok C sudah naik +9°C di atas batas normal. Tim Citra Dewi (QA) dan Hendra Gunawan (HSE) merekomendasikan shutdown blok C sekarang juga. Tapi VP Commercial bilang KaryaTek bisa langsung tuntut penalti kalau terjadi pemadaman!",
+        followUp: "Jika blok C diisolasi, 9 blok sehat plus pengalihan daya surplus dari unit GreenH2 dan turbin Offshore Monsoon masih bisa menutup 88% beban puncak KaryaTek. Apakah kita jalankan skema load-shedding terukur dengan pemberitahuan dini?"
+      },
+      call: {
+        partnerName: "Raka Saputra — Manager of Smart Grid Dispatch (NUSAENERGA)",
+        prompt: "Halo selamat siang Pak/Bu, saya Raka dari Smart Grid Dispatch NUSAENERGA. Algoritma AI-Load Balancer kami siap mengalihkan daya dari elektroliser GreenH2 dan membeli daya cadangan sementara dari jaringan interkoneksi TransMaritim dengan biaya ekstra USD 115.000 untuk 6 jam. Mohon arahan Bapak/Ibu, apakah kita segera isolasi blok C, aktifkan pembelian daya cadangan, dan kirim notifikasi transparan ke KaryaTek Park?"
+      },
+      documents: {
+        title: "Laporan SCADA & Risiko Termal Terminal BESS NUSAENERGA 20XX",
+        brief: "Data Aktual: (1) Risiko kebakaran/thermal runaway jika blok C dipaksa beroperasi: kerugian aset USD 9,5 juta + potensi korban jiwa (melanggar Nilai Inti Keselamatan K3L); (2) Penalti pemadaman PPA KaryaTek: USD 620.000; (3) Opsi kontingensi: isolasi aman 3 blok BESS + hentikan sementara elektroliser GreenH2 + beli daya cadangan TransMaritim (biaya USD 115.000) -> menutup 100% beban kritis pabrik KaryaTek tanpa pemadaman."
+      },
+      aiHints: [
+        { q: "Bandingkan biaya daya cadangan vs risiko thermal runaway & penalti", a: "Biaya beli daya cadangan USD 115.000 jauh lebih kecil dibanding penalti PPA USD 620.000 maupun kerugian aset kebakaran BESS USD 9,5 juta. Keselamatan K3L tegangan tinggi adalah harga mati di NUSAENERGA." }
+      ],
+      keywords: ["thermal runaway", "k3l", "isolasi", "bess", "greenh2", "transmaritim", "karyatek", "scada", "hendra", "laras", "raka", "ppa"],
+      rubric: ["Keselamatan K3L Tanpa Kompromi", "Ketajaman Analisa Finansial", "Koordinasi Smart Grid Lintas Unit", "Komunikasi Krisis B2B"],
+      benchmark: "Menegakkan Nilai Inti K3L dengan mengisolasi 3 blok BESS segera, mengalihkan daya surplus GreenH2 serta membeli daya cadangan TransMaritim (USD 115 ribu) guna menghindari penalti USD 620 ribu dan menjaga zero-outage KaryaTek."
+    },
+    {
+      id: "vitalis3-p1",
+      companyId: "vitalis",
+      units: ["Umum (Generik PortrAI)"],
+      unit: "Umum (Generik PortrAI)",
+      title: "[VITALIS MEDIKA] Lonjakan Wabah Regional +60% vs Uji Sterilitas Wajib 14 Hari BioMab",
+      durationSec: 1800,
+      email: {
+        from: "Dr. Bima Sakti — AVP of Clinical & Biomanufacturing <bima.sakti@vitalis.sn>",
+        subject: "[DARURAT KLINIS] Permintaan RS Medika Sentra +60% & Tekanan Memotong Uji Sterilitas Batch",
+        body: `<p>Yth. GM of Clinical Operations &amp; Biomanufacturing,</p><p>Lonjakan kasus infeksi pernapasan akut di Sentralia memicu permintaan darurat <strong>+60% vial terapi biologis BioMab &amp; vaksin VaxShield</strong> dari jaringan <strong>RS Medika Sentra</strong> dalam 7 hari (nilai kontrak darurat USD 4,2 juta).</p><p>Saat ini stok rilis penuh di gudang <strong>CryoVault -80°C</strong> hanya mencukupi <strong>55% kebutuhan</strong>, sedangkan 45% sisanya sedang menjalani hari ke-9 dari <strong>uji sterilitas CPOB wajib 14 hari</strong>. VP Commercial (Yudha Prakoso) mengusulkan pelepasan bersyarat lebih awal pada hari ke-10 agar kontrak tidak beralih ke importir asing. Sampaikan keputusan strategis dan protokol keselamatan pasien Anda.</p>`
+      },
+      chat: {
+        partnerName: "dr. Galuh Permata — Manager of Biosafety & Regulatory QA (VITALIS MEDIKA)",
+        opening: "Pak/Bu, saya baru menerima tekanan keras dari tim Commercial untuk menandatangani CoA (Certificate of Analysis) lebih cepat di hari ke-10 tanpa menunggu tuntasnya uji sterilitas CPOB 14 hari. Secara etika medis dan regulasi BPOM Sentralia, ini melanggar keras Keselamatan Pasien!",
+        followUp: "Jika kita tahan 45% batch sampai hari ke-14 tuntas, kita tetap bisa kirim 55% stok rilis yang sudah 100% aman hari ini dengan prioritas ke ICU RS rujukan tertinggi. Bagaimana menurut Bapak/Ibu?"
+      },
+      call: {
+        partnerName: "Dina Oktaviani — Manager of Bio-Cold Chain Distribution (VITALIS MEDIKA)",
+        prompt: "Halo selamat pagi Pak/Bu, saya Dina dari Bio-Cold Chain Distribution VITALIS MEDIKA. Armada Cryo-Fleet kami siap memberangkatkan 55% stok BioMab dan VaxShield yang sudah lolos CoA penuh dalam 4 jam ke RS Medika Sentra. Selain itu, dr. Kevin Hartono melaporkan kita bisa mengaktifkan 2 lini bioreaktor cadangan untuk surge capacity minggu depan. Bagaimana arahan prioritas alokasi rumah sakit dan komunikasi ke pihak RS serta regulator?"
+      },
+      documents: {
+        title: "Dossier Mutu CPOB, Kapasitas Biomanufaktur & Alokasi Darurat VITALIS MEDIKA 20XX",
+        brief: "Data Aktual: (1) Total permintaan darurat RS Medika Sentra: 120.000 vial (nilai USD 4,2 juta); (2) Stok 100% lolos CoA & CPOB di CryoVault: 66.000 vial (55% — cukup memenuhi 100% kebutuhan pasien kritis/ICU selama 6 hari ke depan); (3) Batch dalam uji sterilitas hari ke-9: 54.000 vial (rilis sah 5 hari lagi setelah uji 14 hari tuntas); (4) Pelepasan tanpa CoA penuh melanggar Nilai Inti Keselamatan Pasien & berisiko pencabutan izin edar CPOB Grade-A."
+      },
+      aiHints: [
+        { q: "Analisa kecukupan stok 55% untuk fase kritis 5 hari", a: "Stok aman CoA (66.000 vial / 55%) mencukupi 100% pasien kritis ICU selama 6 hari — tepat menjembatani sisa 5 hari uji sterilitas batch kedua! Tidak ada alasan medis atau bisnis untuk melanggar CPOB 14 hari." }
+      ],
+      keywords: ["keselamatan pasien", "cpob", "14 hari", "coa", "55%", "triase", "icu", "cryovault", "galuh", "dina", "kevin", "transparan"],
+      rubric: ["Integritas Keselamatan Pasien & CPOB", "Manajemen Alokasi Triase Klinis", "Koordinasi Biomanufaktur & Cold-Chain", "Diplomasi Eksekutif RS & Regulator"],
+      benchmark: "Menolak tegas pemotongan uji sterilitas 14 hari demi Keselamatan Pasien & CPOB Grade-A, segera mengirim 55% stok rilis aman untuk prioritas ICU RS Medika Sentra via Cryo-Fleet, mengaktifkan surge capacity bioreaktor, dan menjadwalkan tahap 2 tepat di hari ke-14."
+    },
+    {
+      id: "samudra3-p1",
+      companyId: "samudra",
+      units: ["Umum (Generik PortrAI)"],
+      unit: "Umum (Generik PortrAI)",
+      title: "[SAMUDRA LOGISTIK] Kongesti Yard 91%, Badai 48 Knot & Penalti Demurrage PacificLine",
+      durationSec: 1800,
+      email: {
+        from: "Kapten Suryo Wibowo — AVP of Terminal & Supply Chain <suryo@samudra.nr>",
+        subject: "[SIAGA 1] YOR Lapangan 91%, Angin 48 Knot & Tuntutan Sandar Kapal Induk PacificLine",
+        body: `<p>Yth. GM of Terminal &amp; Supply Chain Operations,</p><p>Penumpukan kontainer pasca-libur panjang membuat <strong>Yard Occupancy Ratio (YOR) melonjak ke 91%</strong> (batas optimal 80%), sementara sistem <strong>PortTwin AI</strong> memprediksi badai angin kencang <strong>48 knot</strong> selama 5 jam malam ini (melampaui batas <em>hard-stop</em> keselamatan AutoCrane 45 knot).</p><p>Di perairan luar, kapal induk <strong>PacificLine Shipping</strong> (14.000 TEUs) mengancam penalti <strong>demurrage USD 380.000</strong> dan mengalihkan rute ke pelabuhan negara tetangga jika bongkar muat dihentikan. VP Commercial (Rina Kartika) meminta 6 unit AutoCrane tetap dioperasikan manual saat angin 48 knot. Susun keputusan keselamatan maritim dan rencana pemulihan YOR segera.</p>`
+      },
+      chat: {
+        partnerName: "Capt. Doni Pratama — Manager of Port HSE & Maritime Compliance (SAMUDRA LOGISTIK)",
+        opening: "Pak/Bu, kecepatan angin di dermaga utara sudah 46–48 knot! Mengoperasikan gantry AutoCrane di atas 45 knot melanggar standar Zero Fatalities dan berisiko kontainer terjatuh menimpa truk serta peti kemas IMDG di blok selatan.",
+        followUp: "Jika kita terapkan hard-stop crane 5 jam selama puncak badai, sambil mengevakuasi kontainer long-stay lewat kereta kargo (rail-to-port) agar YOR turun ke 78% saat badai reda, kita bisa mengejar kecepatan 42 BCH begitu cuaca aman."
+      },
+      call: {
+        partnerName: "Teguh Prasetyo — Manager of Automated Terminal Ops (SAMUDRA LOGISTIK)",
+        prompt: "Halo selamat sore Pak/Bu, saya Teguh dari Automated Terminal Ops SAMUDRA LOGISTIK. Tim Ardiansyah siap mengaktifkan 3 rangkaian kereta kargo ekstra ke dry port malam ini untuk menurunkan YOR dari 91% ke 76% dengan biaya operasional USD 68.000, sementara Novianti Putri telah mengamankan cadangan listrik 1.200 slot ReeferLink. Mohon arahan Bapak/Ibu untuk protokol hard-stop badai, alokasi 18 AutoCrane pasca-badai, dan komunikasi ke PacificLine Shipping."
+      },
+      documents: {
+        title: "Laporan PortTwin AI — Kongesti YOR 91%, Cuaca Maritim & SLA PacificLine 20XX",
+        brief: "Data Aktual: (1) Batas keselamatan AutoCrane: hard-stop mutlak pada kecepatan angin > 45 knot (saat ini 48 knot selama 5 jam); (2) Risiko kecelakaan crane/IMDG: korban jiwa + kerusakan dermaga > USD 12 juta + penutupan pelabuhan oleh Syahbandar; (3) YOR saat ini 91% (menghambat produktivitas crane hingga -35%); (4) Biaya evakuasi kereta kargo dry port: USD 68.000 (turunkan YOR ke 76%, menaikkan produktivitas 42 BCH untuk mengejar ketertinggalan sandar PacificLine & menekan demurrage)."
+      },
+      aiHints: [
+        { q: "Analisa strategi hard-stop badai + evakuasi kereta kargo", a: "Tetap patuhi hard-stop 45 knot (force majeure cuaca sah secara kontrak maritim & jaga Zero Fatalities). Manfaatkan jeda 5 jam badai untuk evakuasi kontainer long-stay via kereta kargo (USD 68 ribu) agar YOR turun ke 76%, lalu kerahkan penuh AutoCrane 42 BCH begitu angin < 40 knot." }
+      ],
+      keywords: ["hard-stop", "45 knot", "zero fatalities", "yor", "kereta kargo", "dry port", "pacificline", "demurrage", "imdg", "doni", "teguh", "ardiansyah"],
+      rubric: ["Ketegasan Keselamatan Maritim", "Pemulihan Kapasitas & YOR", "Analisa Biaya vs Risiko Force Majeure", "Komunikasi Strategis Shipping Line"],
+      benchmark: "Menegakkan hard-stop keselamatan 45 knot (mencatat force majeure cuaca resmi), memanfaatkan jeda badai untuk evakuasi dry port via kereta kargo (USD 68 ribu) guna menurunkan YOR ke 76%, dan memprioritaskan penuh AutoCrane pasca-badai bagi PacificLine."
+    },
+    {
       id: "gen3-p1",
+      companyId: "amboja",
       units: ["Umum (Generik PortrAI)"],
       unit: "Umum (Generik PortrAI)",
       title: "Krisis Rantai Pasok & Ancaman Pemutusan Kontrak Vendor Utama",
@@ -33,6 +162,7 @@ window.DATA_GENERAL = {
     },
     {
       id: "gen3-p2",
+      companyId: "nusaenerga",
       units: ["Umum (Generik PortrAI)"],
       unit: "Umum (Generik PortrAI)",
       title: "Resistensi Transformasi Sistem ERP Baru di 5 Kantor Regional",
@@ -64,6 +194,7 @@ window.DATA_GENERAL = {
     },
     {
       id: "gen3-p3",
+      companyId: "vitalis",
       units: ["Umum (Generik PortrAI)"],
       unit: "Umum (Generik PortrAI)",
       title: "Kebocoran Data Pelanggan & Krisis Kepercayaan Publik",
@@ -95,6 +226,7 @@ window.DATA_GENERAL = {
     },
     {
       id: "gen3-p4",
+      companyId: "samudra",
       units: ["Umum (Generik PortrAI)"],
       unit: "Umum (Generik PortrAI)",
       title: "Dilema Efisiensi Anggaran 20% vs Investasi Inovasi Produk",
@@ -127,7 +259,136 @@ window.DATA_GENERAL = {
   ],
   potrai_bod4: [
     {
+      id: "amboja4-p1",
+      companyId: "amboja",
+      units: ["Umum (Generik PortrAI)"],
+      unit: "Umum (Generik PortrAI)",
+      title: "[AMBOJA] Lonjakan Order SpaceY/BlueOri +40% vs Pemeliharaan K3L Waste Management",
+      durationSec: 1500,
+      email: {
+        from: "Rayden Myles — Director of Operation <rayden.myles@amboja.tap>",
+        subject: "Order Mendadak BlueOri & SpaceY +40% vs Kapasitas Pengolahan Limbah Bumi",
+        body: `<p>Yth. Pimpinan Earth Operation,</p><p>Ekspansi wisata antariksa <strong>BlueOri</strong> memicu pesanan tambahan <strong>Ready-to-Eat Space Meals &amp; Edible Water Drops +40%</strong> untuk jadwal peluncuran roket <strong>SpaceY</strong> dalam 14 hari (potensi margin ekstra USD 1,9 juta).</p><p>Namun <strong>Mella Alexa (Waste Management)</strong> melaporkan unit <em>Nanotechnology Waste Converters</em> sudah berada di <strong>96% kapasitas</strong> dan butuh pemeliharaan wajib K3L 36 jam. Jika dipaksa tanpa maintenance, risiko gagal limbah mencapai 35% dan melanggar regulasi lingkungan Tapunesia. Susun rencana alokasi dan mitigasi K3L Anda.</p>`
+      },
+      chat: {
+        partnerName: "Mella Alexa — Production Manager of Waste Management (AMBOJA)",
+        opening: "Pak/Bu, Riven Odessa dari HSE mengingatkan bahwa menunda maintenance 36 jam demi order SpaceY +40% akan melanggar baku mutu emisi Tapunesia. Tapi tim Commercial mendesak jangan kehilangan slot SpaceY!",
+        followUp: "Jika kita pakai maintenance modular bergiliran dan mengalihkan sebagian limbah non-organik ke mitra eksternal ramah lingkungan, biaya naik sekitar 8% (USD 150 ribu). Apakah Bapak/Ibu menyetujui?"
+      },
+      call: {
+        partnerName: "Leo Daria — Production Manager of Agriculture (AMBOJA)",
+        prompt: "Halo Pak/Bu, saya Leo dari Agriculture AMBOJA. Untuk memenuhi tambahan 40% bahan baku Space Meals dalam 14 hari, tim saya bersama Kai Armand dan Idris Soleil perlu lembur pertanian vertikal dengan tambahan biaya energi 12% dan kalibrasi mesin. Bagaimana batasan anggaran dan prioritas yang Bapak/Ibu arahkan?"
+      },
+      documents: {
+        title: "Analisa Kapasitas Produksi, Margin SpaceY & Kepatuhan K3L AMBOJA 20XX",
+        brief: "Data Kunci: (1) Tambahan margin order SpaceY/BlueOri: USD 1,9 juta (deadline H+14); (2) Utilitas Waste Management: 96%, wajib maintenance 36 jam (Riven Odessa — HSE); (3) Opsi outsourcing limbah ke mitra ramah lingkungan: biaya USD 150.000 (+8%), masih menyisakan net margin sangat besar (~USD 1,5+ juta) dan menjaga 100% kepatuhan K3L."
+      },
+      aiHints: [
+        { q: "Bandingkan ROI outsourcing limbah vs paksa lembur", a: "Outsourcing limbah USD 150 ribu + energi lembur masih menghasilkan net margin > USD 1,5 juta sekaligus melindungi kepatuhan K3L Tapunesia & Nilai Keberlanjutan AMBOJA." }
+      ],
+      keywords: ["spacey", "blueori", "40%", "k3l", "maintenance", "outsourcing", "keberlanjutan", "margin", "mella", "leo", "riven"],
+      rubric: ["Keseimbangan Target & K3L", "Analisa Margin & Kapasitas", "Koordinasi Tim Lintas Lini", "Komunikasi Solutif"],
+      benchmark: "Menjalankan maintenance K3L modular bersama Riven Odessa, menyetujui outsourcing limbah eksternal ramah lingkungan (+8% biaya) melalui Mella Alexa, dan mengatur lembur terukur bersama Leo Daria agar slot SpaceY terpenuhi aman."
+    },
+    {
+      id: "nusa4-p1",
+      companyId: "nusaenerga",
+      units: ["Umum (Generik PortrAI)"],
+      unit: "Umum (Generik PortrAI)",
+      title: "[NUSAENERGA] Gangguan Patch SCADA & Desakan Percepatan Pengiriman VoltCore EV",
+      durationSec: 1500,
+      email: {
+        from: "Kiran Mahardika — VP of Grid & Clean Power <kiran@nusaenerga.nk>",
+        subject: "URGENT: Uji Termal VoltCore Tertunda 18 Jam & Peringatan Kerentanan SCADA",
+        body: `<p>Yth. Pimpinan Grid &amp; Storage Operation,</p><p>Dua isu terjadi bersamaan: pertama, <strong>Sinta Wulandari (SCADA IT)</strong> mendeteksi celah keamanan pada perangkat lunak telemetri gardu pesisir yang butuh pembaruan (patching) offline 4 jam malam ini; kedua, <strong>VoltMotion Automotive</strong> menuntut 400 paket <strong>VoltCore EV Battery Pack</strong> dikirim besok pagi meski baru melewati 30 dari <strong>48 jam uji siklus termal wajib</strong>.</p><p>Jika pengiriman ditunda 18 jam, VoltMotion terancam menghentikan jalur perakitan mereka. Susun keputusan prioritas, kepatuhan mutu sel, dan langkah pengamanan SCADA Anda.</p>`
+      },
+      chat: {
+        partnerName: "Sinta Wulandari — Manager of Procurement & SCADA IT (NUSAENERGA)",
+        opening: "Pak/Bu, tim Cybersecurity Dimas Santoso merekomendasikan patch SCADA malam ini jam 01.00–05.00 saat beban listrik terendah. Tapi Bagas Nugroho khawatir transisi manual 4 jam membuat kru pembangkit kelelahan.",
+        followUp: "Jika kita pakai mode backup lokal bergilir per gardu (bukan matikan semua serentak), risiko gangguan ke klien nyaris nol dan patch selesai aman. Apakah kita terapkan skema bertahap?"
+      },
+      call: {
+        partnerName: "Putri Ayuningtyas — Manager of Battery Recycling & Logistics (NUSAENERGA)",
+        prompt: "Halo selamat pagi Pak/Bu, saya Putri dari Logistik Baterai NUSAENERGA. Di gudang Hazmat Bima Pratama sudah tersedia 220 paket VoltCore yang tuntas 48 jam uji termal, sementara 180 paket sisanya baru selesai uji penuh besok sore. Apakah kita kirim 220 paket lolos uji penuh pagi ini via TransMaritim agar lini perakitan VoltMotion tetap berjalan, lalu susulkan 180 paket esok sore?"
+      },
+      documents: {
+        title: "Laporan QA Uji Termal 48 Jam VoltCore & Kesiapan Patching SCADA NUSAENERGA",
+        brief: "Data Aktual: (1) Aturan mutu NUSAENERGA mewajibkan 48 jam uji siklus panas & hubung singkat pada seluruh VoltCore EV Battery Pack; (2) Stok 100% lolos QA tersedia pagi ini: 220 unit (cukup untuk 2 hari operasi perakitan VoltMotion); (3) Sisa 180 unit tuntas uji 48 jam dalam 18 jam; (4) Patching SCADA bertahap per gardu pada jam 01.00–05.00 mencegah risiko serangan siber tanpa memutus pasokan."
+      },
+      aiHints: [
+        { q: "Cek kecukupan pengiriman bertahap 220 unit ke VoltMotion", a: "220 unit lolos uji penuh sudah cukup menjalankan lini perakitan VoltMotion selama 2 hari — tepat memberi waktu 18 jam bagi 180 unit sisa menyelesaikan uji termal 48 jam secara 100% patuh." }
+      ],
+      keywords: ["48 jam", "uji termal", "220", "bertahap", "scada", "patch", "voltmotion", "sinta", "putri", "k3l", "hazmat"],
+      rubric: ["Kepatuhan Mutu & Keamanan Siber", "Manajemen Pengiriman Bertahap", "Koordinasi IT & Operasional", "Komunikasi Proaktif Mitra"],
+      benchmark: "Menolak mengirim baterai sebelum tuntas uji termal 48 jam, mengirim segera 220 unit lolos uji penuh untuk menjaga lini VoltMotion tetap beroperasi, menyusulkan 180 unit setelah uji selesai, dan menjalankan patching SCADA bertahap dini hari."
+    },
+    {
+      id: "vitalis4-p1",
+      companyId: "vitalis",
+      units: ["Umum (Generik PortrAI)"],
+      unit: "Umum (Generik PortrAI)",
+      title: "[VITALIS MEDIKA] Excursion Suhu Kontainer CryoVault & Konflik SLA RS Medika Sentra",
+      durationSec: 1500,
+      email: {
+        from: "dr. Lestari Wijaya — AVP of Smart Hospital Network <lestari@vitalis.sn>",
+        subject: "[PERHATIAN] Alarm Suhu -64°C pada 2 Kontainer VaxShield & Komplain Direktur RS",
+        body: `<p>Yth. Pimpinan Clinical &amp; Biomanufacturing,</p><p>Sensor IoT pada pengiriman pagi ini mencatat <strong>penyimpangan suhu (excursion) ke -64°C selama 40 menit</strong> pada 2 dari 6 kontainer <strong>CryoVault -80°C</strong> berisi vaksin VaxShield menuju <strong>RS Medika Sentra</strong> (batas stabilitas standar: -70°C s/d -80°C). Indikator kemasan <em>BioSafe</em> berubah warna menjadi kuning.</p><p>Kepala Farmasi RS Medika Sentra mendesak agar seluruh 6 kontainer tetap langsung dipakai karena 1.200 pasien terjadwal hari ini. Bagaimana keputusan karantina, penggantian cepat, dan investigasi akar masalah Anda?</p>`
+      },
+      chat: {
+        partnerName: "Dina Oktaviani — Manager of Bio-Cold Chain Distribution (VITALIS MEDIKA)",
+        opening: "Pak/Bu, 4 kontainer lain suhunya 100% stabil di -78°C dan indikator BioSafe tetap hijau. Tapi 2 kontainer yang alarm segel pintunya kurang rapat saat pemuatan di gudang. Pihak RS meminta kita buat surat jaminan saja agar 2 kontainer kuning tetap disuntikkan!",
+        followUp: "Kami punya stok pengganti siap kirim di hub regional dalam 3,5 jam menggunakan armada Cryo-Fleet darurat. Apakah kita karantina 2 kontainer bermasalah dan langsung kirim pengganti hari ini?"
+      },
+      call: {
+        partnerName: "Sari Melati — Manager of AI Diagnostics & Imaging Lab (VITALIS MEDIKA)",
+        prompt: "Halo Pak/Bu, saya Sari Melati yang juga berkoordinasi dengan tim RS Medika Sentra hari ini. Selain urusan 2 kontainer VaxShield tadi, pihak RS juga mengeluhkan keterlambatan respons kalibrasi pada 1 modul VitaScan AI di klinik rawat jalan mereka. Mohon arahan Bapak/Ibu untuk pembagian prioritas tim teknis serta pesan resmi yang harus kita sampaikan kepada Direktur RS."
+      },
+      documents: {
+        title: "Protokol Excursion Suhu CryoVault -80°C & SLA Penggantian VITALIS MEDIKA",
+        brief: "Data Aktual: (1) 4 kontainer (67% kiriman = 800 dosis) 100% aman di -78°C, dapat segera dipakai melayani pasien pagi; (2) 2 kontainer (400 dosis) mengalami excursion -64°C selama 40 menit — SOP CPOB & indikator BioSafe mewajibkan KARANTINA untuk uji potensi laboratorium (dilarang keras disuntikkan); (3) Armada Cryo-Fleet darurat mampu mengganti 2 kontainer dalam 3,5 jam sehingga jadwal 400 pasien siang tetap aman tanpa risiko klinis."
+      },
+      aiHints: [
+        { q: "Langkah penanganan 2 kontainer alarm vs 4 kontainer aman", a: "Karantina mutlak 2 kontainer excursion (jangan pernah menerbitkan surat jaminan tanpa uji potensi), izinkan RS memakai 4 kontainer aman pagi ini, dan kirim 2 kontainer pengganti via Cryo-Fleet dalam 3,5 jam." }
+      ],
+      keywords: ["karantina", "excursion", "cryovault", "biosafe", "keselamatan pasien", "pengganti", "3,5 jam", "dina", "sari", "audit", "sop"],
+      rubric: ["Kepatuhan Mutu Rantai Dingin", "Kecepatan Layanan Penggantian", "Manajemen Multi-Isu Operasional", "Komunikasi Empatik & Tegas"],
+      benchmark: "Mengkarantina tegas 2 kontainer excursion sesuai SOP CPOB & indikator BioSafe, memastikan 4 kontainer aman tetap melayani sesi pagi, mengirim pengganti darurat dalam 3,5 jam via Dina Oktaviani, serta mengutus kalibrasi VitaScan AI secara paralel."
+    },
+    {
+      id: "samudra4-p1",
+      companyId: "samudra",
+      units: ["Umum (Generik PortrAI)"],
+      unit: "Umum (Generik PortrAI)",
+      title: "[SAMUDRA LOGISTIK] Desakan Melewati Pindaian e-Customs & Konflik Shift AutoCrane",
+      durationSec: 1500,
+      email: {
+        from: "Rina Kartika — VP of Commercial & Shipping Lines <rina.kartika@samudra.nr>",
+        subject: "Komplain GlobalRetail Hub: 24 Kontainer Reefer Tertahan Pemeriksaan e-Customs",
+        body: `<p>Yth. Pimpinan Terminal &amp; Supply Chain,</p><p>Klien utama kita <strong>GlobalRetail Hub</strong> memprotes tertahannya <strong>24 peti kemas ReeferLink</strong> (bahan pangan segar senilai USD 1,8 juta) selama 9 jam karena perbedaan kode HS pada dokumen manifes <strong>e-Customs</strong>. Perwakilan mereka menawarkan biaya percepatan khusus agar kontainer dikeluarkan lewat gerbang samping sebelum verifikasi pindaian X-Ray tuntas.</p><p>Di waktu bersamaan, 2 operator senior AutoCrane shift malam mengajukan keberatan karena lembur berturut-turut 4 hari. Sampaikan arahan tegas kepatuhan kepabeanan dan penataan shift tim Anda.</p>`
+      },
+      chat: {
+        partnerName: "Ardiansyah — Manager of Customs & Inland Distribution (SAMUDRA LOGISTIK)",
+        opening: "Pak/Bu, broker logistik GlobalRetail Hub terus menekan staf saya (Naila Azzahra) agar mengeluarkan 24 kontainer Reefer tanpa menunggu perbaikan kode HS dan pindaian X-Ray bea cukai. Kalau dilanggar, izin operasi gudang berikat SAMUDRA bisa dibekukan!",
+        followUp: "Sementara proses revisi manifes e-Customs dipercepat lewat jalur koordinasi resmi bea cukai (estimasi 3 jam), seluruh 24 kontainer aman terhubung di colokan ReeferLink milik Novianti Putri. Bagaimana arahan Bapak/Ibu?"
+      },
+      call: {
+        partnerName: "Teguh Prasetyo — Manager of Automated Terminal Ops (SAMUDRA LOGISTIK)",
+        prompt: "Halo Pak/Bu, saya Teguh dari Terminal Ops SAMUDRA LOGISTIK. Dua operator senior AutoCrane kami menunjukkan gejala kelelahan setelah lembur empat malam berturut-turut untuk mengejar target 42 BCH. Jika dipaksakan, risiko kesalahan gerak crane sangat berbahaya. Mohon arahan penjadwalan ulang shift dan koordinasi bantuan operator cadangan dari blok lain."
+      },
+      documents: {
+        title: "Catatan Kepatuhan e-Customs, Slot ReeferLink & Rotasi Operator AutoCrane 20XX",
+        brief: "Data Aktual: (1) Nilai 24 kontainer ReeferLink GlobalRetail: USD 1,8 juta — suhu terjaga 100% di 1.200 slot Reefer Cold Port Novianti Putri sehingga barang TIDAK rusak selama menunggu; (2) Revisi kode HS resmi via e-Customs + X-Ray prioritas butuh hanya 3 jam (tanpa melanggar hukum & tanpa gratifikasi); (3) Kelelahan operator AutoCrane melanggar standar Zero Fatalities — tersedia 4 operator tersertifikasi lintas shift untuk rotasi."
+      },
+      aiHints: [
+        { q: "Solusi 24 kontainer Reefer tanpa melanggar Bea Cukai", a: "Tolak tegas permintaan jalur samping/biaya percepatan ilegal! Pastikan 24 kontainer tercolok penuh di ReeferLink (nol kerusakan), kawal revisi kode HS resmi + X-Ray prioritas (3 jam) bersama Ardiansyah, dan rotasi operator AutoCrane yang lelah." }
+      ],
+      keywords: ["integritas", "e-customs", "x-ray", "bea cukai", "reeferlink", "gratifikasi", "rotasi", "shift", "zero fatalities", "ardiansyah", "teguh"],
+      rubric: ["Integritas Anti-Gratifikasi & Kepabeanan", "Perlindungan Aset Kargo Dingin", "People Care & Keselamatan Shift", "Komunikasi Tegas ke Klien VIP"],
+      benchmark: "Menolak tegas pengeluaran ilegal tanpa X-Ray/revisi HS, memastikan 24 kontainer aman di slot ReeferLink, mempercepat koreksi manifes resmi bersama Bea Cukai dalam 3 jam, dan segera merotasi operator AutoCrane yang kelelahan demi Zero Fatalities."
+    },
+    {
       id: "gen4-p1",
+      companyId: "amboja",
       units: ["Umum (Generik PortrAI)"],
       unit: "Umum (Generik PortrAI)",
       title: "Konflik Departemen Sales vs Operasional & Komplain Klien VIP",
@@ -159,6 +420,7 @@ window.DATA_GENERAL = {
     },
     {
       id: "gen4-p2",
+      companyId: "nusaenerga",
       units: ["Umum (Generik PortrAI)"],
       unit: "Umum (Generik PortrAI)",
       title: "Penurunan Produktivitas Tim & Gejala Burnout Pasca-Restrukturisasi",
@@ -190,6 +452,7 @@ window.DATA_GENERAL = {
     },
     {
       id: "gen4-p3",
+      companyId: "vitalis",
       units: ["Umum (Generik PortrAI)"],
       unit: "Umum (Generik PortrAI)",
       title: "Indikasi Pelanggaran Pengadaan Vendor & Tekanan Deadline Proyek",
@@ -221,6 +484,7 @@ window.DATA_GENERAL = {
     },
     {
       id: "gen4-p4",
+      companyId: "samudra",
       units: ["Umum (Generik PortrAI)"],
       unit: "Umum (Generik PortrAI)",
       title: "Peluncuran Layanan Baru dengan Anggaran Terbatas & Negosiasi Mitra",

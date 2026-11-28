@@ -826,12 +826,12 @@
           <div class="home-playbook-banner" style="margin-top:18px;">
             <div>
               <div class="home-pb-kicker">PERSIAPAN MAIN ASSESSMENT (SIMETA VIRTUAL OFFICE)</div>
-              <div class="home-pb-title">Pelajari Video Tutorial Platform &amp; Latar Belakang Perusahaan (AMBOJA)</div>
-              <div class="home-pb-desc">Anda dapat mempelajari 9 video panduan penggunaan platform serta membaca 10 halaman profil &amp; struktur organisasi perusahaan simulasi sekarang sebelum memulai ujian.</div>
+              <div class="home-pb-title">Pelajari Video Tutorial Platform &amp; Profil Perusahaan Simulasi (4 Kasus)</div>
+              <div class="home-pb-desc">Anda dapat mempelajari 9 video panduan penggunaan platform serta membaca 4 booklet profil &amp; struktur organisasi perusahaan simulasi (AMBOJA, NUSAENERGA, VITALIS MEDIKA, SAMUDRA LOGISTIK) sebelum memulai ujian.</div>
             </div>
             <div class="home-pb-btns">
               <button type="button" class="btn btn-primary btn-sm" id="btnLobbyOpenPlaybook">🎬 Video Panduan Platform (9 Video)</button>
-              <button type="button" class="btn btn-accent btn-sm" id="btnLobbyOpenOverview">📖 Baca Latar Belakang Perusahaan (AMBOJA)</button>
+              <button type="button" class="btn btn-accent btn-sm" id="btnLobbyOpenOverview">📖 Baca Profil Perusahaan (4 Kasus)</button>
             </div>
           </div>
           `

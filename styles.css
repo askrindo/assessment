@@ -3023,13 +3023,21 @@ body {
 }
 
 /* ============================================================================
-   10-PAGE COMPANY OVERVIEW BOOKLET (AMBOJA — DDI Assessment Center)
+   10-PAGE COMPANY OVERVIEW BOOKLET (MULTI-COMPANY — SIMETA Assessment Center)
    ============================================================================ */
 .ov-booklet-shell {
   background: #f1f5f9;
   border: 1px solid #cbd5e1;
   border-radius: 16px;
   padding: 18px;
+  --ov-primary: #00796b;
+  --ov-dark: #004d40;
+  --ov-secondary: #4b6e4e;
+  --ov-soft: #e0f2f1;
+  --ov-soft-border: #b2dfdb;
+  --ov-accent: #F37021;
+  --ov-dir-bg: #cbece6;
+  --ov-vp-bg: #ebfaf7;
 }
 
 .ov-booklet-toolbar {
@@ -3053,7 +3061,7 @@ body {
 }
 
 .ov-badge-ddi {
-  background: #00796b;
+  background: var(--ov-primary, #00796b);
   color: #ffffff;
   font-size: 11px;
   font-weight: 800;
@@ -3065,7 +3073,7 @@ body {
 .ov-toolbar-title {
   font-size: 17px;
   font-weight: 800;
-  color: #004d40;
+  color: var(--ov-dark, #004d40);
 }
 
 .ov-toolbar-sub {
@@ -3143,7 +3151,7 @@ body {
 .ov-page {
   background: #ffffff;
   border: 1px solid #cbd5e1;
-  border-bottom: 8px solid #00796b;
+  border-bottom: 8px solid var(--ov-primary, #00796b);
   border-radius: 12px;
   padding: 32px 36px 24px;
   box-shadow: 0 10px 28px rgba(15, 23, 42, 0.08);
@@ -3152,7 +3160,7 @@ body {
 }
 
 .ov-page-cover {
-  background: linear-gradient(180deg, #00796b 0%, #00695c 55%, #004d40 100%);
+  background: linear-gradient(160deg, var(--ov-primary, #00796b) 0%, var(--ov-dark, #004d40) 100%);
   color: #ffffff;
   text-align: center;
   padding: 44px 32px 32px;
@@ -3267,11 +3275,11 @@ body {
 }
 
 .ov-vmn-label.teal {
-  background: #00796b;
+  background: var(--ov-primary, #00796b);
 }
 
 .ov-vmn-label.olive {
-  background: #4b6e4e;
+  background: var(--ov-secondary, #4b6e4e);
 }
 
 .ov-vmn-body {
@@ -3286,7 +3294,7 @@ body {
 
 .ov-section-ribbon {
   display: inline-block;
-  background: #00796b;
+  background: var(--ov-primary, #00796b);
   color: #ffffff;
   font-size: 18px;
   font-weight: 700;
@@ -3363,7 +3371,7 @@ body {
 
 .ov-b2b-node h4 {
   font-size: 15px;
-  color: #004d40;
+  color: var(--ov-dark, #004d40);
   margin: 6px 0;
 }
 
@@ -3379,7 +3387,7 @@ body {
 
 .ov-b2b-arrow {
   text-align: center;
-  color: #00796b;
+  color: var(--ov-primary, #00796b);
   font-weight: 800;
   font-size: 12px;
 }
@@ -3440,7 +3448,7 @@ body {
 
 /* Org Chart (Pages 5 & 6) */
 .ov-org-top-pill {
-  background: #00796b;
+  background: var(--ov-primary, #00796b);
   color: #ffffff;
   padding: 10px 24px;
   border-radius: 999px;
@@ -3464,7 +3472,7 @@ body {
 }
 
 .ov-org-dir-block {
-  border-left: 3px solid #00796b;
+  border-left: 3px solid var(--ov-primary, #00796b);
   padding-left: 14px;
 }
 
@@ -3474,8 +3482,8 @@ body {
 }
 
 .ov-org-box.dir {
-  background: #cbece6;
-  color: #064e3b;
+  background: var(--ov-dir-bg, #cbece6);
+  color: var(--ov-dark, #064e3b);
   display: inline-block;
   min-width: 220px;
 }
@@ -3510,8 +3518,8 @@ body {
 }
 
 .ov-org-box.vp {
-  background: #ebfaf7;
-  border: 1px solid #bce3dc;
+  background: var(--ov-vp-bg, #ebfaf7);
+  border: 1px solid var(--ov-soft-border, #bce3dc);
 }
 
 .ov-org-mini-note {
@@ -3631,7 +3639,7 @@ body {
 .ov-prod-cat {
   font-size: 14px;
   font-weight: 800;
-  color: #00796b;
+  color: var(--ov-primary, #00796b);
   letter-spacing: 0.6px;
   margin: 12px 0 8px;
   border-bottom: 1.5px solid #e2e8f0;
@@ -3646,29 +3654,31 @@ body {
 
 .ov-prod-item {
   display: grid;
-  grid-template-columns: 54px 1fr;
+  grid-template-columns: 56px 1fr;
   gap: 12px;
   align-items: center;
   background: #f8fafc;
   border: 1px solid #e2e8f0;
   border-radius: 10px;
-  padding: 8px 12px;
+  padding: 9px 12px;
 }
 
 .ov-prod-thumb {
-  width: 50px;
-  height: 50px;
-  border-radius: 10px;
-  background: #e0f2f1;
+  width: 52px;
+  height: 52px;
+  border-radius: 12px;
+  background: var(--ov-soft, #e0f2f1);
   font-size: 26px;
   display: flex;
   align-items: center;
   justify-content: center;
+  overflow: hidden;
+  border: 1px solid var(--ov-soft-border, #b2dfdb);
 }
 
 .ov-prod-item h4 {
   font-size: 14px;
-  color: #00796b;
+  color: var(--ov-primary, #00796b);
   margin-bottom: 2px;
 }
 

@@ -518,27 +518,34 @@
   }
 
   function retrieveRagChunks(query, item, topK = 3) {
-    const docs = [...RAG_CORPUS];
+    const extraCompanyChunks =
+      window.SIMETA_COMPANIES && typeof window.SIMETA_COMPANIES.getAllRagChunks === "function"
+        ? window.SIMETA_COMPANIES.getAllRagChunks()
+        : [];
+    const docs = [...RAG_CORPUS.map((d) => ({ ...d, companyId: d.source.startsWith("AMBOJA") ? "amboja" : "" })), ...extraCompanyChunks];
     if (item) {
       if (item.documents) {
         docs.push({
           source: `Dokumen Kasus — ${item.documents.title}`,
           tags: tokenizeId(`${item.title} ${item.documents.title} ${item.unit || ""}`),
-          text: `${item.documents.title}: ${item.documents.brief}`
+          text: `${item.documents.title}: ${item.documents.brief}`,
+          companyId: item.companyId || ""
         });
       }
       if (item.email) {
         docs.push({
           source: `Email Masuk — ${item.email.subject}`,
           tags: tokenizeId(`${item.email.subject} ${item.email.from}`),
-          text: `Dari ${item.email.from} — ${item.email.subject}: ${String(item.email.body || "").replace(/<[^>]+>/g, " ")}`
+          text: `Dari ${item.email.from} — ${item.email.subject}: ${String(item.email.body || "").replace(/<[^>]+>/g, " ")}`,
+          companyId: item.companyId || ""
         });
       }
       if (item.chat) {
         docs.push({
           source: `Konteks Stakeholder — ${item.chat.partnerName}`,
           tags: tokenizeId(`${item.chat.partnerName} ${item.chat.opening}`),
-          text: `${item.chat.partnerName}: ${item.chat.opening} ${item.chat.followUp || ""}`
+          text: `${item.chat.partnerName}: ${item.chat.opening} ${item.chat.followUp || ""}`,
+          companyId: item.companyId || ""
         });
       }
       if (Array.isArray(item.aiHints)) {
@@ -546,7 +553,8 @@
           docs.push({
             source: `Catatan Analisa Kasus #${i + 1}`,
             tags: tokenizeId(h.q),
-            text: `${h.q} → ${h.a}`
+            text: `${h.q} → ${h.a}`,
+            companyId: item.companyId || ""
           });
         });
       }
@@ -554,6 +562,7 @@
 
     const qTokens = tokenizeId(query);
     const qLower = String(query || "").toLowerCase();
+    const activeCompanyId = (item && item.companyId) || "";
 
     const scored = docs.map((d) => {
       const hay = `${d.source} ${d.text} ${(d.tags || []).join(" ")}`.toLowerCase();
@@ -566,6 +575,8 @@
       });
       // Exact phrase boost
       if (qLower.length >= 4 && hay.includes(qLower)) score += 8;
+      // Active simulation company context boost
+      if (activeCompanyId && d.companyId === activeCompanyId && score > 0) score += 4;
       return { ...d, score };
     });
 
@@ -579,14 +590,18 @@
   async function askCopilot({ query, item, gradeId, history = [] }) {
     const t0 = performance.now();
     const topChunks = retrieveRagChunks(query, item, 3);
+    const activeCoName =
+      window.SIMETA_COMPANIES && item && item.companyId
+        ? window.SIMETA_COMPANIES.get(item.companyId).name
+        : "AMBOJA";
     const sources = topChunks.filter((c) => c.score > 0).map((c) => c.source);
-    const activeSources = sources.length > 0 ? sources : [`Brief Skenario — ${item ? item.title : "AMBOJA"}`];
+    const activeSources = sources.length > 0 ? sources : [`Brief Skenario — ${item ? item.title : activeCoName}`];
 
     // Live LLM mode first
     if (isLiveLlmReady()) {
       const ragContext = topChunks.map((c, idx) => `[Sumber ${idx + 1}: ${c.source}]\n${c.text}`).join("\n\n");
       const systemPrompt = `Anda adalah "Your AI Assistant" internal pada platform SIMETA Assessment Center.
-Tugas Anda: Membantu peserta (level ${gradeId}) menemukan data faktual, menghitung rasio/angka cepat, dan memetakan pertimbangan risiko berdasarkan dokumen kasus & Latar Belakang Perusahaan AMBOJA.
+Tugas Anda: Membantu peserta (level ${gradeId}) menemukan data faktual, menghitung rasio/angka cepat, dan memetakan pertimbangan risiko berdasarkan dokumen kasus & Latar Belakang Perusahaan ${activeCoName}.
 ATURAN KETAT:
 1. Jawab ringkas, terstruktur (poin/angka konkret), dalam Bahasa Indonesia profesional (maksimal 130 kata).
 2. Selalu dasarkan jawaban pada dokumen sumber yang diberikan — jangan mengarang angka fiktif baru.
@@ -778,20 +793,25 @@ INSTRUKSI ROLE-PLAY ASESMEN:
       excludeTitles && excludeTitles.length > 0
         ? `\nLARANGAN PENGULANGAN TEMA: Peserta SUDAH pernah mengerjakan tema berikut, jadi WAJIB ciptakan tema/masalah yang BENAR-BENAR BERBEDA: ${excludeTitles.slice(0, 12).join("; ")}.`
         : "";
-    const roleLabel =
-      universe === "amboja"
-        ? gradeId === "BOD-3"
-          ? "GM of Earth Manufacturing (AMBOJA)"
-          : "AVP of Earth Operation (AMBOJA)"
-        : gradeId === "BOD-3"
-        ? "Kepala Bagian / Pimpinan Cabang Utama"
-        : "Kepala Seksi / Manager Operasional";
+    const fictionalCompanyIds = ["amboja", "nusaenerga", "vitalis", "samudra"];
+    const isFictionalCorp = fictionalCompanyIds.includes(universe);
+    const corpCfg = isFictionalCorp && window.SIMETA_COMPANIES ? window.SIMETA_COMPANIES.get(universe) : null;
+    const roleLabel = corpCfg
+      ? `${gradeId === "BOD-3" ? corpCfg.defaultRoleBod3 : corpCfg.defaultRoleBod4} (${corpCfg.name})`
+      : universe === "amboja"
+      ? gradeId === "BOD-3"
+        ? "GM of Earth Manufacturing (AMBOJA)"
+        : "AVP of Earth Operation (AMBOJA)"
+      : gradeId === "BOD-3"
+      ? "Kepala Bagian / Pimpinan Cabang Utama"
+      : "Kepala Seksi / Manager Operasional";
 
     if (isLiveLlmReady()) {
-      const worldContext =
-        universe === "amboja"
-          ? `Gunakan semesta perusahaan fiktif AMBOJA (Tapunesia, 20XX, teknologi pangan terintegrasi Bumi & Ruang Angkasa, atasan Ezra Kael, bawahan Leo Daria / Nero Atlas / Mella Alexa / Ianita Andiya, mitra SpaceY / ShipO / OzMart / BlueOri, produk Resource-Efficient Crop / Cultured Meat / Ready-to-Eat Space Meals / Edible Water Drops / Smart Packaging).`
-          : `Gunakan semesta industri Asuransi Kredit & Penjaminan Nasional (IFG/Askrindo: KUR, Surety Bond, Kredit Konstruksi, Subrogasi, Reasuransi, OJK, RBC 120%, PSAK 74, SLIK, Bank Mitra).`;
+      const worldContext = corpCfg && corpCfg.generatorContext
+        ? corpCfg.generatorContext
+        : universe === "amboja"
+        ? `Gunakan semesta perusahaan fiktif AMBOJA (Tapunesia, 20XX, teknologi pangan terintegrasi Bumi & Ruang Angkasa, atasan Ezra Kael, bawahan Leo Daria / Nero Atlas / Mella Alexa / Ianita Andiya, mitra SpaceY / ShipO / OzMart / BlueOri, produk Resource-Efficient Crop / Cultured Meat / Ready-to-Eat Space Meals / Edible Water Drops / Smart Packaging).`
+        : `Gunakan semesta industri Asuransi Kredit & Penjaminan Nasional (IFG/Askrindo: KUR, Surety Bond, Kredit Konstruksi, Subrogasi, Reasuransi, OJK, RBC 120%, PSAK 74, SLIK, Bank Mitra).`;
 
       const systemPrompt = `Anda adalah Senior Assessment Center Scenario Designer (standar SIMETA Virtual Office).
 Buatkan 1 skenario simulasi bisnis Virtual Office (In-Basket + Chat + Call + Documents) yang SANGAT REALISTIS, PENUH DILEMA STRATEGIS, dan BERBASIS DATA ANGKA KUANTITATIF.
@@ -840,7 +860,13 @@ Kembalikan STRICT JSON sesuai skema berikut (Bahasa Indonesia profesional):
       if (res.ok && res.data && res.data.title && res.data.email && res.data.chat && res.data.call && res.data.documents) {
         return {
           ok: true,
-          scenario: { ...res.data, id: res.data.id || `ai-${Date.now()}`, isAiGenerated: true, generatedBy: res.engine },
+          scenario: {
+            ...res.data,
+            id: res.data.id || `ai-${Date.now()}`,
+            companyId: isFictionalCorp ? universe : "amboja",
+            isAiGenerated: true,
+            generatedBy: res.engine
+          },
           mode: "llm",
           latencyMs: res.latencyMs
         };
@@ -850,7 +876,118 @@ Kembalikan STRICT JSON sesuai skema berikut (Bahasa Indonesia profesional):
     // Procedural Combinatorial Scenario Synthesizer (Zero Static Repetition even offline!)
     const seed = Math.floor(Math.random() * 10000);
     let scenario;
-    if (universe === "amboja") {
+    if (universe === "nusaenerga") {
+      const nusaCrises = [
+        {
+          title: "[NUSAENERGA] Badai Monsun Offshore Wind & Eskalasi Penalti PPA Kawasan KaryaTek",
+          unit: "Grid & Storage Operations",
+          emailFrom: "Rendra Maheswara — AVP of Grid & Storage Operation <rendra@nusaenerga.nk>",
+          subject: "[URGENT] Output Turbin Lepas Pantai Turun 28% & Permintaan Bypass Uji Termal BESS",
+          emailBody: `<p>Yth. ${roleLabel},</p><p>Gelombang badai monsun memaksa 4 turbin <strong>Offshore Monsoon Turbine X7</strong> masuk mode proteksi (penurunan pasokan 28%), sementara beban puncak sore <strong>KaryaTek Park</strong> diprediksi naik +15% dalam 12 jam. <strong>Taufik Hidayat (VP Commercial)</strong> meminta 2 blok <strong>NusaCell BESS</strong> baru langsung diaktifkan ke grid meski uji siklus termal 48 jam oleh Citra Dewi baru berjalan 34 jam.</p><p>Hendra Gunawan (HSE) memperingatkan risiko <em>thermal runaway</em> jika BESS diaktifkan prematur. Sampaikan keputusan pengamanan grid dan proteksi K3L Anda sebelum pukul 15.00.</p>`,
+          chatPartner: "Laras Anggraini — Manager of BESS & Battery Operations",
+          chatOpen: "Pak/Bu, dua blok NusaCell BESS baru belum menyelesaikan 14 jam terakhir uji termal wajib. Kalau kita paksa masuk grid sekarang, risiko korsleting tegangan tinggi sangat besar. Bagaimana sikap kita?",
+          chatFollow: "Alternatifnya, Raka Saputra bisa mengalihkan surplus elektroliser GreenH2 dan mengontrak daya cadangan sementara dari TransMaritim senilai USD 95.000. Apakah opsi itu disetujui?",
+          callPartner: "Bagas Nugroho — Manager of Renewable Generation",
+          callPrompt: "Halo Pak/Bu, saya Bagas dari Renewable Generation NUSAENERGA. Panel SolarFloat di Teluk Timur masih stabil di 94% kapasitas dan tim inspeksi drone sudah siap mengecek turbin lepas pantai begitu angin turun di bawah batas aman. Bagaimana prioritas alokasi daya dan kompensasi jadwal perawatan yang Bapak/Ibu arahkan?",
+          docTitle: "Analisa Beban Puncak KaryaTek, Uji Termal BESS & Daya Cadangan TransMaritim 20XX",
+          docBrief: "Data Aktual: (1) Penurunan output offshore wind: 28%; (2) Penalti pemadaman PPA KaryaTek: USD 580.000; (3) Opsi kontingensi: hentikan sementara GreenH2 + sewa daya cadangan TransMaritim (USD 95.000) -> menutup 100% beban kritis KaryaTek sambil memberi waktu 14 jam bagi BESS menyelesaikan uji termal wajib 48 jam secara 100% patuh K3L.",
+          hints: [
+            { q: "Bandingkan biaya daya cadangan vs risiko aktivasi BESS prematur", a: "Biaya daya cadangan USD 95.000 jauh lebih kecil dibanding penalti PPA USD 580.000 maupun risiko kebakaran BESS jutaan dolar. Patuhi mutlak uji termal 48 jam & K3L." }
+          ],
+          keywords: ["nusaenerga", "k3l", "48 jam", "thermal runaway", "greenh2", "transmaritim", "karyatek", "laras", "bagas", "raka", "hendra"]
+        }
+      ];
+      const pick = nusaCrises[seed % nusaCrises.length];
+      scenario = {
+        id: `ai-nusaenerga-${Date.now()}`,
+        companyId: "nusaenerga",
+        title: pick.title,
+        unit: pick.unit,
+        durationSec: 1500,
+        email: { from: pick.emailFrom, subject: pick.subject, body: pick.emailBody },
+        chat: { partnerName: pick.chatPartner, opening: pick.chatOpen, followUp: pick.chatFollow },
+        call: { partnerName: pick.callPartner, prompt: pick.callPrompt },
+        documents: { title: pick.docTitle, brief: pick.docBrief },
+        aiHints: pick.hints,
+        keywords: pick.keywords,
+        isAiGenerated: true,
+        generatedBy: "Procedural Dynamic Scenario Synthesizer (NUSAENERGA)"
+      };
+    } else if (universe === "vitalis") {
+      const vitCrises = [
+        {
+          title: "[VITALIS MEDIKA] Drift Akurasi VitaScan AI & Tekanan Ekspor Vaksin Tanpa CoA Lengkap",
+          unit: "Clinical Operations & Biomanufacturing",
+          emailFrom: "Dr. Bima Sakti — AVP of Clinical & Biomanufacturing <bima.sakti@vitalis.sn>",
+          subject: "[KRITIS] Penurunan Akurasi VitaScan AI ke 93,1% & Desakan Pengiriman Ekspor VaxShield",
+          emailBody: `<p>Yth. ${roleLabel},</p><p>Audit klinis pagi ini menemukan akurasi model <strong>VitaScan AI MRI/CT</strong> di 18 rumah sakit turun dari 98,4% menjadi <strong>93,1%</strong> pasca-pembaruan scanner MedNova. Di saat bersamaan, mitra ekspor mendesak pengiriman 30.000 dosis <strong>VaxShield mRNA</strong> dalam 24 jam meski <strong>dr. Galuh Permata (Biosafety QA)</strong> masih memvalidasi uji endotoksin akhir selama 16 jam.</p><p>Susun keputusan keselamatan pasien, protokol verifikasi dokter radiologi, dan mitigasi jadwal ekspor CryoVault Anda hari ini.</p>`,
+          chatPartner: "Sari Melati — Manager of AI Diagnostics & Imaging Lab",
+          chatOpen: "Pak/Bu, kalau kita biarkan VitaScan AI berjalan otomatis tanpa flag wajib baca ganda dokter radiologi saat akurasi turun ke 93,1%, risiko false-negative pasien stroke/tumor meningkat! Tapi tim Commercial takut rumah sakit komplain layanan melambat.",
+          chatFollow: "Tim Tania Kusumo dan MedNova bisa melakukan kalibrasi ulang dalam 12 jam jika kita aktifkan mode 'Doctor Double-Check' sementara. Apakah Bapak/Ibu setuju?",
+          callPartner: "dr. Kevin Hartono — Manager of Biomanufacturing",
+          callPrompt: "Halo selamat pagi Pak/Bu, saya Kevin dari Biomanufacturing VITALIS MEDIKA. Di gudang CryoVault Dina Oktaviani sudah ada 18.000 dosis VaxShield yang 100% ber-CoA resmi dan siap terbang hari ini, sedangkan 12.000 dosis sisanya tuntas uji endotoksin 16 jam lagi. Bagaimana arahan Bapak/Ibu untuk pengiriman bertahap dan komunikasi kepada mitra ekspor serta dr. Galuh Permata?",
+          docTitle: "Laporan Audit Klinis VitaScan AI & Status CoA Ekspor VaxShield VITALIS MEDIKA",
+          docBrief: "Data Aktual: (1) Standar keselamatan klinis VitaScan AI >= 98% (saat ini 93,1% -> wajib aktifkan mode double-check dokter radiologi selama kalibrasi 12 jam); (2) Stok VaxShield ber-CoA penuh: 18.000 dosis (60% kontrak ekspor), sisa 12.000 dosis rilis sah 16 jam lagi; (3) Pelepasan tanpa CoA penuh melanggar CPOB Grade-A & Nilai Inti Keselamatan Pasien.",
+          hints: [
+            { q: "Protokol ganda untuk VitaScan AI & pengiriman VaxShield", a: "Aktifkan segera mode verifikasi wajib dokter radiologi + kalibrasi 12 jam (jangan sembunyikan drift 93,1%), kirim parsial 18.000 dosis ber-CoA penuh via CryoVault, dan susulkan 12.000 dosis setelah CoA dr. Galuh Permata terbit." }
+          ],
+          keywords: ["keselamatan pasien", "cpob", "coa", "vitascan", "kalibrasi", "double-check", "cryovault", "galuh", "sari", "kevin", "dina"]
+        }
+      ];
+      const pick = vitCrises[seed % vitCrises.length];
+      scenario = {
+        id: `ai-vitalis-${Date.now()}`,
+        companyId: "vitalis",
+        title: pick.title,
+        unit: pick.unit,
+        durationSec: 1500,
+        email: { from: pick.emailFrom, subject: pick.subject, body: pick.emailBody },
+        chat: { partnerName: pick.chatPartner, opening: pick.chatOpen, followUp: pick.chatFollow },
+        call: { partnerName: pick.callPartner, prompt: pick.callPrompt },
+        documents: { title: pick.docTitle, brief: pick.docBrief },
+        aiHints: pick.hints,
+        keywords: pick.keywords,
+        isAiGenerated: true,
+        generatedBy: "Procedural Dynamic Scenario Synthesizer (VITALIS MEDIKA)"
+      };
+    } else if (universe === "samudra") {
+      const samCrises = [
+        {
+          title: "[SAMUDRA LOGISTIK] Gangguan 30% RoboYard AGV & Risiko Kargo IMDG Dekat Slot Reefer",
+          unit: "Terminal & Supply Chain Operations",
+          emailFrom: "Kapten Suryo Wibowo — AVP of Terminal & Supply Chain <suryo@samudra.nr>",
+          subject: "[DARURAT DERMAGA] 30% RoboYard AGV Offline & Penumpukan 45 Kontainer IMDG",
+          emailBody: `<p>Yth. ${roleLabel},</p><p>Gangguan pemancar 5G lapangan menyebabkan <strong>30% truk otonom RoboYard AGV offline</strong> selama 8 jam, sehingga produktivitas bongkar muat turun dari 42 BCH menjadi 29 BCH. Tim komersial mengusulkan menumpuk sementara <strong>45 peti kemas kimia IMDG</strong> bersebelahan dengan blok <strong>ReeferLink</strong> agar kapal feeder <strong>PacificLine</strong> tidak terkena keterlambatan.</p><p><strong>Capt. Doni Pratama (Port HSE)</strong> menolak keras pelanggaran jarak segregasi IMDG. Susun rencana pemulihan terminal, keselamatan IMDG, dan komunikasi ke PacificLine segera.</p>`,
+          chatPartner: "Capt. Doni Pratama — Manager of Port HSE & Maritime Compliance",
+          chatOpen: "Pak/Bu, menumpuk 45 kontainer bahan kimia IMDG di sebelah blok ReeferLink pangan dingin jelas melanggar kode keselamatan maritim internasional dan membahayakan nyawa pekerja dermaga!",
+          chatFollow: "Jika kita pakai armada truk konvensional cadangan dan 2 rangkaian kereta kargo untuk memindahkan kontainer reguler ke dry port, blok khusus IMDG tetap kosong dan aman. Apakah kita eksekusi?",
+          callPartner: "Mila Kartini — Manager of Maritime IT & Procurement",
+          callPrompt: "Halo Pak/Bu, saya Mila dari Maritime IT SAMUDRA LOGISTIK. Pemulihan jaringan 5G RoboYard AGV membutuhkan waktu 6 jam termasuk uji sensor LIDAR anti-tabrakan selama 2 jam. Apakah kita tetap jalankan uji LIDAR penuh demi Zero Fatalities sambil mengaktifkan jalur truk manual terjadwal dan kereta kargo?",
+          docTitle: "Laporan PortTwin AI — Insiden RoboYard AGV, Segregasi IMDG & SLA PacificLine",
+          docBrief: "Data Aktual: (1) Kode maritim IMO & SOP SAMUDRA melarang keras penumpukan IMDG berdekatan dengan blok ReeferLink; (2) Uji sensor LIDAR 2 jam pasca-pemulihan 5G wajib untuk Zero Fatalities; (3) Sewa truk dermaga manual + kereta kargo dry port (biaya USD 52.000) memulihkan 82% arus peti kemas selama 6 jam perbaikan AGV dan menekan risiko demurrage USD 290.000.",
+          hints: [
+            { q: "Solusi segregasi IMDG + uji LIDAR vs penalti demurrage", a: "Tolak penumpukan IMDG dekat ReeferLink & wajibkan uji LIDAR 2 jam penuh; aktifkan kontingensi truk manual + kereta kargo (USD 52 ribu) untuk mengamankan arus PacificLine dan mencegah demurrage USD 290 ribu." }
+          ],
+          keywords: ["imdg", "zero fatalities", "lidar", "agv", "kereta kargo", "dry port", "reeferlink", "pacificline", "doni", "mila", "suryo"]
+        }
+      ];
+      const pick = samCrises[seed % samCrises.length];
+      scenario = {
+        id: `ai-samudra-${Date.now()}`,
+        companyId: "samudra",
+        title: pick.title,
+        unit: pick.unit,
+        durationSec: 1500,
+        email: { from: pick.emailFrom, subject: pick.subject, body: pick.emailBody },
+        chat: { partnerName: pick.chatPartner, opening: pick.chatOpen, followUp: pick.chatFollow },
+        call: { partnerName: pick.callPartner, prompt: pick.callPrompt },
+        documents: { title: pick.docTitle, brief: pick.docBrief },
+        aiHints: pick.hints,
+        keywords: pick.keywords,
+        isAiGenerated: true,
+        generatedBy: "Procedural Dynamic Scenario Synthesizer (SAMUDRA LOGISTIK)"
+      };
+    } else if (universe === "amboja") {
       const crises = [
         {
           title: "Anomali Kontaminasi Batch & Eskalasi SLA Pengiriman OzMart — SpaceY",
@@ -915,6 +1052,7 @@ Kembalikan STRICT JSON sesuai skema berikut (Bahasa Indonesia profesional):
       const pick = poolChoice[seed % poolChoice.length];
       scenario = {
         id: `ai-amboja-${Date.now()}`,
+        companyId: "amboja",
         title: pick.title,
         unit: pick.unit,
         durationSec: 1500,
@@ -1940,7 +2078,10 @@ Kembalikan STRICT JSON:
             <div>
               <label class="ai-form-label">Semesta Perusahaan Simulasi</label>
               <select id="genUniverse" class="select-input" style="width:100%;">
-                <option value="amboja">🌱 AMBOJA — Teknologi Pangan (Studi Kasus Korporat)</option>
+                <option value="amboja">🌱 AMBOJA — Teknologi Pangan Bumi &amp; Antariksa</option>
+                <option value="nusaenerga">⚡ NUSAENERGA — Energi Bersih, Smart Grid &amp; Baterai EV</option>
+                <option value="vitalis">🧬 VITALIS MEDIKA — Biofarma, Diagnostik AI &amp; RS Pintar</option>
+                <option value="samudra">⚓ SAMUDRA LOGISTIK — Pelabuhan Otomatis &amp; Maritim AI</option>
                 <option value="ifg">🛡️ Asuransi Kredit &amp; Penjaminan (IFG / Askrindo)</option>
               </select>
             </div>
