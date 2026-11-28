@@ -28,7 +28,21 @@
     mail: `<rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/>`,
     phone: `<path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/>`,
     file: `<path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/>`,
-    brain: `<path d="M12 5a3 3 0 1 0-5.997.125 4 4 0 0 0-2.526 5.77 4 4 0 0 0 .556 6.588A4 4 0 1 0 12 18Z"/><path d="M12 5a3 3 0 1 1 5.997.125 4 4 0 0 1 2.526 5.77 4 4 0 0 1-.556 6.588A4 4 0 1 1 12 18Z"/>`
+    brain: `<path d="M12 5a3 3 0 1 0-5.997.125 4 4 0 0 0-2.526 5.77 4 4 0 0 0 .556 6.588A4 4 0 1 0 12 18Z"/><path d="M12 5a3 3 0 1 1 5.997.125 4 4 0 0 1 2.526 5.77 4 4 0 0 1-.556 6.588A4 4 0 1 1 12 18Z"/>`,
+    user: `<path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>`,
+    users: `<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>`,
+    lock: `<rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>`,
+    eye: `<path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/>`,
+    eyeOff: `<path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/><line x1="2" x2="22" y1="2" y2="22"/>`,
+    shield: `<path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/>`,
+    play: `<polygon points="6 3 20 12 6 21 6 3"/>`,
+    book: `<path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/>`,
+    award: `<circle cx="12" cy="8" r="6"/><path d="M15.477 12.89 17 22l-5-3-5 3 1.523-9.11"/>`,
+    activity: `<polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>`,
+    zap: `<polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>`,
+    layers: `<polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/>`,
+    checkCircle: `<path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/>`,
+    arrowRight: `<path d="M5 12h14"/><path d="m12 5 7 7-7 7"/>`
   };
   function ic(name, size = 18) {
     return `<svg class="lucide-ic" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${LUCIDE_PATHS[name] || ""}</svg>`;
@@ -104,26 +118,210 @@
     state.participantNip = state.currentUser.nip || "";
   }
 
+  function getInitials(name) {
+    const parts = String(name || "U").trim().split(/\s+/).filter(Boolean);
+    if (parts.length >= 2) return (parts[0][0] + parts[1][0]).toUpperCase();
+    return String(parts[0] || "U").slice(0, 2).toUpperCase();
+  }
+
+  let activeNavKey = "home";
+  let cachedAdminBadges = { pendingUsers: 0, totalLogs: 0, totalResults: 0, totalMedia: 0, totalUsers: 0 };
+
+  function renderSidebarNav(navKey = activeNavKey) {
+    activeNavKey = navKey;
+    const navEl = document.getElementById("sidebarNav");
+    const u = state.currentUser;
+    if (!navEl || !u) return;
+    const isAdmin = u.role === "admin";
+    const completedThemesCount = getCompletedThemes().length;
+
+    const groups = isAdmin
+      ? [
+          {
+            title: "Executive Command",
+            items: [
+              { id: "admin-overview", icon: "dashboard", label: "Executive Overview", badge: "LIVE", badgeCls: "live", run: () => renderAdminPanel("overview") },
+              { id: "admin-users", icon: "users", label: "Data User Pegawai", badge: cachedAdminBadges.pendingUsers > 0 ? `${cachedAdminBadges.pendingUsers} Baru` : (cachedAdminBadges.totalUsers || ""), badgeCls: cachedAdminBadges.pendingUsers > 0 ? "warn" : "", run: () => renderAdminPanel("users") },
+              { id: "admin-results", icon: "award", label: "Rekap Hasil Asesmen", badge: cachedAdminBadges.totalResults || "", run: () => renderAdminPanel("results") }
+            ]
+          },
+          {
+            title: "Monitoring & Audit",
+            items: [
+              { id: "admin-media", icon: "video", label: "Rekaman Video & Suara", badge: cachedAdminBadges.totalMedia || "", run: () => renderAdminPanel("media") },
+              { id: "admin-logs", icon: "activity", label: "History Log Aktivitas", badge: cachedAdminBadges.totalLogs || "", badgeCls: "accent", run: () => renderAdminPanel("logs") }
+            ]
+          },
+          {
+            title: "Konfigurasi Sistem",
+            items: [
+              { id: "admin-ai", icon: "brain", label: "Pengaturan AI Engine", badge: "PRO", badgeCls: "live", run: () => renderAdminPanel("ai") }
+            ]
+          }
+        ]
+      : [
+          {
+            title: "Workspace Utama",
+            items: [
+              { id: "home", icon: "dashboard", label: "Dashboard Peserta", run: () => renderHome() },
+              { id: "history", icon: "award", label: "Riwayat & Dossier", badge: completedThemesCount > 0 ? `${completedThemesCount}` : "", run: () => { trackActivity("LEARNING", "Buka Riwayat Skor", "Melihat halaman Riwayat Skor & Feedback Simulasi."); renderHistory(); } }
+            ]
+          },
+          {
+            title: "Assessment Suite",
+            items: [
+              {
+                id: "portrai",
+                icon: "layers",
+                label: "Simulasi PortrAI",
+                badge: "5 Modul",
+                badgeCls: "accent",
+                run: () => {
+                  const targetG = u.grade === "BOD-3" ? "BOD-3" : "BOD-4";
+                  state.selectedGrade = targetG;
+                  state.fullFlow = false;
+                  state.flowResults = {};
+                  renderPotrai(targetG);
+                }
+              },
+              {
+                id: "prelobby",
+                icon: "target",
+                label: "Alur Lengkap (DDI)",
+                run: () => startFullAssessment(u.grade || "BOD-4")
+              },
+              {
+                id: "aigen",
+                icon: "zap",
+                label: "Generate Kasus AI",
+                badge: "PRO AI",
+                badgeCls: "live",
+                run: () => {
+                  if (!window.SimetaAI) return;
+                  const targetG = u.grade === "BOD-3" ? "BOD-3" : "BOD-4";
+                  window.SimetaAI.openScenarioGeneratorModal({
+                    gradeId: targetG,
+                    onLaunchScenario: (gId, customScenario) => {
+                      trackActivity("ASSESSMENT", "Generate Skenario AI", `Menciptakan skenario dinamis: ${customScenario.title || "Skenario AI"} (${gId}).`);
+                      state.selectedGrade = gId;
+                      state.fullFlow = false;
+                      state.flowResults = {};
+                      renderPotrai(gId, customScenario);
+                    }
+                  });
+                }
+              }
+            ]
+          },
+          {
+            title: "Panduan & Referensi",
+            items: [
+              {
+                id: "playbook",
+                icon: "play",
+                label: "PortrAI Playbook",
+                badge: "9 Video",
+                run: () => {
+                  trackActivity("LEARNING", "Buka Playbook PortrAI", "Membuka panduan video interaktif PortrAI.");
+                  if (window.PortraiPlaybook) window.PortraiPlaybook.openModal("playbook", "GM of Earth Manufacturing");
+                }
+              },
+              {
+                id: "amboja",
+                icon: "book",
+                label: "Profil AMBOJA",
+                badge: "10 Hal",
+                run: () => {
+                  trackActivity("LEARNING", "Buka Profil AMBOJA", "Membaca booklet Company Overview AMBOJA (10 halaman).");
+                  if (window.PortraiPlaybook) window.PortraiPlaybook.openModal("overview", "GM of Earth Manufacturing");
+                }
+              }
+            ]
+          }
+        ];
+
+    const flatRunners = {};
+    navEl.innerHTML = groups
+      .map(
+        (g) => `
+      <div>
+        <div class="ent-nav-group-title">${g.title}</div>
+        <div class="ent-nav-list">
+          ${g.items
+            .map((it) => {
+              flatRunners[it.id] = it.run;
+              return `
+                <button type="button" class="ent-nav-item ${navKey === it.id ? "active" : ""}" data-snav="${it.id}">
+                  <span class="ent-nav-ic">${ic(it.icon, 17)}</span>
+                  <span class="ent-nav-label">${it.label}</span>
+                  ${it.badge ? `<span class="ent-nav-badge ${it.badgeCls || ""}">${it.badge}</span>` : ""}
+                </button>
+              `;
+            })
+            .join("")}
+        </div>
+      </div>
+    `
+      )
+      .join("");
+
+    navEl.querySelectorAll("[data-snav]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const id = btn.getAttribute("data-snav");
+        if (window.SimetaUX) window.SimetaUX.closeMobileSidebar();
+        if (flatRunners[id]) flatRunners[id]();
+      });
+    });
+
+    // Register Command Palette Commands dynamically
+    if (window.SimetaUX && typeof window.SimetaUX.registerCommands === "function") {
+      const cmdList = [];
+      groups.forEach((g) => {
+        g.items.forEach((it) => {
+          cmdList.push({
+            group: g.title,
+            title: it.label,
+            subtitle: isAdmin ? "Panel Administrator SDM SIMETA" : "Portal Assessment Center SIMETA",
+            badge: it.badge || "",
+            icon: ic(it.icon, 16),
+            run: it.run
+          });
+        });
+      });
+      cmdList.push({
+        group: "Preferensi Tampilan",
+        title: "Ubah Tema Terang / Gelap",
+        subtitle: "Beralih antara Corporate Light & Executive Dark Mode",
+        badge: "TEMA",
+        icon: ic("sliders", 16),
+        run: () => window.SimetaUX && window.SimetaUX.toggleTheme()
+      });
+      window.SimetaUX.registerCommands(() => cmdList);
+    }
+  }
+
   function updateTopbarSession() {
     const u = state.currentUser;
     const btnAiHubEl = document.getElementById("btnAiHub");
+    const sideAv = document.getElementById("sideUserAvatar");
+    const sideName = document.getElementById("sideUserName");
+    const sideMeta = document.getElementById("sideUserMeta");
+
     if (u) {
       const isAdmin = u.role === "admin";
-      userSessionBadge.style.display = "inline-flex";
-      userSessionBadge.textContent = isAdmin
-        ? `${u.full_name} (ADMIN)`
-        : `${u.full_name} (${u.role.toUpperCase()} • ${u.grade})`;
-      btnHistory.style.display = isAdmin ? "none" : "inline-flex";
-      btnResetHome.style.display = isAdmin ? "none" : "inline-flex";
-      btnLogout.style.display = "inline-flex";
-      btnAdmin.style.display = isAdmin ? "inline-flex" : "none";
+      const initials = getInitials(u.full_name);
+      if (sideAv) sideAv.textContent = initials;
+      if (sideName) sideName.textContent = u.full_name || u.nip;
+      if (sideMeta) sideMeta.textContent = isAdmin ? `Administrator SDM • ${u.nip}` : `${u.grade} • ${u.unit}`;
+
+      if (userSessionBadge) {
+        userSessionBadge.style.display = "inline-flex";
+        userSessionBadge.innerHTML = `<span class="mini-av">${initials}</span><span>${u.full_name} <span style="opacity:0.65;font-weight:600;">(${isAdmin ? "ADMIN" : u.grade})</span></span>`;
+      }
       if (btnAiHubEl) btnAiHubEl.style.display = isAdmin ? "inline-flex" : "none";
+      renderSidebarNav(activeNavKey);
     } else {
-      userSessionBadge.style.display = "none";
-      btnHistory.style.display = "none";
-      btnResetHome.style.display = "none";
-      btnLogout.style.display = "none";
-      btnAdmin.style.display = "none";
+      if (userSessionBadge) userSessionBadge.style.display = "none";
       if (btnAiHubEl) btnAiHubEl.style.display = "none";
     }
     if (window.SimetaAI && typeof window.SimetaAI.updateTopbarAiBadge === "function") {
@@ -139,16 +337,16 @@
     state.supaMessage = res.reason || "";
     if (badge) {
       if (res.ok) {
-        badge.textContent = "● Server: Terhubung";
-        badge.style.background = "#dcfce7";
-        badge.style.color = "#047857";
-        badge.style.border = "1px solid #86efac";
+        badge.innerHTML = `<span style="width:7px;height:7px;border-radius:99px;background:#10b981;display:inline-block;"></span> Server Cloud`;
+        badge.style.background = "rgba(16, 185, 129, 0.12)";
+        badge.style.color = "#059669";
+        badge.style.border = "1px solid rgba(16, 185, 129, 0.28)";
       } else {
-        badge.textContent = "● Mode: Lokal";
+        badge.innerHTML = `<span style="width:7px;height:7px;border-radius:99px;background:#f59e0b;display:inline-block;"></span> Mode Lokal`;
         badge.title = res.reason || "Server database belum siap";
-        badge.style.background = "#fef3c7";
-        badge.style.color = "#b45309";
-        badge.style.border = "1px solid #fcd34d";
+        badge.style.background = "rgba(245, 158, 11, 0.12)";
+        badge.style.color = "#d97706";
+        badge.style.border = "1px solid rgba(245, 158, 11, 0.3)";
       }
     }
   }
@@ -409,134 +607,175 @@
     return { ok: true, cloudOk, entry };
   }
 
-  // ======================== LOGIN & REGISTER ========================
+  // ======================== ARCHITECTURAL SPLIT LOGIN & REGISTER ========================
   function renderLogin() {
     cleanupAllSessions();
+    if (window.SimetaUX) window.SimetaUX.setShellMode("login");
     updateTopbarSession();
     let mode = "login"; // login | register
     let msg = "";
 
     function draw() {
       root.innerHTML = `
-        <div class="login-showcase">
-          <!-- Left Visual Showcase Panel -->
-          <div class="login-hero-panel">
-            <div>
-              <div class="hero-kicker" style="display:inline-flex;align-items:center;gap:6px;">${ic("sparkles", 14)} AI-ENABLED ASSESSMENT CENTER</div>
-              <div class="login-hero-title">Simulasi Assessment Terpadu &amp; Interaktif</div>
-              <p class="login-hero-sub">
-                Persiapkan diri Anda menghadapi asesmen kompetensi dengan simulasi <strong>Virtual Office 5-Modul</strong>,
-                wawancara perilaku <strong>STAR</strong>, serta analitik kepribadian <strong>OCEAN &amp; Psychometric</strong>.
+        <div class="ent-login-split">
+          <!-- Left Architectural Showcase Panel -->
+          <section class="ent-login-left">
+            <div class="ent-login-brand">
+              <div class="ent-login-brand-lockup">
+                <img src="askrindo_assessment_icon_transparent.png" alt="Logo SIMETA" />
+                <div>
+                  <div style="font-size:16px;font-weight:800;letter-spacing:-0.3px;color:#ffffff;">SIMETA <span class="ent-tier-tag" style="vertical-align:middle;margin-left:4px;">ENTERPRISE</span></div>
+                  <div style="font-size:11.5px;color:#94a3b8;font-weight:500;">PT Asuransi Kredit Indonesia • Member of IFG</div>
+                </div>
+              </div>
+              <span class="ent-sc-chip" style="background:rgba(16,185,129,0.16);border-color:rgba(16,185,129,0.34);color:#6ee7b7;">
+                <span style="width:7px;height:7px;border-radius:99px;background:#34d399;display:inline-block;"></span>
+                Cloud &amp; AI Pro Online
+              </span>
+            </div>
+
+            <div class="ent-login-hero-copy">
+              <div class="ent-login-eyebrow">${ic("sparkles", 13)} AI-Powered Executive Assessment Center</div>
+              <h1>Standar Baru Asesmen <span>Kompetensi &amp; Kesiapan Pemimpin</span></h1>
+              <p>
+                Platform simulasi asesmen terpadu berstandar <strong>DDI PortrAI &amp; Kompetensi IFG</strong>.
+                Dilengkapi Virtual Office 5-Modul, interupsi telepon AI bersuara natural, kalibrasi <strong>BARS 1–5</strong>, dan evaluasi bukti perilaku <strong>STAR</strong> secara real-time.
               </p>
+            </div>
 
-              <div class="feature-bento-list">
-                <div class="feature-bento-item">
-                  <div class="feature-bento-icon">${ic("building", 22)}</div>
-                  <div>
-                    <div style="font-weight:800;font-size:14px;">PortrAI Virtual Office &amp; Live Call</div>
-                    <div style="font-size:12.5px;color:#cbd5e1;">Simulasi Email, Chat AI adaptif, interupsi Telepon Masuk bersuara natural, &amp; Dokumen Analisa Bisnis.</div>
-                  </div>
+            <!-- Executive Telemetry Glass Showcase -->
+            <div class="ent-login-showcase-card">
+              <div class="ent-sc-top">
+                <div>
+                  <div style="font-size:11px;font-weight:700;letter-spacing:0.6px;color:#7dd3fc;text-transform:uppercase;">SIMETA INTELLIGENCE ENGINE</div>
+                  <div style="font-size:15px;font-weight:800;color:#ffffff;margin-top:2px;">Simulasi Virtual Office × Neural Assessor</div>
                 </div>
-                <div class="feature-bento-item">
-                  <div class="feature-bento-icon blue">${ic("target", 22)}</div>
-                  <div>
-                    <div style="font-weight:800;font-size:14px;">Career Achievement Portfolio &amp; Async Video</div>
-                    <div style="font-size:12.5px;color:#cbd5e1;">Evaluasi bukti perilaku STAR serta perekaman presentasi video kamera + transkripsi suara otomatis.</div>
-                  </div>
+                <span class="ent-sc-chip" style="background:rgba(243,112,33,0.2);border-color:rgba(243,112,33,0.4);color:#fdba74;">BOD-3 • BOD-4 • BOD-5</span>
+              </div>
+
+              <div class="ent-sc-metrics">
+                <div class="ent-sc-metric">
+                  <small>Matriks Penilaian</small>
+                  <strong>BARS 1–5</strong>
                 </div>
-                <div class="feature-bento-item">
-                  <div class="feature-bento-icon emerald">${ic("chart", 22)}</div>
-                  <div>
-                    <div style="font-weight:800;font-size:14px;">Radar Kompetensi &amp; Bank Soal Acak</div>
-                    <div style="font-size:12.5px;color:#cbd5e1;">Skenario spesifik unit maupun korporat umum yang diacak setiap sesi beserta laporan kesiapan instan.</div>
-                  </div>
+                <div class="ent-sc-metric">
+                  <small>Kompetensi IFG</small>
+                  <strong>8 Dimensi</strong>
                 </div>
+                <div class="ent-sc-metric">
+                  <small>Anti-Repeat Case</small>
+                  <strong>Dinamis AI</strong>
+                </div>
+              </div>
+
+              <div class="ent-sc-channels">
+                <span class="ent-sc-chip">${ic("mail", 13)} Email Strategis</span>
+                <span class="ent-sc-chip">${ic("chat", 13)} Live Stakeholder Chat</span>
+                <span class="ent-sc-chip">${ic("phone", 13)} Voice Call Auto-Transcript</span>
+                <span class="ent-sc-chip">${ic("file", 13)} Dokumen Analisa Bisnis</span>
+                <span class="ent-sc-chip">${ic("brain", 13)} RAG AI Assistant</span>
               </div>
             </div>
 
-            <div style="margin-top:24px;padding-top:14px;border-top:1px solid rgba(255,255,255,0.16);display:flex;justify-content:space-between;font-size:12px;color:#bae6fd;">
-              <span>SIMETA • BOD-3, BOD-4 &amp; BOD-5</span>
-              <span>PortrAI • DIVE V.2 • CAP • Kompetensi IFG</span>
+            <div class="ent-login-foot">
+              <span>${ic("shield", 14)} Enkripsi SHA-256 &amp; Audit Trail Terpusat</span>
+              <span>PortrAI • DIVE V.2 • CAP STAR • AMBOJA</span>
             </div>
-          </div>
+          </section>
 
-          <!-- Right Auth Card -->
-          <div class="login-form-card">
-            <div style="text-align:center;margin-bottom:12px;">
-              <img src="logo-transparent.png" alt="Logo Assessment" class="login-brand-logo" />
-              <span class="grade-badge">SIMETA • Simulasi Assessment Terpadu</span>
-              <h2 style="font-size:21px;color:var(--primary);margin-bottom:3px;">${mode === "login" ? "Masuk ke SIMETA" : "Registrasi Akun Pegawai"}</h2>
-              <p style="font-size:12.5px;color:var(--text-muted);">${mode === "login" ? "Gunakan NIP / Username Anda untuk memulai sesi simulasi." : "Lengkapi data pegawai di bawah untuk mendaftar akun baru."}</p>
-            </div>
-
-            <div class="auth-mode-tabs">
-              <button class="auth-mode-tab ${mode === "login" ? "active" : ""}" id="tabSwitchLogin">Masuk Akun</button>
-              <button class="auth-mode-tab ${mode === "register" ? "active" : ""}" id="tabSwitchReg">Daftar Baru</button>
-            </div>
-
-            ${msg ? `<div class="feedback-box warn" style="margin-bottom:12px;margin-top:0;">${msg}</div>` : ""}
-
-            ${
-              mode === "login"
-                ? `
-              <div style="display:flex;flex-direction:column;gap:11px;">
+          <!-- Right Luxury Auth Surface -->
+          <section class="ent-login-right">
+            <div class="ent-login-box">
+              <div style="display:flex;align-items:center;gap:12px;margin-bottom:20px;">
+                <img src="askrindo_assessment_icon_transparent.png" alt="Logo ASKRINDO Assessment" style="width:44px;height:44px;border-radius:12px;padding:5px;background:linear-gradient(135deg,#f8fafc,#e0f2fe);border:1px solid var(--ent-border-strong);object-fit:contain;box-shadow:var(--ent-shadow-xs);" />
                 <div>
-                  <label style="font-size:12.5px;font-weight:700;display:block;margin-bottom:4px;">NIP / Username</label>
-                  <input type="text" id="loginNip" class="select-input" style="width:100%;" placeholder="Masukkan NIP atau username" />
-                </div>
-                <div>
-                  <label style="font-size:12.5px;font-weight:700;display:block;margin-bottom:4px;">Password</label>
-                  <div class="pw-input-wrap">
-                    <input type="password" id="loginPw" class="select-input" style="width:100%;padding-right:42px;" placeholder="Masukkan password" />
-                    <button type="button" class="pw-eye-btn" id="btnToggleLoginPw" title="Tampilkan / Sembunyikan Password">👁️</button>
-                  </div>
-                </div>
-                <button class="btn btn-primary" id="btnDoLogin" style="margin-top:4px;padding:11px;">Masuk ke Portal Simulasi →</button>
-                <div style="text-align:center;font-size:12.5px;color:var(--text-muted);margin-top:2px;">
-                  Belum punya akun pegawai? <a href="#" id="linkToReg" style="color:#4f46e5;font-weight:700;">Daftar di sini</a>
+                  <div style="font-size:17px;font-weight:800;letter-spacing:-0.3px;color:var(--ent-text);line-height:1.15;">ASKRINDO <span style="color:#0077b6;">Assessment</span></div>
+                  <div style="font-size:11.5px;font-weight:600;color:var(--ent-text-muted);margin-top:2px;">SIMETA Enterprise Portal</div>
                 </div>
               </div>
-            `
-                : `
-              <div style="display:flex;flex-direction:column;gap:9px;">
-                <div class="grid-2" style="gap:10px;grid-template-columns:1fr 1fr;">
-                  <div>
-                    <label style="font-size:12px;font-weight:700;display:block;margin-bottom:3px;">NIP / NPP Pegawai</label>
-                    <input type="text" id="regNip" class="select-input" style="width:100%;min-width:0;" placeholder="Contoh: 19900123" />
-                  </div>
-                  <div>
-                    <label style="font-size:12px;font-weight:700;display:block;margin-bottom:3px;">Nama Lengkap</label>
-                    <input type="text" id="regName" class="select-input" style="width:100%;min-width:0;" placeholder="Nama lengkap" />
-                  </div>
-                </div>
-                <div class="grid-2" style="gap:10px;grid-template-columns:1fr 1fr;">
-                  <div>
-                    <label style="font-size:12px;font-weight:700;display:block;margin-bottom:3px;">Level / Grade</label>
-                    <select id="regGrade" class="select-input" style="width:100%;min-width:0;">
-                      <option value="BOD-3">BOD-3 (Grade 15–16)</option>
-                      <option value="BOD-4" selected>BOD-4 (Grade 12–14)</option>
-                      <option value="BOD-5">BOD-5 (Grade 8–11)</option>
-                    </select>
-                  </div>
-                  <div>
-                    <label style="font-size:12px;font-weight:700;display:block;margin-bottom:3px;">Unit / Bidang</label>
-                    <select id="regUnit" class="select-input" style="width:100%;min-width:0;">
-                      ${renderUnitOptions("Underwriting", false)}
-                    </select>
-                  </div>
-                </div>
-                <div>
-                  <label style="font-size:12px;font-weight:700;display:block;margin-bottom:3px;">Password</label>
-                  <input type="password" id="regPw" class="select-input" style="width:100%;" placeholder="Minimal 6 karakter" />
-                </div>
-                <button class="btn btn-emerald" id="btnDoReg" style="margin-top:4px;padding:11px;">Kirim Pendaftaran Pegawai</button>
-                <div style="text-align:center;font-size:12.5px;color:var(--text-muted);margin-top:2px;">
-                  Sudah punya akun? <a href="#" id="linkToLogin" style="color:#4f46e5;font-weight:700;">Masuk di sini</a>
-                </div>
+              <h2>${mode === "login" ? "Masuk ke Portal SIMETA" : "Registrasi Akun Pegawai"}</h2>
+              <p class="sub">${mode === "login" ? "Gunakan NIP / Username terdaftar untuk mengakses dashboard asesmen Anda." : "Daftarkan akun pegawai baru untuk mendapatkan akses simulasi sesuai grade."}</p>
+
+              <div class="ent-auth-tabs">
+                <button type="button" class="ent-auth-tab ${mode === "login" ? "active" : ""}" id="tabSwitchLogin">Masuk Akun</button>
+                <button type="button" class="ent-auth-tab ${mode === "register" ? "active" : ""}" id="tabSwitchReg">Daftar Baru</button>
               </div>
-            `
-            }
-          </div>
+
+              ${msg ? `<div class="feedback-box warn" style="margin-bottom:14px;margin-top:0;font-size:12.5px;">${msg}</div>` : ""}
+
+              ${
+                mode === "login"
+                  ? `
+                <div style="display:flex;flex-direction:column;gap:14px;">
+                  <div>
+                    <label class="ent-field-label" for="loginNip">NIP / Username</label>
+                    <div class="ent-input-group">
+                      <span class="ent-input-ic">${ic("user", 16)}</span>
+                      <input type="text" id="loginNip" class="select-input" placeholder="Masukkan NIP atau username" autocomplete="username" />
+                    </div>
+                  </div>
+                  <div>
+                    <label class="ent-field-label" for="loginPw">Password</label>
+                    <div class="ent-input-group">
+                      <span class="ent-input-ic">${ic("lock", 16)}</span>
+                      <input type="password" id="loginPw" class="select-input" placeholder="Masukkan password Anda" autocomplete="current-password" />
+                      <button type="button" class="ent-pw-toggle" id="btnToggleLoginPw" title="Tampilkan / Sembunyikan Password">${ic("eye", 16)}</button>
+                    </div>
+                  </div>
+                  <button class="btn btn-primary" id="btnDoLogin" style="height:46px;font-size:14px;margin-top:4px;width:100%;">
+                    Masuk ke Portal SIMETA ${ic("arrowRight", 16)}
+                  </button>
+                  <div style="text-align:center;font-size:12.5px;color:var(--ent-text-muted);margin-top:2px;">
+                    Belum memiliki akun pegawai? <a href="#" id="linkToReg" style="color:#0077b6;font-weight:700;text-decoration:none;">Registrasi di sini</a>
+                  </div>
+                </div>
+              `
+                  : `
+                <div style="display:flex;flex-direction:column;gap:11px;">
+                  <div class="grid-2" style="gap:10px;grid-template-columns:1fr 1fr;">
+                    <div>
+                      <label class="ent-field-label" for="regNip">NIP / NPP Pegawai</label>
+                      <input type="text" id="regNip" class="select-input" style="width:100%;height:42px;min-width:0;" placeholder="Contoh: 19900123" />
+                    </div>
+                    <div>
+                      <label class="ent-field-label" for="regName">Nama Lengkap</label>
+                      <input type="text" id="regName" class="select-input" style="width:100%;height:42px;min-width:0;" placeholder="Nama lengkap" />
+                    </div>
+                  </div>
+                  <div class="grid-2" style="gap:10px;grid-template-columns:1fr 1fr;">
+                    <div>
+                      <label class="ent-field-label" for="regGrade">Level / Grade</label>
+                      <select id="regGrade" class="select-input" style="width:100%;height:42px;min-width:0;">
+                        <option value="BOD-3">BOD-3 (Grade 15–16)</option>
+                        <option value="BOD-4" selected>BOD-4 (Grade 12–14)</option>
+                        <option value="BOD-5">BOD-5 (Grade 8–11)</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label class="ent-field-label" for="regUnit">Unit / Bidang</label>
+                      <select id="regUnit" class="select-input" style="width:100%;height:42px;min-width:0;">
+                        ${renderUnitOptions("Underwriting", false)}
+                      </select>
+                    </div>
+                  </div>
+                  <div>
+                    <label class="ent-field-label" for="regPw">Password</label>
+                    <input type="password" id="regPw" class="select-input" style="width:100%;height:42px;" placeholder="Minimal 6 karakter" />
+                  </div>
+                  <button class="btn btn-emerald" id="btnDoReg" style="height:44px;font-size:13.5px;margin-top:4px;width:100%;">Kirim Pendaftaran Pegawai</button>
+                  <div style="text-align:center;font-size:12.5px;color:var(--ent-text-muted);margin-top:2px;">
+                    Sudah punya akun? <a href="#" id="linkToLogin" style="color:#0077b6;font-weight:700;text-decoration:none;">Masuk di sini</a>
+                  </div>
+                </div>
+              `
+              }
+
+              <div class="ent-trust-strip">
+                <span style="display:inline-flex;align-items:center;gap:6px;">${ic("shield", 14)} Koneksi Terenkripsi</span>
+                <span style="font-weight:700;color:#059669;">● Server Cloud Aktif</span>
+              </div>
+            </div>
+          </section>
         </div>
       `;
 
@@ -562,7 +801,7 @@
           }
           const btn = document.getElementById("btnDoLogin");
           btn.disabled = true;
-          btn.textContent = "Memeriksa...";
+          btn.textContent = "Memverifikasi Kredensial...";
           const res = await window.SupabaseService.login(nip, pw);
           if (!res.ok) {
             trackActivity("AUTH", "Login Gagal", `Percobaan masuk NIP "${nip}" gagal: ${res.reason}`, { nip }, { nip, full_name: `Percobaan (${nip})`, role: "guest", grade: "-", unit: "-" });
@@ -601,7 +840,7 @@
             if (!pwEl) return;
             const isPw = pwEl.type === "password";
             pwEl.type = isPw ? "text" : "password";
-            btnEye.textContent = isPw ? "🙈" : "👁️";
+            btnEye.innerHTML = isPw ? ic("eyeOff", 16) : ic("eye", 16);
           });
         }
         document.getElementById("loginPw").addEventListener("keydown", (e) => {
@@ -666,120 +905,294 @@
     draw();
   }
 
-  // ======================== HOME VIEW ========================
+  // ======================== EXECUTIVE PARTICIPANT DASHBOARD ========================
   function renderHome() {
     if (!state.currentUser) {
       renderLogin();
       return;
     }
     if (state.currentUser.role === "admin") {
-      renderAdminPanel();
+      renderAdminPanel("overview");
       return;
     }
     cleanupAllSessions();
+    if (window.SimetaUX) {
+      window.SimetaUX.setShellMode("app");
+      window.SimetaUX.setBreadcrumb("SIMETA", "Dashboard Peserta");
+    }
+    activeNavKey = "home";
     updateTopbarSession();
     state.view = "home";
     state.fullFlow = false;
     state.flowQueue = [];
     state.flowResults = {};
 
-    root.innerHTML = `
-      <div class="card hero-card">
-        <div class="hero-kicker" style="display:inline-flex;align-items:center;gap:6px;">${ic("dashboard", 14)} SIMETA DASHBOARD • PORTAL SIMULASI KOMPETENSI</div>
-        <h1>Selamat Datang, ${state.currentUser.full_name}</h1>
-        <p>
-          Pilih <strong>Fokus Unit / Skenario</strong> dan <strong>Mode Waktu</strong> di bawah ini, lalu mulai simulasi lengkap 3 metode atau latihan spesifik per instrumen asesmen.
-        </p>
+    const u = state.currentUser;
+    const userHist = getHistory().filter((h) => !h.participantNip || h.participantNip === u.nip);
+    const completedThemes = getCompletedThemes();
+    const avgScore = userHist.length
+      ? Math.round(userHist.reduce((sum, x) => sum + (Number(x.score) || 0), 0) / userHist.length)
+      : 0;
+    const latestDossierEntry = userHist.find((h) => h.details && Array.isArray(h.details.competencies) && h.details.competencies.length > 0);
+    const avgBars = latestDossierEntry && latestDossierEntry.details && latestDossierEntry.details.compositeBars
+      ? Number(latestDossierEntry.details.compositeBars).toFixed(2)
+      : avgScore > 0
+      ? (avgScore / 20).toFixed(2)
+      : "—";
+    const targetGrade = u.grade === "BOD-3" || u.grade === "BOD-5" ? u.grade : "BOD-4";
+    const gradeInfo = GRADES[targetGrade] || GRADES["BOD-4"];
+    const greeting = window.SimetaUX ? window.SimetaUX.getGreeting() : "Selamat Datang";
+    const checklist = window.SimetaUX ? window.SimetaUX.getChecklist(u.nip) : { playbook: false, amboja: false, device: false, firstSim: false };
+    const checklistDoneCount = Object.values(checklist).filter(Boolean).length;
+    const gaugeHtml = window.SimetaUX ? window.SimetaUX.renderReadinessGaugeSvg(avgScore, avgScore > 0 ? "READINESS" : "SIAP MULAI") : "";
 
-        <div class="hero-stats-strip">
-          <div class="hero-stat-pill">
-            <div class="hero-stat-label">Profil &amp; NIP Pegawai</div>
-            <div class="hero-stat-val">${state.currentUser.nip} • ${state.currentUser.grade}</div>
-          </div>
-          <div class="hero-stat-pill">
-            <div class="hero-stat-label">Unit Terdaftar</div>
-            <div class="hero-stat-val">${state.currentUser.unit}</div>
-          </div>
-          <div class="hero-stat-pill">
-            <div class="hero-stat-label">Hak Akses Simulasi</div>
-            <div class="hero-stat-val">${state.currentUser.role === "admin" || state.currentUser.allow_all_grades ? "Semua Level (BOD 3–5)" : "Khusus " + state.currentUser.grade}</div>
+    const previewRadarComps =
+      latestDossierEntry && latestDossierEntry.details && Array.isArray(latestDossierEntry.details.competencies)
+        ? latestDossierEntry.details.competencies
+        : [
+            { shortName: "Decision", score: 3.6 },
+            { shortName: "Acumen", score: 3.6 },
+            { shortName: "Execution", score: 3.6 },
+            { shortName: "Partnerships", score: 3.6 },
+            { shortName: "Coaching", score: 3.6 },
+            { shortName: "Communication", score: 3.6 }
+          ];
+    const radarSvg =
+      window.SimetaAI && typeof window.SimetaAI.renderBarsRadarSvg === "function"
+        ? window.SimetaAI.renderBarsRadarSvg(previewRadarComps, targetGrade === "BOD-3" ? 4.0 : 3.6)
+        : "";
+    const escH = (s) => String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+
+    root.innerHTML = `
+      <!-- Executive Hero Banner -->
+      <section class="exec-hero">
+        <div class="exec-hero-left">
+          <div class="exec-hero-kicker">${ic("sparkles", 13)} SIMETA EXECUTIVE WORKSPACE • ${escH(u.grade)} • ${escH(u.unit)}</div>
+          <h1>${greeting}, ${escH(u.full_name)}</h1>
+          <p>
+            Seluruh instrumen simulasi telah diselaraskan dengan standar <strong>DDI PortrAI</strong> &amp; <strong>Kompetensi IFG</strong>.
+            Sistem anti-pengulangan tema memastikan setiap sesi menyajikan studi kasus segar dengan penilaian BARS 1–5 otomatis.
+          </p>
+          <div class="exec-hero-cta">
+            <button type="button" class="btn btn-accent" id="btnHeroStartNext">
+              ${ic("play", 15)} Mulai Simulasi Tema Baru
+            </button>
+            <button type="button" class="btn" id="btnHeroFullFlow" style="background:rgba(255,255,255,0.12);color:#ffffff;border:1px solid rgba(255,255,255,0.24);">
+              ${ic("target", 15)} Alur Lengkap Pre-Assessment
+            </button>
           </div>
         </div>
+        <div class="exec-hero-right">
+          ${gaugeHtml}
+          <div class="exec-gauge-meta">
+            <small>Indeks Kesiapan Anda</small>
+            <strong>${avgScore >= 80 ? "Siap Eksekutif" : avgScore >= 65 ? "Berkembang Baik" : avgScore > 0 ? "Perlu Penguatan" : "Belum Ada Skor"}</strong>
+            <div style="font-size:12px;color:#cbd5e1;">BARS: <strong style="font-size:12.5px;color:#7dd3fc;">${avgBars} / 5.00</strong></div>
+            <div style="font-size:11px;color:#94a3b8;">NIP: ${escH(u.nip)}</div>
+          </div>
+        </div>
+      </section>
 
-        <div class="filter-bar">
-          <label for="unitSelect" style="display:inline-flex;align-items:center;gap:6px;">${ic("sliders", 15)} Fokus Soal / Unit:</label>
-          <select id="unitSelect" class="select-input">
+      <!-- 4 Executive KPI Cards -->
+      <section class="exec-kpi-grid">
+        <div class="exec-kpi-card">
+          <div class="exec-kpi-top">
+            <span class="exec-kpi-label">Rata-rata Skor Kesiapan</span>
+            <span class="exec-kpi-icon sapphire">${ic("award", 18)}</span>
+          </div>
+          <div class="exec-kpi-value">${avgScore > 0 ? `${avgScore}<span style="font-size:14px;color:var(--ent-text-muted);font-weight:600;">/100</span>` : "—"}</div>
+          <div class="exec-kpi-foot">Benchmark Target: <strong>≥ 75 (BARS ${targetGrade === "BOD-3" ? "4.0" : "3.6"})</strong></div>
+        </div>
+
+        <div class="exec-kpi-card">
+          <div class="exec-kpi-top">
+            <span class="exec-kpi-label">Sesi Simulasi Selesai</span>
+            <span class="exec-kpi-icon emerald">${ic("checkCircle", 18)}</span>
+          </div>
+          <div class="exec-kpi-value">${userHist.length}</div>
+          <div class="exec-kpi-foot">Seluruh skor &amp; feedback tersimpan cloud</div>
+        </div>
+
+        <div class="exec-kpi-card">
+          <div class="exec-kpi-top">
+            <span class="exec-kpi-label">Tema Kasus Dikuasai</span>
+            <span class="exec-kpi-icon orange">${ic("layers", 18)}</span>
+          </div>
+          <div class="exec-kpi-value">${completedThemes.length}</div>
+          <div class="exec-kpi-foot">Anti-repeat aktif — otomatis rotasi tema baru</div>
+        </div>
+
+        <div class="exec-kpi-card">
+          <div class="exec-kpi-top">
+            <span class="exec-kpi-label">Target Success Profile</span>
+            <span class="exec-kpi-icon violet">${ic("target", 18)}</span>
+          </div>
+          <div class="exec-kpi-value">${escH(targetGrade)}</div>
+          <div class="exec-kpi-foot">${(gradeInfo.successProfile || []).length} Kompetensi Inti IFG</div>
+        </div>
+      </section>
+
+      <!-- Simulation Configurator & Quick Launch Ribbon -->
+      <section class="exec-config-ribbon">
+        <div class="exec-config-left">
+          <span class="exec-config-label">${ic("sliders", 15)} Konfigurasi Sesi:</span>
+          <select id="unitSelect" class="select-input" style="height:36px;font-size:12.5px;min-width:240px;">
             ${renderUnitOptions(state.unitFilter, true)}
           </select>
-          <label for="modeSelect" style="display:inline-flex;align-items:center;gap:6px;">${ic("clock", 15)} Mode Waktu:</label>
-          <select id="modeSelect" class="select-input">
-            <option value="quick" ${state.examMode === "quick" ? "selected" : ""}>Latihan Cepat (Ringkas ~15–45 mnt)</option>
-            <option value="full" ${state.examMode === "full" ? "selected" : ""}>Simulasi Penuh (Standar Asli 180–240 mnt)</option>
-          </select>
+          <div class="exec-seg-mode" role="group" aria-label="Mode Waktu">
+            <button type="button" class="exec-seg-btn ${state.examMode === "quick" ? "active" : ""}" data-mode-pick="quick">Latihan Cepat (~30 mnt)</button>
+            <button type="button" class="exec-seg-btn ${state.examMode === "full" ? "active" : ""}" data-mode-pick="full">Simulasi Penuh (180 mnt)</button>
+          </div>
         </div>
-      </div>
+        <div class="exec-config-shortcuts">
+          <button type="button" class="btn btn-outline-dark btn-sm" id="btnHomeOpenPlaybook">${ic("play", 14)} Playbook (9 Video)</button>
+          <button type="button" class="btn btn-outline-dark btn-sm" id="btnHomeOpenOverview">${ic("book", 14)} Profil AMBOJA</button>
+          <button type="button" class="btn btn-primary btn-sm" id="btnHomeAiGen">${ic("zap", 14)} Generate Kasus AI</button>
+        </div>
+      </section>
 
-      <!-- 3-Column Colorful Bento Quick Launch Hub -->
-      <div class="bento-quick-grid">
-        <button type="button" class="bento-quick-card violet" id="btnHomeOpenPlaybook">
-          <div class="bq-icon">🎬</div>
-          <div class="bq-text">
-            <div class="bq-kicker">PLAYBOOK RESMI PORTRAI</div>
-            <div class="bq-title">9 Video Panduan Platform</div>
-            <div class="bq-sub">Pelajari alur Beranda, Email, Chat, Call &amp; AI Assistant (±11 mnt).</div>
+      <!-- 2-Column Executive Bento Workspace -->
+      <section class="exec-bento-main">
+        <!-- Left Column: Grade Assessment Suites -->
+        <div class="exec-grades-stack">
+          ${
+            u.role === "admin" || u.allow_all_grades
+              ? `
+                ${renderGradeCard("BOD-3", "Grade 15–16", "Executive / GM", "amber")}
+                ${renderGradeCard("BOD-4", "Grade 12–14", "Manager / AVP", "")}
+                ${renderGradeCard("BOD-5", "Grade 8–11", "Officer / Lead", "emerald")}
+              `
+              : u.grade === "BOD-3"
+              ? renderGradeCard("BOD-3", "Grade 15–16", "Executive / GM", "amber")
+              : u.grade === "BOD-5"
+              ? renderGradeCard("BOD-5", "Grade 8–11", "Officer / Lead", "emerald")
+              : renderGradeCard("BOD-4", "Grade 12–14", "Manager / AVP", "")
+          }
+        </div>
+
+        <!-- Right Column: Analytics, Recent Feedback & Prep Checklist -->
+        <aside class="exec-side-widgets">
+          <div class="exec-widget">
+            <div class="exec-widget-head">
+              <div class="exec-widget-title">${ic("chart", 16)} Peta Kompetensi BARS</div>
+              <span class="pill" style="font-size:10.5px;background:var(--ent-surface-subtle);color:var(--ent-text-muted);border:1px solid var(--ent-border);">${latestDossierEntry ? "Sesi Terakhir" : "Target Benchmark"}</span>
+            </div>
+            ${radarSvg}
+            <div style="text-align:center;font-size:11.5px;color:var(--ent-text-muted);margin-top:6px;">
+              ${latestDossierEntry ? `Berdasarkan simulasi: <strong>${escH(latestDossierEntry.scenarioTitle || "PortrAI")}</strong>` : "Selesaikan 1 simulasi PortrAI untuk melihat profil BARS aktual Anda."}
+            </div>
           </div>
-          <span class="bq-arrow">→</span>
-        </button>
 
-        <button type="button" class="bento-quick-card teal" id="btnHomeOpenOverview">
-          <div class="bq-icon">📖</div>
-          <div class="bq-text">
-            <div class="bq-kicker">DOKUMEN PRA-ASESMEN</div>
-            <div class="bq-title">Latar Belakang AMBOJA (10 Hal)</div>
-            <div class="bq-sub">Baca visi, pemegang saham, milestone &amp; struktur organisasi Anda.</div>
+          <div class="exec-widget">
+            <div class="exec-widget-head">
+              <div class="exec-widget-title">${ic("award", 16)} Arsip Skor Terakhir</div>
+              <button type="button" class="btn btn-outline-dark btn-sm" id="btnWidgetAllHist" style="padding:4px 9px;font-size:11.5px;">Lihat Semua</button>
+            </div>
+            ${
+              userHist.length === 0
+                ? `<div style="font-size:12.5px;color:var(--ent-text-muted);padding:10px 0;">Belum ada riwayat tersimpan. Mulai simulasi pertama Anda untuk mendapatkan Executive Dossier.</div>`
+                : `<div class="exec-recent-list">
+                    ${userHist
+                      .slice(0, 4)
+                      .map(
+                        (h, i) => `
+                      <div class="exec-recent-item">
+                        <div style="min-width:0;">
+                          <div style="font-size:12.5px;font-weight:700;color:var(--ent-text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escH(h.scenarioTitle || h.unit || "Simulasi")}</div>
+                          <div style="font-size:11px;color:var(--ent-text-muted);">${escH(h.date)} • ${escH(h.grade)}</div>
+                        </div>
+                        <div style="display:flex;align-items:center;gap:8px;flex-shrink:0;">
+                          <strong style="font-family:'JetBrains Mono',monospace;font-size:13px;color:#0077b6;">${h.score}</strong>
+                          <button type="button" class="btn btn-outline-dark btn-sm" data-dash-fb="${i}" style="padding:4px 8px;font-size:11px;">Dossier</button>
+                        </div>
+                      </div>
+                    `
+                      )
+                      .join("")}
+                  </div>`
+            }
           </div>
-          <span class="bq-arrow">→</span>
-        </button>
 
-        <button type="button" class="bento-quick-card sunset" id="btnHomeAiGen">
-          <div class="bq-icon">⚡</div>
-          <div class="bq-text">
-            <div class="bq-kicker">AI SCENARIO SYNTHESIZER</div>
-            <div class="bq-title">Generate Kasus Baru (AI)</div>
-            <div class="bq-sub">Ciptakan skenario krisis baru tanpa pengulangan soal statis.</div>
+          <div class="exec-widget">
+            <div class="exec-widget-head">
+              <div class="exec-widget-title">${ic("clipboard", 16)} Checklist Persiapan</div>
+              <span style="font-family:'JetBrains Mono',monospace;font-size:11.5px;font-weight:700;color:#059669;">${checklistDoneCount}/4</span>
+            </div>
+            <div class="exec-checklist">
+              <label class="exec-check-row ${checklist.playbook ? "done" : ""}">
+                <input type="checkbox" data-prep-chk="playbook" ${checklist.playbook ? "checked" : ""} />
+                <span>Tonton 9 Video PortrAI Playbook</span>
+              </label>
+              <label class="exec-check-row ${checklist.amboja ? "done" : ""}">
+                <input type="checkbox" data-prep-chk="amboja" ${checklist.amboja ? "checked" : ""} />
+                <span>Pelajari Profil AMBOJA (10 Halaman)</span>
+              </label>
+              <label class="exec-check-row ${checklist.device ? "done" : ""}">
+                <input type="checkbox" data-prep-chk="device" ${checklist.device ? "checked" : ""} />
+                <span>Uji Kamera, Mikrofon &amp; Koneksi Stabil</span>
+              </label>
+              <label class="exec-check-row ${checklist.firstSim ? "done" : ""}">
+                <input type="checkbox" data-prep-chk="firstSim" ${checklist.firstSim ? "checked" : ""} />
+                <span>Selesaikan Min. 1 Simulasi Virtual Office</span>
+              </label>
+            </div>
           </div>
-          <span class="bq-arrow">→</span>
-        </button>
-      </div>
-
-      <div class="grid-3">
-        ${
-          state.currentUser.role === "admin" || state.currentUser.allow_all_grades
-            ? `
-              ${renderGradeCard("BOD-3", "Grade 15–16", "145 Pegawai", "amber")}
-              ${renderGradeCard("BOD-4", "Grade 12–14", "523 Pegawai", "")}
-              ${renderGradeCard("BOD-5", "Grade 8–11", "253 Pegawai", "emerald")}
-            `
-            : state.currentUser.grade === "BOD-3"
-            ? renderGradeCard("BOD-3", "Grade 15–16", "145 Pegawai", "amber")
-            : state.currentUser.grade === "BOD-5"
-            ? renderGradeCard("BOD-5", "Grade 8–11", "253 Pegawai", "emerald")
-            : renderGradeCard("BOD-4", "Grade 12–14", "523 Pegawai", "")
-        }
-      </div>
+        </aside>
+      </section>
     `;
 
     document.getElementById("unitSelect").addEventListener("change", (e) => {
       state.unitFilter = e.target.value;
     });
-    document.getElementById("modeSelect").addEventListener("change", (e) => {
-      state.examMode = e.target.value;
+
+    document.querySelectorAll("[data-mode-pick]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.examMode = btn.getAttribute("data-mode-pick");
+        document.querySelectorAll("[data-mode-pick]").forEach((b) => b.classList.toggle("active", b === btn));
+      });
+    });
+
+    document.getElementById("btnHeroStartNext").addEventListener("click", () => {
+      const g = u.grade === "BOD-3" ? "BOD-3" : u.grade === "BOD-5" ? "BOD-5" : "BOD-4";
+      state.selectedGrade = g;
+      state.fullFlow = false;
+      state.flowResults = {};
+      if (g === "BOD-5") launchMethod("BOD-5", "casestudy");
+      else renderPotrai(g);
+    });
+
+    document.getElementById("btnHeroFullFlow").addEventListener("click", () => {
+      startFullAssessment(targetGrade);
+    });
+
+    document.getElementById("btnWidgetAllHist").addEventListener("click", () => {
+      trackActivity("LEARNING", "Buka Riwayat Skor", "Melihat halaman Riwayat Skor & Feedback Simulasi.");
+      renderHistory();
+    });
+
+    document.querySelectorAll("[data-dash-fb]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const entry = userHist[Number(btn.getAttribute("data-dash-fb"))];
+        if (entry && window.SimetaAI && typeof window.SimetaAI.openSavedFeedbackModal === "function") {
+          window.SimetaAI.openSavedFeedbackModal(entry);
+        }
+      });
+    });
+
+    document.querySelectorAll("[data-prep-chk]").forEach((cb) => {
+      cb.addEventListener("change", () => {
+        if (window.SimetaUX) {
+          window.SimetaUX.setChecklistItem(u.nip, cb.getAttribute("data-prep-chk"), cb.checked);
+          renderHome();
+        }
+      });
     });
 
     const btnHomePb = document.getElementById("btnHomeOpenPlaybook");
     if (btnHomePb) {
       btnHomePb.addEventListener("click", () => {
         trackActivity("LEARNING", "Buka Playbook PortrAI", "Membuka panduan video interaktif PortrAI (5 modul).");
+        if (window.SimetaUX) window.SimetaUX.setChecklistItem(u.nip, "playbook", true);
         if (window.PortraiPlaybook) window.PortraiPlaybook.openModal("playbook", "GM of Earth Manufacturing");
       });
     }
@@ -787,6 +1200,7 @@
     if (btnHomeOv) {
       btnHomeOv.addEventListener("click", () => {
         trackActivity("LEARNING", "Buka Profil AMBOJA", "Membaca booklet Company Overview AMBOJA (10 halaman).");
+        if (window.SimetaUX) window.SimetaUX.setChecklistItem(u.nip, "amboja", true);
         if (window.PortraiPlaybook) window.PortraiPlaybook.openModal("overview", "GM of Earth Manufacturing");
       });
     }
@@ -822,18 +1236,24 @@
     });
   }
 
-  function renderGradeCard(gradeId, gradeRange, headcount, badgeColor) {
+  function renderGradeCard(gradeId, gradeRange, roleTier, badgeColor) {
     const data = GRADES[gradeId];
     const methodsHtml = data.methods
       .map(
         (m, idx) => `
-      <li>
+      <div class="exec-method-tile">
         <div>
-          <strong>${idx + 1}. ${m.name}</strong>
-          <div style="font-size:12px;color:var(--text-muted);margin-top:2px;">${m.desc}</div>
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:4px;">
+            <span style="font-size:10.5px;font-weight:800;color:#0077b6;text-transform:uppercase;letter-spacing:0.5px;">Modul 0${idx + 1}</span>
+            <span style="font-size:10.5px;color:var(--ent-text-muted);font-weight:600;">Standar IFG</span>
+          </div>
+          <div style="font-weight:800;font-size:13.5px;color:var(--ent-text);line-height:1.3;">${m.name}</div>
+          <div style="font-size:12px;color:var(--ent-text-muted);margin-top:4px;line-height:1.45;">${m.desc}</div>
         </div>
-        <button class="btn btn-outline-dark btn-sm" data-grade="${gradeId}" data-start-method="${m.id}">Latih</button>
-      </li>
+        <button type="button" class="btn btn-outline-dark btn-sm" style="width:100%;" data-grade="${gradeId}" data-start-method="${m.id}">
+          Mulai Latihan ${ic("arrowRight", 13)}
+        </button>
+      </div>
     `
       )
       .join("");
@@ -841,29 +1261,31 @@
     const spHtml =
       Array.isArray(data.successProfile) && data.successProfile.length
         ? `
-      <details style="margin-bottom:14px;background:#f8fafc;border:1px solid var(--border);border-radius:10px;padding:8px 12px;">
-        <summary style="font-size:12px;font-weight:700;color:var(--primary);cursor:pointer;display:flex;align-items:center;gap:6px;">
-          ${ic("clipboard", 14)} Lihat Success Profile (${data.successProfile.length} Kompetensi IFG)
+      <details style="margin-top:8px;background:var(--ent-surface-subtle);border:1px solid var(--ent-border);border-radius:11px;padding:9px 13px;">
+        <summary style="font-size:12px;font-weight:700;color:var(--ent-text);cursor:pointer;display:flex;align-items:center;gap:6px;">
+          ${ic("clipboard", 14)} Lihat Success Profile (${data.successProfile.length} Kompetensi Inti IFG)
         </summary>
-        <div class="tag-row" style="margin-top:8px;">
-          ${data.successProfile.map((c, i) => `<span class="tag" style="background:#e6f0f7;color:#002B49;">${i + 1}. ${c}</span>`).join("")}
+        <div class="tag-row" style="margin-top:10px;">
+          ${data.successProfile.map((c, i) => `<span class="tag" style="background:rgba(0,119,182,0.1);color:#00579e;border:1px solid rgba(0,119,182,0.18);">${i + 1}. ${c}</span>`).join("")}
         </div>
       </details>
     `
         : "";
 
     return `
-      <div class="card grade-card">
-        <div>
-          <span class="grade-badge ${badgeColor}">${gradeRange} • ${headcount}</span>
-          <div class="grade-title">${data.title}</div>
-          <div class="grade-meta">${data.roleLabel}</div>
-          ${spHtml}
-          <ul class="method-list">${methodsHtml}</ul>
+      <div class="exec-grade-card">
+        <div class="exec-grade-head">
+          <div>
+            <span class="grade-badge ${badgeColor}">${gradeRange} • ${roleTier}</span>
+            <h3 style="font-size:19px;font-weight:800;color:var(--ent-text);margin-top:6px;letter-spacing:-0.02em;">${data.title}</h3>
+            <div style="font-size:12.5px;color:var(--ent-text-muted);margin-top:2px;">${data.roleLabel}</div>
+          </div>
+          <button type="button" class="btn btn-primary" data-start-full="${gradeId}">
+            ${ic("play", 14)} Mulai Alur Lengkap (${gradeId})
+          </button>
         </div>
-        <button class="btn btn-primary" data-start-full="${gradeId}">
-          Mulai Simulasi Lengkap (${gradeId})
-        </button>
+        ${spHtml}
+        <div class="exec-method-grid">${methodsHtml}</div>
       </div>
     `;
   }
@@ -966,6 +1388,10 @@
     }
     state.selectedGrade = gradeId;
     state.inPreLobby = true;
+    if (window.SimetaUX) {
+      window.SimetaUX.setShellMode("exam");
+      window.SimetaUX.setBreadcrumb("SIMETA", `Pre-Assessment Lobby (${gradeId})`);
+    }
     if (typeof window.renderPreAssessmentFlow === "function") {
       window.renderPreAssessmentFlow({
         root,
@@ -1136,6 +1562,10 @@
       move: "Tes MOVE / Numerik & Logika"
     };
     trackActivity("ASSESSMENT", "Mulai Instrumen Latihan", `Membuka ${methodLabels[methodId] || methodId} (${gradeId} • Unit: ${state.unitFilter}).`, { methodId, gradeId });
+    if (window.SimetaUX) {
+      window.SimetaUX.setShellMode("exam");
+      window.SimetaUX.setBreadcrumb("Simulasi", `${methodLabels[methodId] || methodId} (${gradeId})`);
+    }
     if (methodId === "potrai") renderPotrai(gradeId);
     else if (methodId === "casestudy") renderCaseStudy(gradeId, gradeId === "BOD-5" ? "written-only" : "full");
     else if (methodId === "presentation") renderSelfPresentation(gradeId);
@@ -1221,6 +1651,10 @@
       pool = pool.map((p) => ({ ...p, durationSec: 3600 })); // 60 mnt/skenario x 3 = 180 mnt
     }
     if (typeof window.renderPortraiVirtualOffice === "function") {
+      if (window.SimetaUX) {
+        window.SimetaUX.setShellMode("exam");
+        window.SimetaUX.setBreadcrumb("PortrAI Virtual Office", `${gradeId}${pool[0] ? ` • ${pool[0].title.slice(0, 38)}` : ""}`);
+      }
       if (pool[0]) {
         trackActivity(
           "ASSESSMENT",
@@ -3917,6 +4351,11 @@
   async function renderHistory() {
     if (!state.currentUser) return renderLogin();
     clearTimer();
+    if (window.SimetaUX) {
+      window.SimetaUX.setShellMode("app");
+      window.SimetaUX.setBreadcrumb("SIMETA", "Riwayat Skor & Executive Dossier");
+    }
+    renderSidebarNav("history");
     const localList = getHistory().filter(
       (h) => state.currentUser.role === "admin" || !h.participantNip || h.participantNip === state.currentUser.nip
     );
@@ -4097,11 +4536,12 @@
     });
   }
 
-  // ======================== ADMIN PANEL (KELOLA PEGAWAI, HISTORY LOG & AI ENGINE) ========================
-  async function renderAdminPanel(initialTab = "users") {
+  // ======================== EXECUTIVE ADMIN COMMAND CENTER ========================
+  async function renderAdminPanel(initialTab = "overview") {
     if (!state.currentUser || state.currentUser.role !== "admin") return renderHome();
     clearTimer();
-    let adminTab = ["users", "results", "media", "logs", "ai"].includes(initialTab) ? initialTab : "users"; // users | results | media | logs | ai
+    if (window.SimetaUX) window.SimetaUX.setShellMode("app");
+    let adminTab = ["overview", "users", "results", "media", "logs", "ai"].includes(initialTab) ? initialTab : "overview";
     let users = [];
     let results = [];
     let mediaList = [];
@@ -4321,36 +4761,188 @@
 
       const todayCount = allLogs.filter((l) => l.tsMs >= todayMs).length;
       const authAndExamCount = allLogs.filter((l) => l.category === "AUTH" || l.category === "ASSESSMENT").length;
+      const pendingUsers = users.filter((u) => !u.is_active);
+      const pegawaiCount = users.filter((u) => u.role !== "admin").length;
+      const avgCorpScore = results.length
+        ? Math.round(results.reduce((s, r) => s + (Number(r.score) || 0), 0) / results.length)
+        : 0;
+      const passRate = results.length
+        ? Math.round((results.filter((r) => (Number(r.score) || 0) >= 75).length / results.length) * 100)
+        : 0;
+      const aiCfg = window.SimetaAI && typeof window.SimetaAI.getConfig === "function" ? window.SimetaAI.getConfig() : { model: "gemini-3.1-pro-preview", provider: "gemini" };
+
+      cachedAdminBadges = {
+        pendingUsers: pendingUsers.length,
+        totalUsers: users.length,
+        totalResults: results.length,
+        totalMedia: mediaList.length,
+        totalLogs: allLogs.length
+      };
+      const tabTitles = {
+        overview: "Executive Overview",
+        users: "Data User Pegawai",
+        results: "Rekap Hasil Asesmen",
+        media: "Rekaman Video & Suara",
+        logs: "History Log Aktivitas",
+        ai: "Pengaturan AI Engine"
+      };
+      if (window.SimetaUX) {
+        window.SimetaUX.setBreadcrumb("Panel Admin", tabTitles[adminTab] || "Command Center");
+      }
+      renderSidebarNav(`admin-${adminTab}`);
+
       const catMeta = {
-        AUTH: { label: "🔐 Akun & Login", cls: "auth" },
-        ASSESSMENT: { label: "🎯 Simulasi & Ujian", cls: "assessment" },
-        LEARNING: { label: "📚 Materi & Playbook", cls: "learning" },
-        MEDIA: { label: "🎥 Rekaman Media", cls: "media" },
-        ADMIN: { label: "🛡️ Aksi Admin", cls: "admin" }
+        AUTH: { label: "Akun & Login", cls: "auth" },
+        ASSESSMENT: { label: "Simulasi & Ujian", cls: "assessment" },
+        LEARNING: { label: "Materi & Playbook", cls: "learning" },
+        MEDIA: { label: "Rekaman Media", cls: "media" },
+        ADMIN: { label: "Aksi Admin", cls: "admin" }
       };
 
+      const trendSvg = window.SimetaUX ? window.SimetaUX.renderActivityTrendSvg(allLogs) : "";
+      const gradeDistHtml = window.SimetaUX ? window.SimetaUX.renderGradeDistributionSvg(users, results) : "";
+
       root.innerHTML = `
-        <div class="card">
-          <div class="assess-header">
+        <div class="card" style="padding:24px 26px;">
+          <div class="assess-header" style="margin-bottom:18px;">
             <div>
-              <span class="grade-badge amber">Panel Administrator SDM</span>
-              <h2 style="font-size:22px;color:var(--primary);">Kelola Data User Pegawai, History Log &amp; Rekap Asesmen</h2>
-              <p style="font-size:12.5px;color:var(--text-muted);margin-top:4px;">Akun Administrator khusus untuk pengelolaan user pegawai, verifikasi akun, pemantauan rekap hasil, audit history log seluruh aktivitas user, review rekaman media, serta konfigurasi AI Engine.</p>
+              <span class="grade-badge amber">ASKRINDO SDM COMMAND CENTER</span>
+              <h2 style="font-size:22px;color:var(--ent-text);letter-spacing:-0.02em;margin-top:4px;">${tabTitles[adminTab] || "Panel Administrator"}</h2>
+              <p style="font-size:12.5px;color:var(--ent-text-muted);margin-top:3px;">Pengelolaan user terpusat, analitik kesiapan korporat, audit history log aktivitas seluruh pegawai, review media, serta kontrol AI Engine Pro.</p>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button type="button" class="btn btn-outline-dark btn-sm" id="btnAdminReloadTop">${ic("activity", 14)} Sinkronkan Data</button>
+              <button type="button" class="btn btn-primary btn-sm" id="btnAdminJumpAi">${ic("brain", 14)} AI Engine (${escHtml(String(aiCfg.model || "Pro").replace(/-preview$/i, ""))})</button>
             </div>
           </div>
 
           <div class="potrai-tabs">
-            <button class="potrai-tab ${adminTab === "users" ? "active" : ""}" data-atab="users">Data User Pegawai (${users.length})</button>
-            <button class="potrai-tab ${adminTab === "results" ? "active" : ""}" data-atab="results">Rekap Hasil Asesmen (${results.length})</button>
-            <button class="potrai-tab ${adminTab === "media" ? "active" : ""}" data-atab="media" style="display:inline-flex;align-items:center;gap:6px;">${ic("video", 15)} Rekaman Video &amp; Suara (${mediaList.length})</button>
-            <button class="potrai-tab ${adminTab === "logs" ? "active" : ""}" data-atab="logs" style="display:inline-flex;align-items:center;gap:6px;">${ic("clock", 15)} History Log (${allLogs.length})</button>
+            <button class="potrai-tab ${adminTab === "overview" ? "active" : ""}" data-atab="overview" style="display:inline-flex;align-items:center;gap:6px;">${ic("dashboard", 15)} Executive Overview</button>
+            <button class="potrai-tab ${adminTab === "users" ? "active" : ""}" data-atab="users" style="display:inline-flex;align-items:center;gap:6px;">${ic("users", 15)} User Pegawai (${users.length})${pendingUsers.length ? ` <span class="pill pill-red" style="padding:1px 7px;font-size:10.5px;">${pendingUsers.length}</span>` : ""}</button>
+            <button class="potrai-tab ${adminTab === "results" ? "active" : ""}" data-atab="results" style="display:inline-flex;align-items:center;gap:6px;">${ic("award", 15)} Rekap Hasil (${results.length})</button>
+            <button class="potrai-tab ${adminTab === "media" ? "active" : ""}" data-atab="media" style="display:inline-flex;align-items:center;gap:6px;">${ic("video", 15)} Rekaman Media (${mediaList.length})</button>
+            <button class="potrai-tab ${adminTab === "logs" ? "active" : ""}" data-atab="logs" style="display:inline-flex;align-items:center;gap:6px;">${ic("activity", 15)} History Log (${allLogs.length})</button>
             <button class="potrai-tab ${adminTab === "ai" ? "active" : ""}" data-atab="ai" style="display:inline-flex;align-items:center;gap:6px;">${ic("brain", 15)} Pengaturan AI Engine</button>
           </div>
 
           ${statusMsg ? `<div class="feedback-box info" style="margin-top:0;margin-bottom:14px;">${statusMsg}</div>` : ""}
 
           ${
-            adminTab === "users"
+            adminTab === "overview"
+              ? `
+            <div class="exec-kpi-grid" style="margin-top:4px;">
+              <div class="exec-kpi-card">
+                <div class="exec-kpi-top">
+                  <span class="exec-kpi-label">Total Akun Terdaftar</span>
+                  <span class="exec-kpi-icon sapphire">${ic("users", 18)}</span>
+                </div>
+                <div class="exec-kpi-value">${users.length}</div>
+                <div class="exec-kpi-foot">${pegawaiCount} Pegawai • ${pendingUsers.length > 0 ? `<strong style="color:#e11d48;">${pendingUsers.length} menunggu verifikasi</strong>` : `<span style="color:#059669;">Semua terverifikasi</span>`}</div>
+              </div>
+
+              <div class="exec-kpi-card">
+                <div class="exec-kpi-top">
+                  <span class="exec-kpi-label">Rata-rata Skor Korporat</span>
+                  <span class="exec-kpi-icon emerald">${ic("award", 18)}</span>
+                </div>
+                <div class="exec-kpi-value">${avgCorpScore > 0 ? `${avgCorpScore}<span style="font-size:14px;color:var(--ent-text-muted);font-weight:600;">/100</span>` : "—"}</div>
+                <div class="exec-kpi-foot">${results.length} sesi selesai • Pass rate ≥75: <strong>${passRate}%</strong></div>
+              </div>
+
+              <div class="exec-kpi-card">
+                <div class="exec-kpi-top">
+                  <span class="exec-kpi-label">Aktivitas Hari Ini</span>
+                  <span class="exec-kpi-icon orange">${ic("activity", 18)}</span>
+                </div>
+                <div class="exec-kpi-value">${todayCount}</div>
+                <div class="exec-kpi-foot">Total jejak audit: <strong>${allLogs.length}</strong> aktivitas</div>
+              </div>
+
+              <div class="exec-kpi-card">
+                <div class="exec-kpi-top">
+                  <span class="exec-kpi-label">SIMETA Neural AI Engine</span>
+                  <span class="exec-kpi-icon violet">${ic("brain", 18)}</span>
+                </div>
+                <div class="exec-kpi-value" style="font-size:18px;margin-top:4px;">${escHtml(String(aiCfg.model || "Gemini Pro").replace(/-preview$/i, ""))}</div>
+                <div class="exec-kpi-foot"><span style="color:#059669;font-weight:700;">● Cloudflare Proxy Terenkripsi</span></div>
+              </div>
+            </div>
+
+            <div class="exec-charts-grid">
+              <div class="exec-widget">
+                <div class="exec-widget-head">
+                  <div class="exec-widget-title">${ic("activity", 16)} Tren Aktivitas Portal (7 Hari Terakhir)</div>
+                  <button type="button" class="btn btn-outline-dark btn-sm" data-atab-jump="logs" style="padding:4px 10px;font-size:11.5px;">Buka Log</button>
+                </div>
+                ${trendSvg}
+              </div>
+
+              <div class="exec-widget">
+                <div class="exec-widget-head">
+                  <div class="exec-widget-title">${ic("chart", 16)} Kesiapan &amp; Distribusi per Grade</div>
+                  <button type="button" class="btn btn-outline-dark btn-sm" data-atab-jump="results" style="padding:4px 10px;font-size:11.5px;">Lihat Rekap</button>
+                </div>
+                ${gradeDistHtml}
+              </div>
+            </div>
+
+            <div class="exec-charts-grid" style="margin-bottom:0;">
+              <div class="exec-widget">
+                <div class="exec-widget-head">
+                  <div class="exec-widget-title">${ic("shield", 16)} Antrean Verifikasi Akun (${pendingUsers.length})</div>
+                  <button type="button" class="btn btn-outline-dark btn-sm" data-atab-jump="users" style="padding:4px 10px;font-size:11.5px;">Kelola User</button>
+                </div>
+                ${
+                  pendingUsers.length === 0
+                    ? `<div style="font-size:12.5px;color:var(--ent-text-muted);padding:12px 0;">Tidak ada akun yang menunggu verifikasi saat ini. Semua akun pegawai aktif.</div>`
+                    : `<div class="exec-recent-list">
+                        ${pendingUsers
+                          .slice(0, 5)
+                          .map(
+                            (pu) => `
+                          <div class="exec-recent-item">
+                            <div>
+                              <div style="font-weight:800;font-size:13px;color:var(--ent-text);">${escHtml(pu.full_name)}</div>
+                              <div style="font-size:11.5px;color:var(--ent-text-muted);">NIP: ${escHtml(pu.nip)} • ${escHtml(pu.grade)} • ${escHtml(pu.unit)}</div>
+                            </div>
+                            <button type="button" class="btn btn-emerald btn-sm" data-ov-verify="${pu.id}" data-nip="${escHtml(pu.nip)}">✓ Verifikasi</button>
+                          </div>
+                        `
+                          )
+                          .join("")}
+                      </div>`
+                }
+              </div>
+
+              <div class="exec-widget">
+                <div class="exec-widget-head">
+                  <div class="exec-widget-title">${ic("clock", 16)} Live Activity Stream Terbaru</div>
+                  <button type="button" class="btn btn-outline-dark btn-sm" data-atab-jump="logs" style="padding:4px 10px;font-size:11.5px;">Semua Log →</button>
+                </div>
+                <div class="exec-recent-list">
+                  ${allLogs
+                    .slice(0, 6)
+                    .map((l) => {
+                      const cm = catMeta[l.category] || { label: l.category, cls: "system" };
+                      return `
+                        <div class="exec-recent-item">
+                          <div style="min-width:0;">
+                            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                              <strong style="font-size:12.5px;color:var(--ent-text);">${escHtml(l.name)}</strong>
+                              <span class="log-cat-pill ${cm.cls}" style="padding:1px 7px;font-size:10px;">${cm.label}</span>
+                            </div>
+                            <div style="font-size:11.5px;color:var(--ent-text-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escHtml(l.action)} — ${escHtml(l.detail)}</div>
+                          </div>
+                          <span style="font-size:11px;color:var(--ent-text-muted);white-space:nowrap;flex-shrink:0;">${escHtml(formatRelativeTime(l.created_at))}</span>
+                        </div>
+                      `;
+                    })
+                    .join("")}
+                </div>
+              </div>
+            </div>
+          `
+              : adminTab === "users"
               ? `
             <div class="memo-box" style="border-left-color:var(--emerald);background:#f0fdf4;">
               <h4>Tambah Akun Pegawai / Admin Baru</h4>
@@ -4484,22 +5076,26 @@
             <div style="overflow-x:auto;">
               <table class="data-table">
                 <thead>
-                  <tr><th>Waktu</th><th>NIP</th><th>Nama</th><th>Grade</th><th>Unit</th><th>Skor</th><th>Status</th></tr>
+                  <tr><th>Waktu</th><th>NIP</th><th>Nama</th><th>Grade</th><th>Unit / Skenario</th><th>Skor</th><th>Status</th><th>Dossier</th></tr>
                 </thead>
                 <tbody>
                   ${filteredResults
                     .map(
-                      (r) => `
+                      (r, rIdx) => {
+                        const rd = r && r.details && !Array.isArray(r.details) ? r.details : null;
+                        return `
                     <tr>
-                      <td>${new Date(r.created_at).toLocaleString("id-ID")}</td>
-                      <td>${r.participant_nip}</td>
-                      <td>${r.participant_name}</td>
-                      <td><strong>${r.grade}</strong></td>
-                      <td>${r.unit}</td>
-                      <td><strong>${r.score}/100</strong></td>
-                      <td>${r.status}</td>
+                      <td style="white-space:nowrap;font-size:12px;">${new Date(r.created_at).toLocaleString("id-ID")}</td>
+                      <td style="font-family:'JetBrains Mono',monospace;font-size:12px;">${escHtml(r.participant_nip)}</td>
+                      <td><strong>${escHtml(r.participant_name)}</strong></td>
+                      <td><strong>${escHtml(r.grade)}</strong></td>
+                      <td>${escHtml((rd && rd.scenarioTitle) || r.unit)}</td>
+                      <td style="font-family:'JetBrains Mono',monospace;"><strong>${r.score}/100</strong></td>
+                      <td>${escHtml(r.status)}</td>
+                      <td><button type="button" class="btn btn-outline-dark btn-sm" data-admin-dossier="${rIdx}">Lihat Dossier</button></td>
                     </tr>
-                  `
+                  `;
+                      }
                     )
                     .join("")}
                 </tbody>
@@ -4678,13 +5274,45 @@
         </div>
       `;
 
-      document.querySelectorAll("[data-atab]").forEach((b) => {
+      document.querySelectorAll("[data-atab], [data-atab-jump]").forEach((b) => {
         b.addEventListener("click", () => {
-          adminTab = b.getAttribute("data-atab");
+          adminTab = b.getAttribute("data-atab") || b.getAttribute("data-atab-jump");
           statusMsg = "";
           draw();
         });
       });
+
+      const btnAdminReloadTop = document.getElementById("btnAdminReloadTop");
+      if (btnAdminReloadTop) {
+        btnAdminReloadTop.addEventListener("click", async () => {
+          btnAdminReloadTop.disabled = true;
+          await loadData();
+          if (window.SimetaUX) window.SimetaUX.showToast({ title: "Data Tersinkron", message: "Seluruh data user, hasil, dan log telah diperbarui.", variant: "success" });
+        });
+      }
+      const btnAdminJumpAi = document.getElementById("btnAdminJumpAi");
+      if (btnAdminJumpAi) {
+        btnAdminJumpAi.addEventListener("click", () => {
+          adminTab = "ai";
+          draw();
+        });
+      }
+
+      if (adminTab === "overview") {
+        document.querySelectorAll("[data-ov-verify]").forEach((b) => {
+          b.addEventListener("click", async () => {
+            const id = b.getAttribute("data-ov-verify");
+            const nip = b.getAttribute("data-nip");
+            const res = await window.SupabaseService.updateUser(id, { is_active: true });
+            if (res.ok) {
+              trackActivity("ADMIN", "Admin: Verifikasi User", `Memverifikasi & mengaktifkan akun NIP ${nip} dari Overview.`);
+              if (window.SimetaUX) window.SimetaUX.showToast({ title: "Akun Diverifikasi", message: `NIP ${nip} kini aktif.`, variant: "success" });
+            }
+            statusMsg = res.ok ? `✓ Akun ${nip} berhasil diverifikasi & diaktifkan.` : `✕ Gagal verifikasi: ${res.reason}`;
+            await loadData();
+          });
+        });
+      }
 
       const gf = document.getElementById("adminGradeFilter");
       if (gf) {
@@ -4856,6 +5484,23 @@
           });
         });
       } else if (adminTab === "results") {
+        document.querySelectorAll("[data-admin-dossier]").forEach((b) => {
+          b.addEventListener("click", () => {
+            const r = filteredResults[Number(b.getAttribute("data-admin-dossier"))];
+            if (r && window.SimetaAI && typeof window.SimetaAI.openSavedFeedbackModal === "function") {
+              window.SimetaAI.openSavedFeedbackModal({
+                date: new Date(r.created_at).toLocaleString("id-ID"),
+                participantName: r.participant_name,
+                participantNip: r.participant_nip,
+                grade: r.grade,
+                unit: r.unit,
+                score: r.score,
+                status: r.status,
+                details: r.details
+              });
+            }
+          });
+        });
         const btnExp = document.getElementById("btnExportCsv");
         if (btnExp) {
           btnExp.addEventListener("click", () => {
@@ -4978,13 +5623,23 @@
     await loadData();
   }
 
-  btnHome.addEventListener("click", renderHome);
+  btnHome.addEventListener("click", () => {
+    if (state.currentUser && state.currentUser.role === "admin") renderAdminPanel("overview");
+    else renderHome();
+  });
+  const btnExamBackDash = document.getElementById("btnExamBackDash");
+  if (btnExamBackDash) {
+    btnExamBackDash.addEventListener("click", () => {
+      if (state.currentUser && state.currentUser.role === "admin") renderAdminPanel("overview");
+      else renderHome();
+    });
+  }
   btnResetHome.addEventListener("click", renderHome);
   btnHistory.addEventListener("click", () => {
     trackActivity("LEARNING", "Buka Riwayat Skor", "Melihat halaman Riwayat Skor & Feedback Simulasi.");
     renderHistory();
   });
-  btnAdmin.addEventListener("click", () => renderAdminPanel("users"));
+  btnAdmin.addEventListener("click", () => renderAdminPanel("overview"));
   btnLogout.addEventListener("click", () => {
     if (state.currentUser) {
       trackActivity("AUTH", "Logout", "Keluar dari sesi portal SIMETA.");
@@ -4994,6 +5649,7 @@
       window.SimetaAI.clearAdminAuthHash();
     }
     state.currentUser = null;
+    if (window.SimetaUX) window.SimetaUX.showToast({ title: "Berhasil Keluar", message: "Sesi Anda telah diakhiri dengan aman.", variant: "info" });
     renderLogin();
   });
 
@@ -5019,7 +5675,7 @@
   initSupabaseStatus();
   updateTopbarSession();
   if (state.currentUser) {
-    if (state.currentUser.role === "admin") renderAdminPanel();
+    if (state.currentUser.role === "admin") renderAdminPanel("overview");
     else renderHome();
   } else {
     renderLogin();
