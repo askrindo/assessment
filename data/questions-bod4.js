@@ -336,39 +336,141 @@ window.DATA_BOD4 = {
   cap: [
     {
       id: "bod4-cap1",
-      competency: "Analysis & Judgment & Business Awareness",
-      prompt: "Dalam melakukan tugas dan tanggung jawab pekerjaan Anda, coba tuliskan satu keputusan baik yang pernah Anda buat dan satu keputusan yang kurang baik. Apa yang Anda lakukan berbeda dalam membuat masing-masing keputusan tersebut?",
-      indicators: ["Analysis & Judgment (mengurai akar masalah & opsi logis)", "Business Awareness (memahami dampak bisnis & profitabilitas)", "Refleksi perbaikan dari keputusan kurang baik", "Dampak terukur pada kinerja unit"]
+      no: 1,
+      competency: "Digital Savvy",
+      prompt: "Ceritakan pengalaman Anda memanfaatkan teknologi digital untuk meningkatkan efektivitas kerja tim atau menyelesaikan permasalahan operasional unit. Jelaskan pula bagaimana Anda:",
+      bullets: [
+        "Mengembangkan keahlian penggunaan perangkat atau sistem digital",
+        "Membagikan pengetahuan agar diadopsi oleh anggota tim",
+        "Menerapkan teknologi tersebut dalam pekerjaan sehari-hari."
+      ],
+      indicators: [
+        "Mengembangkan keahlian penggunaan sistem/teknologi digital secara aktif",
+        "Membagikan pengetahuan dan membimbing anggota tim menggunakan perangkat digital",
+        "Menerapkan teknologi digital secara konkret untuk memangkas hambatan operasional",
+        "Hasil peningkatan efisiensi, kecepatan SLA, atau akurasi unit yang terukur"
+      ]
     },
     {
       id: "bod4-cap2",
-      competency: "Customer Orientation & Building Partnerships",
-      prompt: "Ceritakan pengalaman Anda menangani keluhan atau perbedaan kepentingan yang tajam dengan pelanggan/Bank Mitra/unit lain hingga tercapai solusi kerja sama yang saling menguntungkan.",
-      indicators: ["Customer Orientation (responsif & fokus solusi nasabah/mitra)", "Building Partnerships (kolaborasi lintas unit/eksternal)", "Menjaga kepatuhan tanpa merusak relasi", "Kepuasan mitra/retensi bisnis meningkat"]
+      no: 2,
+      competency: "Customer Orientation",
+      prompt: "Ceritakan pengalaman Anda dalam memahami kebutuhan pelanggan (eksternal maupun internal) untuk meningkatkan kualitas layanan dan pemenuhan kebutuhan unit Anda. Jelaskan bagaimana Anda:",
+      bullets: [
+        "Cara mengidentifikasi kebutuhan dan keluhan",
+        "Cara membangun pemahaman bersama",
+        "Cara menjaga kepercayaan",
+        "Cara menindaklanjuti kebutuhan"
+      ],
+      indicators: [
+        "Mengidentifikasi kebutuhan dan keluhan pelanggan/mitra secara cepat dan akurat",
+        "Membangun pemahaman bersama terkait ekspektasi, solusi, dan koridor SLA/prosedur",
+        "Menjaga kepercayaan pelanggan melalui transparansi dan komitmen layanan",
+        "Menindaklanjuti kebutuhan hingga tuntas dengan peningkatan kepuasan yang terukur"
+      ]
     },
     {
       id: "bod4-cap3",
-      competency: "Digital Savvy & Continuous Improvement",
-      prompt: "Ceritakan inisiatif perbaikan proses kerja atau pemanfaatan perangkat/sistem digital yang Anda lakukan di unit Anda untuk memangkas hambatan operasional.",
-      indicators: ["Digital Savvy (memanfaatkan sistem/data/otomasi kerja)", "Continuous Improvement (mengidentifikasi & memperbaiki bottleneck)", "Penerapan konsisten di tim", "Efisiensi waktu/SLA/akurasi terukur"]
+      no: 3,
+      competency: "Building Partnerships",
+      prompt: "Ceritakan pengalaman Anda saat berkolaborasi dengan unit kerja lain maupun pihak eksternal untuk mencapai target bersama. Jelaskan bagaimana Anda:",
+      bullets: [
+        "Membangun dan menjaga hubungan kerja sama",
+        "Menyelaraskan tujuan dan gagasan di tengah perbedaan kepentingan",
+        "Melibatkan dan mendukung pihak terkait dalam pelaksanaan"
+      ],
+      indicators: [
+        "Membangun dan memelihara hubungan kerja sama produktif lintas unit atau eksternal",
+        "Menyelaraskan tujuan, prioritas, dan gagasan menjadi kesepakatan bersama",
+        "Melibatkan serta memberi dukungan konkret kepada mitra/unit terkait",
+        "Target kolaborasi bersama tercapai dengan dampak operasional/bisnis terukur"
+      ]
     },
     {
       id: "bod4-cap4",
-      competency: "Managing Work & Work Standards",
-      prompt: "Ceritakan bagaimana Anda mengelola beban kerja tinggi dengan tenggat ketat di unit Anda sambil memastikan standar kualitas dan kepatuhan (zero defect/audit) tetap terjaga.",
-      indicators: ["Managing Work (penjadwalan prioritas & alokasi tugas tim)", "Work Standards (tidak berkompromi pada kualitas/SOP)", "Monitoring progres harian", "SLA dan standar mutu tercapai"]
+      no: 4,
+      competency: "Business Awareness & Analysis & Judgment",
+      prompt: "Ceritakan pengalaman Anda ketika menganalisis data operasional, kondisi bisnis atau profitabilitas unit, serta berbagai faktor risiko dalam menentukan pertimbangan dan keputusan kerja. Jelaskan bagaimana Anda:",
+      bullets: [
+        "Mengolah informasi dan data untuk mengurai akar masalah",
+        "Memanfaatkan informasi bisnis serta risiko relevan lainnya",
+        "Langkah pengambilan keputusan dan siapa yang dilibatkan"
+      ],
+      indicators: [
+        "Mengolah data operasional dan fakta secara tajam untuk menemukan akar masalah (Analysis)",
+        "Mempertimbangkan dampak bisnis, efisiensi biaya, dan risiko unit (Business Awareness)",
+        "Menetapkan pertimbangan dan keputusan logis beserta pelibatan pihak terkait (Judgment)",
+        "Dampak keputusan yang terukur terhadap kinerja atau mitigasi risiko unit"
+      ]
     },
     {
       id: "bod4-cap5",
-      competency: "Coaching & Valuing Differences",
-      prompt: "Ceritakan pengalaman Anda membimbing anggota tim dengan latar belakang/gaya kerja yang beragam saat mereka mengalami kendala kinerja atau konflik internal.",
-      indicators: ["Coaching (membimbing langkah teknis & memberi umpan balik konstruktif)", "Valuing Differences (menghargai keberagaman karakter & ide tim)", "Menciptakan kolaborasi yang harmonis", "Peningkatan kompetensi & performa staf"]
+      no: 5,
+      competency: "Coaching",
+      prompt: "Ceritakan pengalaman Anda ketika melakukan coaching atau membimbing anggota tim yang mengalami kendala kinerja maupun membutuhkan peningkatan keterampilan kerja. Jelaskan bagaimana Anda:",
+      bullets: [
+        "Memberikan dukungan dalam upaya pengembangan keterampilan staf",
+        "Cara memberikan umpan balik yang konstruktif",
+        "Menerapkan langkah evaluasi perkembangan kinerja",
+        "Menjaga hubungan selagi membangun rasa percaya diri"
+      ],
+      indicators: [
+        "Memberikan dukungan, contoh praktis, dan arahan pengembangan sesuai kebutuhan staf",
+        "Menyampaikan umpan balik perilaku yang spesifik, objektif, dan membangun",
+        "Menerapkan pemantauan dan evaluasi progres kinerja secara terstruktur",
+        "Menjaga hubungan suportif sekaligus menumbuhkan kepercayaan diri & peningkatan performa staf"
+      ]
     },
     {
       id: "bod4-cap6",
-      competency: "Adaptability",
-      prompt: "Ceritakan situasi ketika terjadi perubahan mendadak (kebijakan baru, sistem baru, atau pergeseran target mendadak) dan bagaimana Anda menyesuaikan strategi tim dengan cepat.",
-      indicators: ["Adaptability (tetap tenang & fleksibel menghadapi perubahan)", "Cepat menyesuaikan rencana kerja", "Membantu tim beradaptasi tanpa panik", "Target tetap tercapai di tengah perubahan"]
+      no: 6,
+      competency: "Continuous Improvement & Adaptability",
+      prompt: "Ceritakan pengalaman Anda saat menghadapi perubahan kebijakan, target, atau sistem kerja yang mendadak sekaligus mengidentifikasi peluang perbaikan proses di unit Anda. Jelaskan bagaimana Anda:",
+      bullets: [
+        "Menyesuaikan diri dan menyikapi respons tim terhadap perubahan mendadak",
+        "Mengidentifikasi peluang perbaikan pada proses kerja yang ada",
+        "Mengelola penerapan perbaikan hingga menghasilkan solusi yang memberikan manfaat."
+      ],
+      indicators: [
+        "Menunjukkan sikap adaptif dan cepat menyesuaikan rencana kerja saat terjadi perubahan (Adaptability)",
+        "Mengidentifikasi celah inefisiensi atau peluang perbaikan berkelanjutan (Continuous Improvement)",
+        "Melibatkan tim dalam menguji dan menerapkan perbaikan proses kerja",
+        "Perbaikan menghasilkan peningkatan kinerja, waktu proses, atau mutu yang terukur"
+      ]
+    },
+    {
+      id: "bod4-cap7",
+      no: 7,
+      competency: "Valuing Differences",
+      prompt: "Ceritakan pengalaman Anda bekerja sama dan memimpin individu yang memiliki latar belakang, generasi, gaya kerja, atau cara pandang berbeda di unit kerja Anda. Jelaskan bagaimana Anda:",
+      bullets: [
+        "Menghargai perbedaan dan memastikan setiap individu dapat berpartisipasi serta berkontribusi secara optimal",
+        "Berinteraksi secara terbuka dan menjembatani perbedaan sudut pandang dalam tim"
+      ],
+      indicators: [
+        "Menghargai keberagaman latar belakang, karakter, dan gaya kerja secara adil",
+        "Tindakan nyata memastikan setiap anggota tim merasa dihargai dan berkontribusi optimal",
+        "Berinteraksi secara terbuka serta memanfaatkan perbedaan sudut pandang untuk memperkaya solusi",
+        "Terciptanya sinergi dan kolaborasi tim yang harmonis serta produktif"
+      ]
+    },
+    {
+      id: "bod4-cap8",
+      no: 8,
+      competency: "Managing Work & Work Standards",
+      prompt: "Ceritakan pengalaman Anda dalam mengatur beban kerja dengan tenggat ketat sambil memastikan standar mutu dan kepatuhan prosedur tetap terjaga. Jelaskan bagaimana Anda:",
+      bullets: [
+        "Menetapkan target, jadwal, dan prioritas pekerjaan",
+        "Merencanakan tahapan serta pembagian pemanfaatan sumber daya tim",
+        "Menerapkan kontrol kepatuhan dan standar mutu (Work Standards)",
+        "Memastikan pekerjaan selesai tepat waktu sesuai hasil yang diharapkan."
+      ],
+      indicators: [
+        "Menetapkan urutan prioritas, jadwal, dan alokasi beban kerja tim secara efektif (Managing Work)",
+        "Mengoptimalkan sumber daya dan memantau progres pekerjaan secara disiplin",
+        "Menegakkan standar kualitas, ketelitian, dan kepatuhan SOP tanpa kompromi (Work Standards)",
+        "Pekerjaan tuntas tepat waktu (SLA tercapai) dengan hasil zero-defect / terukur"
+      ]
     }
   ],
   personality: [

@@ -499,6 +499,301 @@ html {
   height: 4px;
 }
 
+/* Authentic CAP (Career Achievement Portfolio) Split Interface */
+.cap-real-shell {
+  padding: 24px 26px !important;
+}
+
+.cap-real-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+
+.cap-real-title {
+  font-size: 20px;
+  font-weight: 800;
+  color: var(--ent-text);
+  margin: 4px 0 2px;
+}
+
+.cap-real-sub {
+  font-size: 13px;
+  color: var(--ent-text-muted);
+}
+
+.cap-real-meta-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.cap-real-counter {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 12px 4px 14px;
+  border-radius: 999px;
+  background: var(--ent-surface-subtle);
+  border: 1px solid var(--ent-border-strong);
+  font-size: 13px;
+  color: var(--ent-text);
+}
+
+.cap-real-alert-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 10px 16px;
+  border-radius: 10px;
+  background: #fef7e6;
+  border: 1px solid #f5d694;
+  color: #7c4a03;
+  font-size: 13px;
+  margin-bottom: 14px;
+}
+
+[data-theme="dark"] .cap-real-alert-bar {
+  background: rgba(245, 158, 11, 0.14);
+  border-color: rgba(245, 158, 11, 0.35);
+  color: #fcd34d;
+}
+
+.cap-real-stepper {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding-bottom: 6px;
+  margin-bottom: 14px;
+}
+
+.cap-step-pill {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 11px;
+  border-radius: 999px;
+  border: 1px solid var(--ent-border-strong);
+  background: var(--ent-surface);
+  color: var(--ent-text-secondary);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.16s ease;
+}
+
+.cap-step-pill .num {
+  width: 20px;
+  height: 20px;
+  border-radius: 999px;
+  background: var(--ent-surface-subtle);
+  color: var(--ent-text);
+  font-size: 11px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 800;
+}
+
+.cap-step-pill.filled {
+  border-color: #10b981;
+}
+
+.cap-step-pill .chk {
+  color: #059669;
+  font-weight: 900;
+}
+
+.cap-step-pill .sc {
+  background: #ecfdf5;
+  color: #047857;
+  padding: 1px 6px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 800;
+}
+
+.cap-step-pill.active {
+  background: linear-gradient(135deg, #002b49 0%, #0077b6 100%);
+  border-color: transparent;
+  color: #ffffff;
+  box-shadow: 0 6px 14px -4px rgba(0, 43, 73, 0.38);
+}
+
+.cap-step-pill.active .num {
+  background: rgba(255, 255, 255, 0.22);
+  color: #ffffff;
+}
+
+.cap-step-pill.active .chk {
+  color: #6ee7b7;
+}
+
+.cap-real-tips {
+  padding: 14px 18px;
+  border-radius: 12px;
+  background: var(--ent-surface-subtle);
+  border: 1px solid var(--ent-border);
+  font-size: 13.5px;
+  line-height: 1.6;
+  color: var(--ent-text-secondary);
+  margin-bottom: 16px;
+}
+
+.cap-real-split {
+  display: grid;
+  grid-template-columns: 0.95fr 1.05fr;
+  gap: 24px;
+  padding: 22px 24px;
+  border-radius: 14px;
+  background: var(--ent-surface-subtle);
+  border: 1px solid var(--ent-border-strong);
+  align-items: start;
+}
+
+@media (max-width: 860px) {
+  .cap-real-split {
+    grid-template-columns: 1fr;
+  }
+}
+
+.cap-comp-tag {
+  display: inline-block;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(0, 119, 182, 0.12);
+  color: #0077b6;
+  margin-bottom: 10px;
+}
+
+.cap-real-prompt-text {
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.65;
+  color: var(--ent-text);
+  margin: 0 0 10px;
+}
+
+.cap-real-bullets {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.cap-real-bullets li {
+  position: relative;
+  padding-left: 16px;
+  font-size: 14.5px;
+  font-weight: 700;
+  line-height: 1.55;
+  color: var(--ent-text);
+}
+
+.cap-real-bullets li::before {
+  content: "-";
+  position: absolute;
+  left: 2px;
+  top: 0;
+  font-weight: 800;
+  color: var(--ent-text-secondary);
+}
+
+.cap-real-answer-col {
+  display: flex;
+  flex-direction: column;
+}
+
+.cap-real-textarea {
+  width: 100%;
+  min-height: 230px;
+  padding: 14px 16px;
+  border-radius: 10px 10px 4px 4px;
+  border: 1px solid var(--ent-border);
+  border-bottom: 2.5px solid #475569;
+  background: var(--ent-surface);
+  color: var(--ent-text);
+  font-family: inherit;
+  font-size: 14px;
+  line-height: 1.65;
+  resize: vertical;
+  transition: border-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.cap-real-textarea:focus {
+  outline: none;
+  border-bottom-color: #0077b6;
+  box-shadow: 0 6px 18px -6px rgba(0, 119, 182, 0.22);
+}
+
+.cap-real-save-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 8px;
+  font-size: 12px;
+}
+
+.cap-word-counter {
+  color: var(--ent-text-muted);
+  font-weight: 600;
+}
+
+.cap-saved-badge {
+  color: #059669;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.cap-saved-badge.saving {
+  color: #d97706;
+}
+
+.cap-real-nav-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 1px solid var(--ent-border);
+}
+
+.cap-btn-next-real {
+  background: linear-gradient(135deg, #c8372d 0%, #e04f3e 100%) !important;
+  color: #ffffff !important;
+  border: none !important;
+  box-shadow: 0 6px 16px -4px rgba(200, 55, 45, 0.42);
+}
+
+.cap-btn-next-real:hover {
+  filter: brightness(1.06);
+  transform: translateY(-1px);
+}
+
+.cap-eval-drawer {
+  margin-top: 18px;
+  padding-top: 18px;
+  border-top: 1.5px dashed var(--ent-border-strong);
+}
+
 /* ============================================================================
    1. ENTERPRISE APPLICATION SHELL (SIDEBAR + MAIN COLUMN + TOPBAR)
    ============================================================================ */

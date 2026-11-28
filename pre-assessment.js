@@ -523,7 +523,7 @@
             key: "cap",
             title: "Career Achievement Portfolio (CAP)",
             sub: "Menggali pengalaman kerja dan pencapaian peserta berdasarkan pengalaman nyata.",
-            count: state.examMode === "full" ? "5" : "2",
+            count: "7 Pertanyaan",
             start: pf.capStart || "-",
             end: pf.capEnd || "-",
             done: capDone,
@@ -791,7 +791,7 @@
                 </tr>
                 <tr>
                   <td><strong>Career Achievement Portofolio (CAP)</strong></td>
-                  <td>${state.examMode === "full" ? "4" : "2"}</td>
+                  <td>${(data.cap && data.cap.length) || 8} Pertanyaan</td>
                   <td>${pf.capStart}</td>
                   <td>${pf.capEnd}</td>
                   <td>

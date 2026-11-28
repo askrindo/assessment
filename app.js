@@ -2609,203 +2609,89 @@
     draw();
   }
 
-  // ======================== CAP — CAREER ACHIEVEMENT PORTFOLIO (DDI FORMAT) ========================
+  // ======================== CAP — CAREER ACHIEVEMENT PORTFOLIO (AUTHENTIC SIMETA FORMAT) ========================
   function renderCapStar(gradeId) {
     clearTimer();
     const data = GRADES[gradeId];
     const isFull = state.examMode === "full";
-    const items = shuffleArray(data.cap).slice(0, isFull ? 4 : 2);
+    const items = [...(data.cap || [])]; // Tampilkan seluruh pertanyaan asli berurutan (BOD-3: 8, BOD-4: 8, BOD-5: 7)
     const startTimeStr = new Date().toLocaleString("id-ID");
+    const draftKey = `simeta_cap_drafts_v2_${(state.currentUser && state.currentUser.nip) || "guest"}_${gradeId}`;
+
+    let drafts = items.map(() => "");
+    try {
+      const saved = JSON.parse(localStorage.getItem(draftKey) || "null");
+      if (Array.isArray(saved)) {
+        items.forEach((_, i) => {
+          if (typeof saved[i] === "string") drafts[i] = saved[i];
+        });
+      }
+    } catch {}
+
     let idx = 0;
-    let essayText = "";
-    let evaluated = false;
-    let aiCapFeedback = null;
     let finishedAll = false;
-    let scores = [];
+    let evalCache = items.map(() => null); // { local, ai }
+    let scores = items.map(() => null);
+    let saveStateText = "✓ Tersimpan";
+    let saveDebounce = null;
 
-    startTimer(isFull ? 4500 : items.length * 900, "capTimer", () => {
-      state.flowResults.cap = scores.length ? Math.round(scores.reduce((a, b) => a + b, 0) / scores.length) : 65;
-      state.preAssessment.capDone = true;
-      if (state.fullFlow) nextInFlow();
-      else renderReport();
-    });
-
-    function draw() {
-      if (finishedAll) {
-        const endTimeStr = new Date().toLocaleString("id-ID");
-        root.innerHTML = `
-          <div class="card">
-            <div class="feedback-box info" style="margin-top:0;margin-bottom:20px;">
-              Jika Anda telah sampai pada halaman ini, berarti Anda telah berhasil menyelesaikan aktivitas <strong>Pre-Assessment: Career Achievement Portfolio (CAP)</strong>. Silakan klik <strong>Next →</strong> untuk melanjutkan aktivitas berikutnya.
-            </div>
-            <div class="ddi-done-card">
-              <h2 style="color:var(--primary);margin-bottom:8px;">Selesai!</h2>
-              <p style="font-size:14px;color:var(--text-muted);margin-bottom:18px;">
-                Ini adalah akhir dari pengerjaan Career Achievement Portfolio (CAP).<br/>
-                Jawaban Anda telah tersimpan dan digunakan untuk memetakan kasus Simulasi PortrAI / Case Study.
-              </p>
-              <div style="display:flex;justify-content:center;gap:36px;font-size:13px;color:var(--text);margin-bottom:24px;flex-wrap:wrap;">
-                <div><strong>Mulai:</strong><br/>${startTimeStr}</div>
-                <div><strong>Selesai:</strong><br/>${endTimeStr}</div>
-              </div>
-              <button class="btn btn-accent" id="btnCapFinalNext" style="min-width:160px;">Next →</button>
-            </div>
-          </div>
-        `;
-        document.getElementById("btnCapFinalNext").addEventListener("click", () => {
-          if (state.preFlow) state.preFlow.capEnd = new Date().toLocaleString("id-ID");
-          if (state.inPreLobby) {
-            state.preFlow.step = "lobby";
-            openPreAssessmentLobby(gradeId);
-          } else if (state.fullFlow) nextInFlow();
-          else renderReport();
-        });
-        return;
-      }
-
-      const item = items[idx];
-      const pct = Math.round(((idx + (evaluated ? 1 : 0)) / items.length) * 100);
-
-      root.innerHTML = `
-        <div class="card">
-          <div class="assess-header">
-            <div>
-              <span class="grade-badge">${data.title} • PRE-ASSESSMENT | CAP</span>
-              <h2 style="font-size:20px;color:var(--primary);">Career Achievement Portofolio — ${item.competency}</h2>
-              <div style="font-size:13px;color:var(--text-muted);">Jawablah dengan contoh pengalaman kerja berdasarkan gambaran situasi, tindakan yang Anda lakukan saat itu, beserta hasilnya.</div>
-            </div>
-            <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
-              ${window.NetMonitor ? window.NetMonitor.badgeHtml() : `<span class="pill ${navigator.onLine ? "pill-green" : "pill-red"}" style="border:1px solid currentColor;">Connection: ${navigator.onLine ? "normal" : "terputus"}</span>`}
-              <span class="pill" style="background:#f1f5f9;color:var(--primary);">${idx + (evaluated ? 1 : 0)} of ${items.length} Questions</span>
-              <div class="timer-pill" id="capTimer">30:00</div>
-            </div>
-          </div>
-
-          <div class="progress-bar-wrap"><div class="progress-bar-fill" style="width:${pct}%"></div></div>
-
-          <div class="feedback-box info" style="margin-top:0;margin-bottom:16px;font-style:italic;font-size:13.5px;">
-            <strong>Tips:</strong> Gunakan contoh pengalaman yang nyata dan relevan, serta ceritakan secara konkret apa yang terjadi, peran yang Anda jalankan, langkah yang Anda ambil, dan hasil yang berhasil dicapai. Semakin spesifik dan lengkap jawaban Anda, semakin baik gambaran yang dapat diperoleh dari pengalaman kerja Anda!
-          </div>
-
-          ${
-            !evaluated
-              ? `
-            <div class="cap-ddi-box">
-              <div>
-                <div style="font-size:12px;font-weight:800;color:var(--accent);text-transform:uppercase;margin-bottom:6px;">Pertanyaan Pengalaman Kerja</div>
-                <p style="font-size:14.5px;font-weight:600;color:var(--primary);line-height:1.65;">${item.prompt}</p>
-              </div>
-              <div>
-                <label style="font-size:12.5px;font-weight:700;color:var(--text-muted);display:block;margin-bottom:6px;">Gunakan kolom berikut untuk menceritakan pengalaman Anda (Situasi, Peran, Tindakan, &amp; Hasil):</label>
-                <textarea class="textarea-box" id="capEssayInput" style="min-height:200px;" placeholder="Ceritakan secara konkret: situasi yang terjadi, peran Anda, tindakan nyata yang Anda lakukan ('Saya...'), serta hasil terukur yang dicapai...">${essayText}</textarea>
-              </div>
-            </div>
-            <div style="display:flex;justify-content:flex-end;margin-top:16px;">
-              <button class="btn btn-primary" id="btnEvalCap">Simpan &amp; Evaluasi Jawaban</button>
-            </div>
-          `
-              : renderCapEval(item)
-          }
-        </div>
-      `;
-
-      if (!evaluated) {
-        document.getElementById("btnEvalCap").addEventListener("click", async () => {
-          essayText = document.getElementById("capEssayInput").value.trim();
-          if (essayText.length < 40) {
-            window.SimetaDialog.alert({
-              variant: "warning",
-              icon: "edit",
-              badge: "VALIDASI CAP (STAR)",
-              title: "Cerita Pengalaman Terlalu Singkat",
-              message: "Mohon ceritakan pengalaman kerja Anda minimal 40 karakter mencakup Situasi/Tugas, Tindakan (Action), dan Hasil (Result).",
-              confirmText: "Lengkapi Jawaban"
-            });
-            return;
-          }
-          const btn = document.getElementById("btnEvalCap");
-          if (btn) {
-            btn.disabled = true;
-            btn.textContent = "🧠 AI Assessor Menganalisis STAR & BARS...";
-          }
-          aiCapFeedback = null;
-          if (window.SimetaAI && typeof window.SimetaAI.evaluateSingleExercise === "function") {
-            aiCapFeedback = await window.SimetaAI.evaluateSingleExercise({
-              type: "Career Achievement Portfolio (CAP — STAR)",
-              prompt: item.prompt,
-              competency: item.competency,
-              answerText: essayText,
-              gradeId,
-              indicators: item.indicators || []
-            });
-          }
-          evaluated = true;
-          draw();
-        });
-      } else {
-        document.getElementById("btnNextCap").addEventListener("click", () => {
-          if (idx + 1 < items.length) {
-            idx++;
-            essayText = "";
-            aiCapFeedback = null;
-            evaluated = false;
-            draw();
-          } else {
-            clearTimer();
-            state.flowResults.cap = Math.round(scores.reduce((a, b) => a + b, 0) / scores.length);
-            state.preAssessment.capDone = true;
-            if (state.preFlow) state.preFlow.capEnd = new Date().toLocaleString("id-ID");
-            persistPreProgress(gradeId);
-            finishedAll = true;
-            draw();
-          }
-        });
-      }
+    function persistDrafts() {
+      try {
+        localStorage.setItem(draftKey, JSON.stringify(drafts));
+      } catch {}
     }
 
-    function renderCapEval(item) {
-      const cleanTxt = essayText.trim();
+    function buildFullPrompt(item) {
+      const bulletsTxt = Array.isArray(item.bullets) && item.bullets.length ? "\n- " + item.bullets.join("\n- ") : "";
+      return `${item.prompt}${bulletsTxt}`;
+    }
+
+    function analyzeCapLocally(item, text) {
+      const cleanTxt = String(text || "").trim();
       const lowerTxt = cleanTxt.toLowerCase();
       const wordList = cleanTxt.split(/\s+/).filter(Boolean);
       const totalWords = wordList.length;
       const uniqueRatio = totalWords > 0 ? new Set(wordList.map((w) => w.toLowerCase().replace(/[^a-z0-9]/g, ""))).size / totalWords : 0;
       const isSpammy = totalWords >= 12 && uniqueRatio < 0.42;
 
-      // 1. Evaluasi 4 Pilar STAR secara terpisah
-      const hasSituation = /(ketika|saat|pada tahun|di unit|di cabang|menghadapi|terjadi|kendala|masalah|tantangan|kondisi|lonjakan|krisis|proyek|penurunan|selisih|backlog)/i.test(lowerTxt);
-      const hasTask = /(peran|tanggung jawab|ditugaskan|sebagai|memimpin|menangani|tugas|kewajiban|diamanahkan|koordinator|pic|target saya|harus memastikan)/i.test(lowerTxt);
+      const hasSituation = /(ketika|saat|pada tahun|di unit|di cabang|di kantor|menghadapi|terjadi|kendala|masalah|tantangan|kondisi|lonjakan|krisis|proyek|penurunan|selisih|backlog|wilayah kerja|situasi)/i.test(lowerTxt);
+      const hasTask = /(peran|tanggung jawab|ditugaskan|sebagai|memimpin|menangani|tugas|kewajiban|diamanahkan|koordinator|pic|target saya|harus memastikan|branch manager|kepala|manajer|staf|officer)/i.test(lowerTxt);
       const hasFirstPerson = /\bsaya\b/i.test(lowerTxt);
-      const hasActionVerb = /(melakukan|menyusun|membuat|mengajak|berdiskusi|membimbing|menganalisis|menerapkan|mengkoordinasi|mengevaluasi|memperbaiki|memberikan|merancang|memetakan|memutuskan|mengubah|memastikan|mengedukasi|mengembangkan|mengarahkan|memonitor|mengusulkan|memfasilitasi)/i.test(lowerTxt);
+      const hasActionVerb = /(melakukan|menyusun|membuat|mengajak|berdiskusi|membimbing|menganalisis|menerapkan|mengkoordinasi|mengevaluasi|memperbaiki|memberikan|merancang|memetakan|memutuskan|mengubah|memastikan|mengedukasi|mengembangkan|mengarahkan|memonitor|mengusulkan|memfasilitasi|mengikuti|membagikan|melibatkan|menyelaraskan|mengolah|mengatur|menetapkan)/i.test(lowerTxt);
       const hasAction = hasFirstPerson && hasActionVerb;
       const hasNumbers = /\d+/.test(cleanTxt);
-      const hasResultWord = /(hasil|dampak|meningkat|turun|berhasil|tercapai|efisien|solusi|selesai|membaik|hemat|naik|berkurang|zero|tepat waktu|sla|produktif|puas|tuntas)/i.test(lowerTxt);
+      const hasResultWord = /(hasil|dampak|meningkat|turun|berhasil|tercapai|efisien|solusi|selesai|membaik|hemat|naik|berkurang|zero|tepat waktu|sla|produktif|puas|tuntas|manfaat|optimal|kepercayaan)/i.test(lowerTxt);
       const hasResult = hasResultWord && hasNumbers;
 
-      // 2. Evaluasi Relevansi terhadap Indikator Kompetensi Soal (Anti Jawaban Melenceng)
       const compSynonyms = {
-        coaching: ["bimbing", "latih", "mentor", "umpan balik", "feedback", "kembang", "diskusi", "arahkan", "staf", "tim", "performa", "evaluasi", "sharing"],
-        valuing: ["beda", "beragam", "karakter", "pendapat", "perspektif", "inklusif", "hargai", "latar belakang", "harmonis", "terbuka", "masukan"],
-        differences: ["beda", "beragam", "karakter", "pendapat", "perspektif", "inklusif", "hargai", "latar belakang", "harmonis"],
-        digital: ["digital", "aplikasi", "sistem", "otomasi", "otomatis", "dashboard", "excel", "data", "teknologi", "online", "software", "web", "template"],
-        customer: ["pelanggan", "nasabah", "klien", "mitra", "layanan", "komplain", "keluhan", "puas", "solusi", "kebutuhan", "respon"],
-        business: ["biaya", "efisien", "efisiensi", "untung", "profit", "margin", "anggaran", "sumber daya", "target", "pendapatan", "nilai", "bisnis", "hemat"],
-        analysis: ["analisis", "analisa", "data", "akar", "penyebab", "evaluasi", "alternatif", "opsi", "risiko", "hitung", "banding", "temuan"],
-        judgment: ["keputusan", "putus", "pertimbang", "alternatif", "risiko", "solusi", "tepat", "prioritas"],
-        decision: ["keputusan", "putus", "rekomendasi", "risiko", "dampak", "pertimbang", "pilih", "langkah"],
-        managing: ["prioritas", "jadwal", "waktu", "timeline", "deadline", "sla", "target", "bagi", "tugas", "pantau", "monitoring", "sistematis"],
-        planning: ["rencana", "prioritas", "jadwal", "timeline", "pic", "koordinasi", "alokasi", "target", "monitoring"],
-        collaboration: ["kolaborasi", "kerja sama", "kerjasama", "koordinasi", "sinergi", "lintas", "tim", "bersama", "libatkan", "mitra"],
-        partnerships: ["mitra", "kerja sama", "kerjasama", "kolaborasi", "sinergi", "lintas", "stakeholder", "win-win"],
-        quality: ["teliti", "akurat", "akurasi", "standar", "sop", "cek", "verifikasi", "error", "kesalahan", "kualitas", "audit", "zero"],
-        adaptability: ["adaptasi", "ubah", "perubahan", "mendadak", "fleksibel", "sesuai", "baru", "cepat", "transisi"],
-        improvement: ["perbaikan", "tingkat", "inovasi", "baru", "efektif", "cepat", "pangkas", "proses", "solusi", "efisien"],
-        change: ["perubahan", "transformasi", "transisi", "sosialisasi", "dukung", "adaptasi", "komunikasi", "resistensi"],
-        inspiring: ["inspirasi", "motivasi", "semangat", "visi", "teladan", "dorong", "apresiasi", "tim"],
-        driving: ["target", "hasil", "kpi", "capai", "tuntas", "eksekusi", "komitmen", "prestasi"],
-        innovation: ["inovasi", "ide", "baru", "kreatif", "terobosan", "solusi", "perbaikan", "uji coba"]
+        coaching: ["bimbing", "latih", "mentor", "umpan balik", "feedback", "kembang", "diskusi", "arahkan", "staf", "pegawai", "tim", "performa", "evaluasi", "sharing", "percaya diri", "coaching"],
+        developing: ["kembang", "pelatihan", "bimbing", "potensi", "kelebihan", "kekurangan", "evaluasi", "dukung", "pegawai"],
+        valuing: ["beda", "beragam", "keberagaman", "karakter", "pendapat", "perspektif", "inklusif", "inklusivitas", "hargai", "latar belakang", "budaya", "harmonis", "terbuka", "masukan", "generasi"],
+        inclusive: ["beda", "beragam", "keberagaman", "inklusif", "inklusivitas", "partisipasi", "kontribusi", "latar belakang", "budaya", "cara pandang", "hargai", "adil", "terbuka", "interaksi"],
+        differences: ["beda", "beragam", "karakter", "pendapat", "perspektif", "inklusif", "hargai", "latar belakang", "budaya", "harmonis", "generasi"],
+        digital: ["digital", "aplikasi", "sistem", "otomasi", "otomatis", "dashboard", "excel", "data", "teknologi", "online", "software", "web", "template", "pelatihan", "sharing", "pengetahuan", "keahlian"],
+        awareness: ["digital", "teknologi", "aplikasi", "sistem", "belajar", "pelatihan", "bisnis", "biaya", "efisiensi", "profit"],
+        customer: ["pelanggan", "nasabah", "klien", "mitra", "layanan", "komplain", "keluhan", "puas", "solusi", "kebutuhan", "respon", "kepercayaan", "tindak", "pemahaman", "eksternal", "internal"],
+        business: ["biaya", "efisien", "efisiensi", "untung", "profit", "margin", "anggaran", "sumber daya", "target", "pendapatan", "nilai", "bisnis", "hemat", "keuangan", "industri", "performa", "informasi"],
+        analysis: ["analisis", "analisa", "data", "informasi", "olah", "akar", "penyebab", "evaluasi", "alternatif", "opsi", "risiko", "hitung", "banding", "temuan"],
+        judgment: ["keputusan", "putus", "pertimbang", "alternatif", "risiko", "solusi", "tepat", "prioritas", "libatkan"],
+        decision: ["keputusan", "putus", "rekomendasi", "risiko", "dampak", "pertimbang", "pilih", "langkah", "informasi", "keuangan", "libatkan"],
+        managing: ["prioritas", "jadwal", "waktu", "timeline", "deadline", "sla", "target", "bagi", "tugas", "pantau", "monitoring", "sistematis", "sumber daya", "tahapan"],
+        planning: ["rencana", "merencanakan", "prioritas", "peluang", "jadwal", "timeline", "tahapan", "pic", "koordinasi", "alokasi", "sumber daya", "target", "monitoring"],
+        collaboration: ["kolaborasi", "kerja sama", "kerjasama", "koordinasi", "sinergi", "lintas", "tim", "bersama", "libatkan", "mitra", "dukung", "selaras", "hubungan"],
+        fostering: ["kolaborasi", "kerja sama", "kerjasama", "rekan", "tim", "bantu", "dukung", "komunikasi", "bersama", "lintas"],
+        partnerships: ["mitra", "kerja sama", "kerjasama", "kolaborasi", "sinergi", "lintas", "stakeholder", "win-win", "eksternal", "internal", "selaras", "hubungan", "dukung"],
+        quality: ["teliti", "akurat", "akurasi", "standar", "sop", "cek", "verifikasi", "error", "kesalahan", "kualitas", "audit", "zero", "checklist"],
+        standards: ["standar", "sop", "kepatuhan", "mutu", "kualitas", "teliti", "prosedur", "audit", "kontrol", "zero"],
+        adaptability: ["adaptasi", "ubah", "perubahan", "mendadak", "fleksibel", "sesuai", "menyesuaikan", "baru", "cepat", "transisi"],
+        improvement: ["perbaikan", "tingkat", "inovasi", "baru", "efektif", "cepat", "pangkas", "proses", "solusi", "efisien", "peluang", "manfaat"],
+        change: ["perubahan", "transformasi", "transisi", "sosialisasi", "dukung", "adaptasi", "komunikasi", "resistensi", "respons", "pandangan", "manfaat"],
+        inspiring: ["inspirasi", "motivasi", "semangat", "visi", "teladan", "dorong", "apresiasi", "tim", "percaya diri"],
+        driving: ["target", "hasil", "kpi", "capai", "tuntas", "eksekusi", "komitmen", "prestasi", "peluang", "prioritas", "diharapkan"],
+        innovation: ["inovasi", "inovatif", "ide", "pendekatan", "baru", "berbeda", "kreatif", "terobosan", "eksplorasi", "solusi", "perbaikan", "peluang", "manfaat"]
       };
 
-      const stopWords = new Set(["yang", "dan", "atau", "dengan", "untuk", "dalam", "pada", "dari", "secara", "agar", "serta", "dapat", "oleh", "tetap", "lebih", "sangat", "kerja", "tugas", "hasil", "jelas", "nyata", "tepat", "baik"]);
+      const stopWords = new Set(["yang", "dan", "atau", "dengan", "untuk", "dalam", "pada", "dari", "secara", "agar", "serta", "dapat", "oleh", "tetap", "lebih", "sangat", "kerja", "tugas", "hasil", "jelas", "nyata", "tepat", "baik", "cara", "anda"]);
 
       const indicatorResults = (item.indicators || []).map((ind) => {
         const indLower = ind.toLowerCase();
@@ -2825,8 +2711,7 @@
         expanded.forEach((kw) => {
           if (lowerTxt.includes(kw)) hits++;
         });
-        // Indikator tentang angka/terukur wajib ada angka
-        const needsMetric = /(terukur|angka|sla|biaya|efisiensi|metrik|zero-error)/i.test(indLower);
+        const needsMetric = /(terukur|angka|sla|biaya|efisiensi|metrik|zero-error|zero-defect)/i.test(indLower);
         const needsSelf = /(pribadi|'saya'|"saya")/i.test(indLower);
         let matched = hits >= 2;
         if (needsMetric) matched = hasNumbers && (hasResultWord || hits >= 1);
@@ -2838,115 +2723,456 @@
       const matchedIndCount = indicatorResults.filter((r) => r.matched).length;
       const totalIndCount = Math.max(1, indicatorResults.length);
 
-      // 3. Perhitungan Skor Transparan: STAR (/45) + Relevansi Indikator (/35) + Elaborasi (/20)
       const starScore =
         (hasSituation ? 10 : 3) +
         (hasTask ? 8 : 2) +
         (hasAction ? 14 : hasFirstPerson ? 8 : 2) +
-        (hasResult ? 13 : hasResultWord || hasNumbers ? 7 : 2); // max 45
+        (hasResult ? 13 : hasResultWord || hasNumbers ? 7 : 2);
 
-      const relScore = Math.round((matchedIndCount / totalIndCount) * 35); // max 35
-      const elabScore = totalWords >= 80 ? 20 : totalWords >= 55 ? 16 : totalWords >= 35 ? 11 : 6; // max 20
+      const relScore = Math.round((matchedIndCount / totalIndCount) * 35);
+      const elabScore = totalWords >= 80 ? 20 : totalWords >= 55 ? 16 : totalWords >= 35 ? 11 : 6;
 
       let score = starScore + relScore + elabScore;
-      if (matchedIndCount === 0) score = Math.min(score, 48); // penalti keras jika melenceng dari kompetensi
-      if (isSpammy) score = Math.min(score, 32); // penalti keras jika spam/pengulangan
+      if (totalWords < 10) score = Math.min(score, 24);
+      if (matchedIndCount === 0) score = Math.min(score, 48);
+      if (isSpammy) score = Math.min(score, 32);
       score = Math.min(98, Math.max(20, score));
 
-      scores[idx] = score;
-      if (!state.flowResults.capTelemetry) state.flowResults.capTelemetry = [];
-      state.flowResults.capTelemetry[idx] = {
-        competency: item.competency,
-        words: totalWords,
+      const probingList = [];
+      if (isSpammy) probingList.push("Terdeteksi banyak pengulangan kata. Tuliskan pengalaman kerja nyata dengan kalimat yang runtut dan variatif.");
+      if (matchedIndCount === 0) probingList.push(`Isi cerita Anda belum relevan dengan kompetensi <strong>${item.competency}</strong>. Fokuskan cerita pada perilaku yang diminta pada poin-poin pertanyaan di sebelah kiri.`);
+      if (!hasSituation) probingList.push("<strong>Situation (S):</strong> Jelaskan konteks masalah/tantangan nyata yang terjadi (kapan, di unit mana, apa kendalanya).");
+      if (!hasTask) probingList.push("<strong>Task (T):</strong> Pertegas peran dan tanggung jawab spesifik Anda dalam situasi tersebut.");
+      if (!hasFirstPerson) probingList.push("<strong>Action (A):</strong> Perjelas kontribusi pribadi Anda menggunakan kata <em>'Saya...'</em> (bukan hanya 'kami/tim').");
+      else if (!hasActionVerb) probingList.push("<strong>Action (A):</strong> Sebutkan langkah konkret yang Anda lakukan sesuai poin pertanyaan.");
+      if (!hasNumbers) probingList.push("<strong>Result (R — Metrik):</strong> Cantumkan angka dampak terukur (persentase perbaikan, rupiah, jumlah berkas, atau SLA hari).");
+      else if (!hasResultWord) probingList.push("<strong>Result (R — Dampak):</strong> Tegaskan hasil akhir yang berubah setelah tindakan Anda (meningkat/menurun/berhasil).");
+
+      const missedInds = indicatorResults.filter((r) => !r.matched).map((r) => r.text);
+      if (missedInds.length > 0 && matchedIndCount > 0) {
+        probingList.push(`Poin kompetensi yang belum tampak jelas di tulisan Anda: <em>${missedInds.join("; ")}</em>.`);
+      }
+
+      return {
+        totalWords,
         hasSituation,
         hasTask,
         hasFirstPerson,
         hasAction,
         hasNumbers,
         hasResultWord,
+        hasResult,
+        indicatorResults,
         matchedIndCount,
         totalIndCount,
+        starScore,
+        relScore,
+        elabScore,
         isSpammy,
-        score
+        score,
+        probingList
       };
+    }
 
-      const probingList = [];
-      if (isSpammy) probingList.push("Terdeteksi banyak pengulangan kata. Tuliskan pengalaman kerja nyata dengan kalimat yang runtut dan variatif.");
-      if (matchedIndCount === 0) probingList.push(`Isi cerita Anda belum relevan dengan kompetensi <strong>${item.competency}</strong>. Fokuskan cerita pada perilaku yang sesuai dengan indikator kompetensi di atas.`);
-      if (!hasSituation) probingList.push("<strong>Situation (S):</strong> Jelaskan konteks masalah/tantangan nyata yang terjadi (kapan, di unit mana, apa kendalanya).");
-      if (!hasTask) probingList.push("<strong>Task (T):</strong> Pertegas peran dan tanggung jawab spesifik Anda dalam situasi tersebut.");
-      if (!hasFirstPerson) probingList.push("<strong>Action (A):</strong> Perjelas kontribusi pribadi Anda menggunakan kata <em>'Saya...'</em> (bukan hanya 'kami/tim').");
-      else if (!hasActionVerb) probingList.push("<strong>Action (A):</strong> Sebutkan langkah konkret yang Anda lakukan (misalnya: saya menganalisis, saya membimbing, saya merancang).");
-      if (!hasNumbers) probingList.push("<strong>Result (R — Metrik):</strong> Cantumkan angka dampak terukur (persentase perbaikan, rupiah, jumlah berkas, atau SLA hari).");
-      else if (!hasResultWord) probingList.push("<strong>Result (R — Dampak):</strong> Tegaskan hasil akhir yang berubah setelah tindakan Anda (meningkat/menurun/berhasil).");
+    function finalizeAllCapScores() {
+      if (!state.flowResults.capTelemetry) state.flowResults.capTelemetry = [];
+      items.forEach((it, i) => {
+        const txt = String(drafts[i] || "").trim();
+        if (!evalCache[i]) {
+          const local = txt.length >= 15 ? analyzeCapLocally(it, txt) : null;
+          if (local) {
+            evalCache[i] = { local, ai: null };
+            scores[i] = local.score;
+          } else {
+            scores[i] = 0;
+          }
+        }
+        const ev = evalCache[i];
+        const finalSc = ev ? (ev.ai && ev.ai.score100 ? Math.round((ev.local.score + Number(ev.ai.score100)) / 2) : ev.local.score) : 0;
+        scores[i] = finalSc;
+        state.flowResults.capTelemetry[i] = ev
+          ? {
+              competency: it.competency,
+              words: ev.local.totalWords,
+              hasSituation: ev.local.hasSituation,
+              hasTask: ev.local.hasTask,
+              hasFirstPerson: ev.local.hasFirstPerson,
+              hasAction: ev.local.hasAction,
+              hasNumbers: ev.local.hasNumbers,
+              hasResultWord: ev.local.hasResultWord,
+              matchedIndCount: ev.local.matchedIndCount,
+              totalIndCount: ev.local.totalIndCount,
+              isSpammy: ev.local.isSpammy,
+              score: finalSc
+            }
+          : { competency: it.competency, words: 0, score: 0 };
+      });
+      const answeredScores = scores.filter((s) => typeof s === "number" && s > 0);
+      const avgCap = answeredScores.length
+        ? Math.round(scores.reduce((a, b) => a + (Number(b) || 0), 0) / items.length)
+        : 0;
+      state.flowResults.cap = avgCap;
+      state.preAssessment.capDone = true;
+      if (state.preFlow) state.preFlow.capEnd = new Date().toLocaleString("id-ID");
+      persistPreProgress(gradeId);
+      try {
+        localStorage.removeItem(draftKey);
+      } catch {}
+      trackActivity("ASSESSMENT", `Selesai CAP ${gradeId}`, `Menyelesaikan ${answeredScores.length}/${items.length} pertanyaan CAP (${gradeId}) dengan skor rata-rata ${avgCap}/100.`, { gradeId, score: avgCap });
+      return avgCap;
+    }
 
-      const missedInds = indicatorResults.filter((r) => !r.matched).map((r) => r.text);
-      if (missedInds.length > 0 && matchedIndCount > 0) {
-        probingList.push(`Indikator kompetensi yang belum tampak jelas di tulisan Anda: <em>${missedInds.join("; ")}</em>.`);
+    startTimer(isFull ? 4500 : 3600, "capTimer", () => {
+      finalizeAllCapScores();
+      finishedAll = true;
+      draw();
+    });
+
+    function draw() {
+      if (finishedAll) {
+        const endTimeStr = new Date().toLocaleString("id-ID");
+        const avgCap = Number(state.flowResults.cap) || 0;
+        const tel = state.flowResults.capTelemetry || [];
+        root.innerHTML = `
+          <div class="card">
+            <div class="feedback-box info" style="margin-top:0;margin-bottom:20px;">
+              Jika Anda telah sampai pada halaman ini, berarti Anda telah berhasil menyelesaikan aktivitas <strong>${gradeId === "BOD-5" ? "Virtual Assessment" : "Pre-Assessment"}: Career Achievement Portfolio (CAP) — ${data.title}</strong>. Silakan klik <strong>Next →</strong> untuk melanjutkan aktivitas berikutnya.
+            </div>
+            <div class="ddi-done-card" style="padding:28px 24px;">
+              <h2 style="color:var(--primary);margin-bottom:6px;">Selesai!</h2>
+              <p style="font-size:14px;color:var(--text-muted);margin-bottom:14px;">
+                Seluruh <strong>${items.length} Pertanyaan</strong> Career Achievement Portfolio (CAP) telah tersimpan &amp; dievaluasi berdasarkan struktur <strong>STAR</strong> serta kompetensi <strong>${gradeId}</strong>.
+              </p>
+              <div class="score-big" style="margin-bottom:14px;">${avgCap}<span style="font-size:16px;color:var(--text-muted);">/100</span></div>
+              <div style="display:flex;justify-content:center;gap:36px;font-size:13px;color:var(--text);margin-bottom:20px;flex-wrap:wrap;">
+                <div><strong>Mulai:</strong><br/>${startTimeStr}</div>
+                <div><strong>Selesai:</strong><br/>${endTimeStr}</div>
+              </div>
+
+              <div class="rubric-grid" style="text-align:left;margin-bottom:22px;">
+                ${items
+                  .map((it, i) => {
+                    const sc = Number(scores[i]) || 0;
+                    const t = tel[i] || {};
+                    const ok = sc >= 75;
+                    return `
+                      <div class="rubric-item" style="border-left:3px solid ${sc === 0 ? "#cbd5e1" : ok ? "#10b981" : "#f59e0b"};">
+                        <label style="color:${sc === 0 ? "#64748b" : ok ? "#047857" : "#b45309"};">Soal ${i + 1} • ${sc > 0 ? `${sc}/100` : "Belum Diisi"}</label>
+                        <div style="font-size:13px;font-weight:700;color:var(--primary);">${it.competency}</div>
+                        <div style="font-size:11.5px;color:var(--text-muted);margin-top:3px;">${t.words || 0} kata ${t.matchedIndCount !== undefined ? `• Indikator ${t.matchedIndCount}/${t.totalIndCount}` : ""}</div>
+                      </div>
+                    `;
+                  })
+                  .join("")}
+              </div>
+
+              <button class="btn btn-accent" id="btnCapFinalNext" style="min-width:180px;">Next →</button>
+            </div>
+          </div>
+        `;
+        document.getElementById("btnCapFinalNext").addEventListener("click", () => {
+          if (state.preFlow) state.preFlow.capEnd = new Date().toLocaleString("id-ID");
+          if (state.inPreLobby) {
+            state.preFlow.step = "lobby";
+            openPreAssessmentLobby(gradeId);
+          } else if (state.fullFlow) nextInFlow();
+          else renderReport();
+        });
+        return;
       }
 
-      return `
-        <div class="feedback-box">
-          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+      const item = items[idx];
+      const curText = drafts[idx] || "";
+      const curWords = curText.trim() ? curText.trim().split(/\s+/).length : 0;
+      const filledCount = drafts.filter((d) => String(d || "").trim().length >= 30).length;
+      const ringPct = Math.round(((idx + 1) / items.length) * 100);
+      const ringR = 13;
+      const ringCirc = 2 * Math.PI * ringR;
+      const ringDash = ((ringPct / 100) * ringCirc).toFixed(1);
+      const curEval = evalCache[idx];
+      const bulletsHtml =
+        Array.isArray(item.bullets) && item.bullets.length
+          ? `<ul class="cap-real-bullets">${item.bullets.map((b) => `<li>${b}</li>`).join("")}</ul>`
+          : "";
+
+      root.innerHTML = `
+        <div class="card cap-real-shell">
+          <!-- Authentic Top Header matching [Askrindo] Pre Assessment -->
+          <div class="cap-real-header">
             <div>
-              <strong>Evaluasi Bukti Perilaku CAP — Analisis STAR &amp; Relevansi Kompetensi</strong>
-              <div style="font-size:12.5px;color:var(--text-muted);margin-top:2px;">
-                Jumlah kata: <strong>${totalWords}</strong> • Indikator terbukti: <strong>${matchedIndCount}/${totalIndCount}</strong> • Rincian: STAR ${starScore}/45 · Relevansi ${relScore}/35 · Elaborasi ${elabScore}/20
+              <span class="grade-badge">${gradeId === "BOD-5" ? "[Askrindo] Virtual Assessment BOD-5" : `[Askrindo] Pre Assessment ${gradeId}`}</span>
+              <h2 class="cap-real-title">Career Achievement Portfolio (CAP)</h2>
+              <div class="cap-real-sub">Kompetensi Target: <strong>${item.competency}</strong> • ${data.title}</div>
+            </div>
+            <div class="cap-real-meta-right">
+              <div class="cap-real-counter">
+                <strong>${idx + 1} dari ${items.length} Pertanyaan</strong>
+                <svg viewBox="0 0 34 34" width="30" height="30" aria-hidden="true">
+                  <circle cx="17" cy="17" r="${ringR}" fill="none" stroke="#e2e8f0" stroke-width="3.4"/>
+                  <circle cx="17" cy="17" r="${ringR}" fill="none" stroke="#c8372d" stroke-width="3.4" stroke-linecap="round"
+                    stroke-dasharray="${ringDash} ${ringCirc.toFixed(1)}" transform="rotate(-90 17 17)"/>
+                </svg>
+              </div>
+              ${window.NetMonitor ? window.NetMonitor.badgeHtml() : `<span class="pill ${navigator.onLine ? "pill-green" : "pill-red"}" style="border:1px solid currentColor;">Koneksi: ${navigator.onLine ? "normal" : "terputus"}</span>`}
+            </div>
+          </div>
+
+          <!-- Authentic Amber Time Strip -->
+          <div class="cap-real-alert-bar">
+            <span>⚠ Sesi CAP berlangsung • <strong>${filledCount}/${items.length}</strong> pertanyaan terisi (Auto-Save aktif)</span>
+            <div style="display:flex;align-items:center;gap:8px;">
+              <span style="font-size:12px;">Sisa Waktu:</span>
+              <div class="timer-pill" id="capTimer" style="padding:3px 10px;font-size:12.5px;">60:00</div>
+            </div>
+          </div>
+
+          <!-- Numbered Question Stepper -->
+          <div class="cap-real-stepper" role="tablist" aria-label="Navigasi Pertanyaan CAP">
+            ${items
+              .map((it, i) => {
+                const isAct = i === idx;
+                const isFilled = String(drafts[i] || "").trim().length >= 30;
+                const evSc = evalCache[i] ? scores[i] : null;
+                return `
+                  <button type="button" class="cap-step-pill ${isAct ? "active" : ""} ${isFilled ? "filled" : ""}" data-cap-jump="${i}" title="Soal ${i + 1}: ${it.competency}">
+                    <span class="num">${i + 1}</span>
+                    <span class="lbl">${it.competency.split("&")[0].trim()}</span>
+                    ${evSc ? `<span class="sc">${evSc}</span>` : isFilled ? `<span class="chk">✓</span>` : ""}
+                  </button>
+                `;
+              })
+              .join("")}
+          </div>
+
+          <!-- Exact Verbatim Tips Box from Real Assessment -->
+          <div class="cap-real-tips">
+            <em><strong>Tips:</strong> Gunakan contoh pengalaman yang nyata dan relevan, serta ceritakan secara konkret apa yang terjadi, peran yang Anda jalankan, langkah yang Anda ambil, dan hasil yang berhasil dicapai. Semakin spesifik dan lengkap jawaban Anda, semakin baik gambaran yang dapat diperoleh dari pengalaman kerja Anda!</em>
+          </div>
+
+          <!-- Authentic 2-Column Split Question & Answer Stage -->
+          <div class="cap-real-split">
+            <div class="cap-real-prompt-col">
+              <div class="cap-comp-tag">SOAL ${idx + 1} • ${item.competency}</div>
+              <p class="cap-real-prompt-text">${item.prompt}</p>
+              ${bulletsHtml}
+            </div>
+            <div class="cap-real-answer-col">
+              <textarea
+                class="cap-real-textarea"
+                id="capEssayInput"
+                placeholder="Ceritakan pengalaman nyata Anda di sini (Situasi, Peran, Langkah Konkret 'Saya...', dan Hasil Terukur sesuai poin-poin di samping)..."
+              >${escH(curText)}</textarea>
+              <div class="cap-real-save-row">
+                <span id="capWordCount" class="cap-word-counter">${curWords} kata</span>
+                <span id="capSaveBadge" class="cap-saved-badge">${curText.trim() ? saveStateText : "Siap mengetik"}</span>
               </div>
             </div>
-            <div class="score-big">${score}<span style="font-size:16px;color:var(--text-muted);">/100</span></div>
           </div>
-          <div class="tag-row" style="margin-top:10px;">
-            <span class="tag" style="background:${hasSituation ? "var(--emerald-soft)" : "var(--rose-soft)"};color:${hasSituation ? "#065f46" : "#991b1b"};">${hasSituation ? "✓" : "✕"} S: Situasi</span>
-            <span class="tag" style="background:${hasTask ? "var(--emerald-soft)" : "var(--rose-soft)"};color:${hasTask ? "#065f46" : "#991b1b"};">${hasTask ? "✓" : "✕"} T: Peran/Tugas</span>
-            <span class="tag" style="background:${hasAction ? "var(--emerald-soft)" : "var(--rose-soft)"};color:${hasAction ? "#065f46" : "#991b1b"};">${hasAction ? "✓" : "✕"} A: Tindakan ("Saya")</span>
-            <span class="tag" style="background:${hasResult ? "var(--emerald-soft)" : "var(--rose-soft)"};color:${hasResult ? "#065f46" : "#991b1b"};">${hasResult ? "✓" : "✕"} R: Hasil + Angka</span>
-          </div>
-        </div>
-        <div class="rubric-grid">
-          ${indicatorResults
-            .map(
-              (r) => `
-            <div class="rubric-item" style="border-left:3px solid ${r.matched ? "#10b981" : "#f59e0b"};">
-              <label style="color:${r.matched ? "#047857" : "#b45309"};">${r.matched ? "✓ Terbukti di Jawaban" : "✕ Belum Tampak"}</label>
-              <div style="font-size:13px;">${r.text}</div>
+
+          <!-- Authentic Bottom Navigation Row + AI STAR Coach -->
+          <div class="cap-real-nav-bar">
+            <button type="button" class="btn btn-outline-dark" id="btnCapPrev" ${idx === 0 ? "disabled" : ""}>
+              ← Sebelumnya
+            </button>
+            <div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:flex-end;">
+              <button type="button" class="btn btn-outline-dark" id="btnEvalCap" style="border-color:#7c3aed;color:#6d28d9;">
+                ✨ Evaluasi AI &amp; STAR Soal Ini
+              </button>
+              <button type="button" class="btn cap-btn-next-real" id="btnCapNextOrFinish">
+                ${idx + 1 < items.length ? "Selanjutnya →" : "Selesaikan & Evaluasi Semua →"}
+              </button>
             </div>
-          `
-            )
-            .join("")}
+          </div>
+
+          <!-- Inline AI STAR & Competency Evaluation Panel (when evaluated) -->
+          ${curEval ? renderCapEvalPanel(item, curEval.local, curEval.ai) : ""}
         </div>
-        ${
-          probingList.length > 0
-            ? `<div class="feedback-box warn" style="margin-top:14px;">
-                 <strong>Catatan Probing Asesor SIMETA (Berdasarkan Tulisan Anda):</strong>
-                 <ul style="margin-left:18px;margin-top:6px;font-size:13px;line-height:1.6;">
-                   ${probingList.map((p) => `<li>${p}</li>`).join("")}
-                 </ul>
-               </div>`
-            : `<div class="feedback-box info" style="margin-top:14px;"><strong>✓ Bukti Perilaku STAR &amp; Kompetensi Sangat Lengkap:</strong> Seluruh elemen Situation, Task, Action ("Saya"), Result terukur, dan indikator kompetensi <strong>${item.competency}</strong> sudah terbukti di tulisan Anda.</div>`
-        }
-        ${
-          aiCapFeedback
-            ? `<div class="ai-panel-card" style="margin-top:14px;border-left:4px solid #7b3fe4;background:linear-gradient(135deg,#faf5ff 0%,#ffffff 100%);">
-                 <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px;">
-                   <div>
-                     <span class="ai-engine-chip ${aiCapFeedback.mode === "llm" ? "llm" : "hybrid"}">${aiCapFeedback.mode === "llm" ? "⚡" : "🧠"} ${aiCapFeedback.engine || "AI BARS Assessor"}</span>
-                     <strong style="margin-left:6px;color:#002B49;">Analisa Mendalam STAR &amp; BARS (${item.competency})</strong>
+      `;
+
+      const ta = document.getElementById("capEssayInput");
+      const wcEl = document.getElementById("capWordCount");
+      const svEl = document.getElementById("capSaveBadge");
+      if (ta) {
+        ta.addEventListener("input", () => {
+          drafts[idx] = ta.value;
+          const w = ta.value.trim() ? ta.value.trim().split(/\s+/).length : 0;
+          if (wcEl) wcEl.textContent = `${w} kata`;
+          if (svEl) {
+            svEl.textContent = "Menyimpan...";
+            svEl.classList.add("saving");
+          }
+          clearTimeout(saveDebounce);
+          saveDebounce = setTimeout(() => {
+            persistDrafts();
+            saveStateText = "✓ Tersimpan";
+            if (svEl) {
+              svEl.textContent = "✓ Tersimpan";
+              svEl.classList.remove("saving");
+            }
+          }, 320);
+        });
+      }
+
+      document.querySelectorAll("[data-cap-jump]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          if (ta) drafts[idx] = ta.value;
+          persistDrafts();
+          idx = Number(btn.getAttribute("data-cap-jump"));
+          draw();
+        });
+      });
+
+      const btnPrev = document.getElementById("btnCapPrev");
+      if (btnPrev) {
+        btnPrev.addEventListener("click", () => {
+          if (ta) drafts[idx] = ta.value;
+          persistDrafts();
+          if (idx > 0) {
+            idx--;
+            draw();
+          }
+        });
+      }
+
+      const btnEval = document.getElementById("btnEvalCap");
+      if (btnEval) {
+        btnEval.addEventListener("click", async () => {
+          if (ta) drafts[idx] = ta.value;
+          persistDrafts();
+          const textNow = String(drafts[idx] || "").trim();
+          if (textNow.length < 40) {
+            window.SimetaDialog.alert({
+              variant: "warning",
+              icon: "edit",
+              badge: "VALIDASI CAP (STAR)",
+              title: "Cerita Pengalaman Terlalu Singkat",
+              message: "Mohon ceritakan pengalaman kerja Anda minimal 40 karakter mencakup Situasi/Tugas, Tindakan (Action), dan Hasil (Result).",
+              confirmText: "Lengkapi Jawaban"
+            });
+            return;
+          }
+          btnEval.disabled = true;
+          btnEval.textContent = "🧠 AI Assessor Menganalisis STAR & BARS...";
+          const local = analyzeCapLocally(item, textNow);
+          let aiFb = null;
+          if (window.SimetaAI && typeof window.SimetaAI.evaluateSingleExercise === "function") {
+            aiFb = await window.SimetaAI.evaluateSingleExercise({
+              type: "Career Achievement Portfolio (CAP — STAR)",
+              prompt: buildFullPrompt(item),
+              competency: item.competency,
+              answerText: textNow,
+              gradeId,
+              indicators: item.indicators || []
+            });
+          }
+          evalCache[idx] = { local, ai: aiFb };
+          scores[idx] = aiFb && aiFb.score100 ? Math.round((local.score + Number(aiFb.score100)) / 2) : local.score;
+          draw();
+        });
+      }
+
+      const btnNext = document.getElementById("btnCapNextOrFinish");
+      if (btnNext) {
+        btnNext.addEventListener("click", async () => {
+          if (ta) drafts[idx] = ta.value;
+          persistDrafts();
+          if (idx + 1 < items.length) {
+            idx++;
+            draw();
+            return;
+          }
+          const emptyNums = items
+            .map((_, i) => (String(drafts[i] || "").trim().length < 30 ? i + 1 : null))
+            .filter(Boolean);
+          if (emptyNums.length > 0) {
+            const ok = await window.SimetaDialog.confirm({
+              variant: "warning",
+              icon: "warning",
+              badge: "CEK KELENGKAPAN CAP",
+              title: `${emptyNums.length} Pertanyaan Belum Terisi Lengkap`,
+              message: `Pertanyaan nomor ${emptyNums.join(", ")} masih kosong atau terlalu singkat (< 30 karakter). Apakah Anda yakin ingin mengakhiri dan menilai seluruh sesi CAP sekarang?`,
+              cancelText: "Kembali & Lengkapi",
+              confirmText: "Ya, Selesaikan CAP"
+            });
+            if (!ok) {
+              idx = emptyNums[0] - 1;
+              draw();
+              return;
+            }
+          }
+          clearTimer();
+          finalizeAllCapScores();
+          finishedAll = true;
+          draw();
+        });
+      }
+    }
+
+    function renderCapEvalPanel(item, local, aiCapFeedback) {
+      const displayScore =
+        aiCapFeedback && aiCapFeedback.score100
+          ? Math.round((local.score + Number(aiCapFeedback.score100)) / 2)
+          : local.score;
+
+      return `
+        <div class="cap-eval-drawer">
+          <div class="feedback-box" style="margin-top:0;">
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+              <div>
+                <strong>Evaluasi Bukti Perilaku CAP — Analisis STAR &amp; Kompetensi (${item.competency})</strong>
+                <div style="font-size:12.5px;color:var(--text-muted);margin-top:2px;">
+                  Jumlah kata: <strong>${local.totalWords}</strong> • Indikator terbukti: <strong>${local.matchedIndCount}/${local.totalIndCount}</strong> • Rincian: STAR ${local.starScore}/45 · Relevansi ${local.relScore}/35 · Elaborasi ${local.elabScore}/20
+                </div>
+              </div>
+              <div class="score-big">${displayScore}<span style="font-size:16px;color:var(--text-muted);">/100</span></div>
+            </div>
+            <div class="tag-row" style="margin-top:10px;">
+              <span class="tag" style="background:${local.hasSituation ? "var(--emerald-soft)" : "var(--rose-soft)"};color:${local.hasSituation ? "#065f46" : "#991b1b"};">${local.hasSituation ? "✓" : "✕"} S: Situasi</span>
+              <span class="tag" style="background:${local.hasTask ? "var(--emerald-soft)" : "var(--rose-soft)"};color:${local.hasTask ? "#065f46" : "#991b1b"};">${local.hasTask ? "✓" : "✕"} T: Peran/Tugas</span>
+              <span class="tag" style="background:${local.hasAction ? "var(--emerald-soft)" : "var(--rose-soft)"};color:${local.hasAction ? "#065f46" : "#991b1b"};">${local.hasAction ? "✓" : "✕"} A: Tindakan ("Saya")</span>
+              <span class="tag" style="background:${local.hasResult ? "var(--emerald-soft)" : "var(--rose-soft)"};color:${local.hasResult ? "#065f46" : "#991b1b"};">${local.hasResult ? "✓" : "✕"} R: Hasil + Angka</span>
+            </div>
+          </div>
+          <div class="rubric-grid">
+            ${local.indicatorResults
+              .map(
+                (r) => `
+              <div class="rubric-item" style="border-left:3px solid ${r.matched ? "#10b981" : "#f59e0b"};">
+                <label style="color:${r.matched ? "#047857" : "#b45309"};">${r.matched ? "✓ Terbukti di Jawaban" : "✕ Belum Tampak"}</label>
+                <div style="font-size:13px;">${r.text}</div>
+              </div>
+            `
+              )
+              .join("")}
+          </div>
+          ${
+            local.probingList.length > 0
+              ? `<div class="feedback-box warn" style="margin-top:14px;">
+                   <strong>Catatan Probing Asesor SIMETA (Anda masih dapat menyempurnakan jawaban di atas):</strong>
+                   <ul style="margin-left:18px;margin-top:6px;font-size:13px;line-height:1.6;">
+                     ${local.probingList.map((p) => `<li>${p}</li>`).join("")}
+                   </ul>
+                 </div>`
+              : `<div class="feedback-box info" style="margin-top:14px;"><strong>✓ Bukti Perilaku STAR &amp; Kompetensi Sangat Lengkap:</strong> Seluruh elemen Situation, Task, Action ("Saya"), Result terukur, dan indikator kompetensi <strong>${item.competency}</strong> sudah terbukti di tulisan Anda.</div>`
+          }
+          ${
+            aiCapFeedback
+              ? `<div class="ai-panel-card" style="margin-top:14px;border-left:4px solid #7b3fe4;background:linear-gradient(135deg,#faf5ff 0%,#ffffff 100%);">
+                   <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px;">
+                     <div>
+                       <span class="ai-engine-chip ${aiCapFeedback.mode === "llm" ? "llm" : "hybrid"}">${aiCapFeedback.mode === "llm" ? "⚡" : "🧠"} ${aiCapFeedback.engine || "AI BARS Assessor"}</span>
+                       <strong style="margin-left:6px;color:#002B49;">Analisa Mendalam STAR &amp; BARS (${item.competency})</strong>
+                     </div>
+                     <span class="pill pill-green" style="font-size:12px;">BARS: ${Number(aiCapFeedback.barsScore || 3).toFixed(1)} / 5.0</span>
                    </div>
-                   <span class="pill pill-green" style="font-size:12px;">BARS: ${Number(aiCapFeedback.barsScore || 3).toFixed(1)} / 5.0</span>
-                 </div>
-                 <div style="font-size:13px;line-height:1.6;color:#1e293b;">
-                   <p style="margin-bottom:6px;"><strong>✅ Kekuatan Utama:</strong> ${aiCapFeedback.strengthHighlight}</p>
-                   <p style="margin-bottom:6px;"><strong>🛠️ Saran Kalibrasi Assessor:</strong> ${aiCapFeedback.improvementAdvice}</p>
-                   <p style="background:#f8fafc;border:1px dashed #cbd5e1;border-radius:8px;padding:8px 10px;"><strong>✨ Contoh Rumusan BARS Level 5:</strong> <em>${aiCapFeedback.level5Example}</em></p>
-                 </div>
-               </div>`
-            : ""
-        }
-        <div style="display:flex;justify-content:flex-end;margin-top:16px;">
-          <button class="btn btn-emerald" id="btnNextCap">
-            ${idx + 1 < items.length ? "Pertanyaan CAP Berikutnya →" : "Selesaikan CAP →"}
-          </button>
+                   <div style="font-size:13px;line-height:1.6;color:#1e293b;">
+                     <p style="margin-bottom:6px;"><strong>✅ Kekuatan Utama:</strong> ${aiCapFeedback.strengthHighlight}</p>
+                     <p style="margin-bottom:6px;"><strong>🛠️ Saran Kalibrasi Assessor:</strong> ${aiCapFeedback.improvementAdvice}</p>
+                     <p style="background:#f8fafc;border:1px dashed #cbd5e1;border-radius:8px;padding:8px 10px;"><strong>✨ Contoh Rumusan BARS Level 5:</strong> <em>${aiCapFeedback.level5Example}</em></p>
+                   </div>
+                 </div>`
+              : ""
+          }
         </div>
       `;
     }
@@ -2954,7 +3180,7 @@
     draw();
   }
 
-  // ======================== PRE-ASSESSMENT PERSONALITY TEST — DRAG & DROP OCEAN (DDI FORMAT) ========================
+  // ======================== PRE-ASSESSMENT PERSONALITY TEST — DRAG & DROP OCEAN (SIMETA FORMAT) ========================
   function renderOceanPersonality(gradeId) {
     clearTimer();
     const data = GRADES[gradeId];

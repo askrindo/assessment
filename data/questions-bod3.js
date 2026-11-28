@@ -213,39 +213,141 @@ window.DATA_BOD3 = {
   cap: [
     {
       id: "bod3-cap1",
-      competency: "Decision Making & Business Acumen",
-      prompt: "Dalam melakukan tugas dan tanggung jawab pekerjaan Anda, coba tuliskan satu keputusan baik yang pernah Anda buat dan satu keputusan yang kurang baik. Apa yang Anda lakukan berbeda dalam membuat masing-masing keputusan tersebut?",
-      indicators: ["Business Acumen (membaca dampak finansial & pasar)", "Decision Making berbasis data & alternatif terukur", "Refleksi perbaikan dari keputusan kurang baik", "Dampak nyata pada kinerja unit/perusahaan"]
+      no: 1,
+      competency: "Digital Savvy",
+      prompt: "Ceritakan pengalaman Anda memanfaatkan teknologi digital untuk meningkatkan efektivitas kerja atau menyelesaikan permasalahan. Jelaskan pula bagaimana Anda:",
+      bullets: [
+        "Mengembangkan keahlian",
+        "Membagikan pengetahuan",
+        "Menerapkan teknologi tersebut dalam pekerjaan."
+      ],
+      indicators: [
+        "Mengembangkan keahlian digital secara aktif (pelatihan, eksplorasi mandiri, atau pembaruan kompetensi)",
+        "Membagikan pengetahuan teknologi digital kepada tim/rekan kerja agar diadopsi bersama",
+        "Menerapkan teknologi digital secara konkret dalam alur kerja atau penyelesaian masalah",
+        "Dampak peningkatan efektivitas, kecepatan SLA, atau efisiensi yang terukur"
+      ]
     },
     {
       id: "bod3-cap2",
-      competency: "Digital Savvy & Innovation",
-      prompt: "Ceritakan inisiatif pemanfaatan teknologi digital atau inovasi proses/produk baru yang Anda dorong untuk meningkatkan daya saing dan efisiensi organisasi.",
-      indicators: ["Digital Savvy (memanfaatkan data/otomasi/AI/host-to-host)", "Innovation (solusi baru di luar kebiasaan lama)", "Adopsi oleh tim/mitra", "Peningkatan efisiensi/SLA yang terukur"]
+      no: 2,
+      competency: "Customer Orientation",
+      prompt: "Ceritakan pengalaman Anda dalam memahami kebutuhan pelanggan (eksternal maupun internal) untuk meningkatkan kualitas pemenuhan kebutuhan. Jelaskan bagaimana Anda:",
+      bullets: [
+        "Cara mengidentifikasi kebutuhan dan keluhan",
+        "Cara membangun pemahaman bersama",
+        "Cara menjaga kepercayaan",
+        "Cara menindaklanjuti kebutuhan"
+      ],
+      indicators: [
+        "Mengidentifikasi secara sistematis kebutuhan, ekspektasi, dan keluhan pelanggan (eksternal/internal)",
+        "Membangun pemahaman bersama (komunikasi transparan & penyelarasan solusi)",
+        "Menjaga kepercayaan melalui komitmen, integritas, dan konsistensi layanan",
+        "Menindaklanjuti kebutuhan hingga tuntas dengan peningkatan kualitas/kepuasan terukur"
+      ]
     },
     {
       id: "bod3-cap3",
-      competency: "Customer Orientation & Building Partnerships",
-      prompt: "Ceritakan bagaimana Anda membangun atau menyelamatkan kemitraan strategis dengan pelanggan utama/Bank Mitra/regulator yang berdampak besar pada bisnis.",
-      indicators: ["Customer Orientation (memahami kebutuhan inti mitra/nasabah)", "Building Partnerships (solusi win-win jangka panjang)", "Menjaga tata kelola & kepercayaan", "Pertumbuhan bisnis/retensi mitra terukur"]
+      no: 3,
+      competency: "Building Partnerships",
+      prompt: "Ceritakan pengalaman Anda saat berkolaborasi dengan pihak lain, baik internal maupun eksternal, untuk mencapai hasil bersama. Jelaskan bagaimana Anda:",
+      bullets: [
+        "Membangun dan menjaga hubungan kerja sama",
+        "Menyelaraskan tujuan dan gagasan",
+        "Melibatkan dan mendukung pihak terkait"
+      ],
+      indicators: [
+        "Membangun dan memelihara hubungan kerja sama lintas unit atau eksternal secara strategis",
+        "Menyelaraskan tujuan, kepentingan, dan gagasan bersama menjadi skema win-win",
+        "Melibatkan serta memberi dukungan nyata kepada pihak terkait dalam pelaksanaan",
+        "Hasil kolaborasi bersama yang berdampak signifikan dan terukur"
+      ]
     },
     {
       id: "bod3-cap4",
-      competency: "Planning & Organizing & Driving for Results",
-      prompt: "Ceritakan pengalaman Anda merancang rencana kerja besar lintas unit yang memiliki tenggat ketat, bagaimana Anda mengalokasikan sumber daya dan memastikan target terlampaui.",
-      indicators: ["Planning & Organizing (prioritas, milestone, & alokasi sumber daya)", "Driving for Results (monitoring KPI & mengatasi hambatan)", "Eksekusi disiplin lintas fungsi", "Target tercapai atau terlampaui secara terukur"]
+      no: 4,
+      competency: "Business Acumen & Decision Making",
+      prompt: "Ceritakan pengalaman Anda ketika menggunakan informasi seperti situasi keuangan perusahaan, performa karyawan, maupun perkembangan industri dalam menentukan pengambilan suatu keputusan. Jelaskan bagaimana Anda:",
+      bullets: [
+        "Mengolah informasi tersebut",
+        "Memanfaatkan informasi relevan lainnya",
+        "Langkah pengambilan keputusan dan siapa yang dilibatkan"
+      ],
+      indicators: [
+        "Mengolah data keuangan, performa SDM, dan tren industri secara analitis",
+        "Memanfaatkan informasi pendukung relevan lainnya untuk melihat risiko & peluang menyeluruh",
+        "Langkah pengambilan keputusan yang terstruktur beserta pelibatan pemangku kepentingan tepat",
+        "Dampak bisnis/finansial atau kinerja organisasi yang terukur dari keputusan tersebut"
+      ]
     },
     {
       id: "bod3-cap5",
+      no: 5,
       competency: "Coaching and Developing Others & Inspiring Others",
-      prompt: "Ceritakan pengalaman Anda membimbing manajer/pimpinan di bawah Anda yang sedang menghadapi tekanan berat sehingga mereka berkembang dan terinspirasi mencapai performa puncak.",
-      indicators: ["Coaching and Developing Others (umpan balik & pengembangan kapabilitas)", "Inspiring Others (membangun visi & semangat tim)", "Pendelegasian yang memberdayakan", "Peningkatan kinerja/kesiapan suksesor yang nyata"]
+      prompt: "Ceritakan pengalaman Anda ketika melakukan coaching atau terlibat dalam pengembangan pegawai. Jelaskan bagaimana Anda:",
+      bullets: [
+        "Memberikan dukungan dalam upaya pengembangan",
+        "Cara memberikan umpan balik",
+        "Menerapkan langkah evaluasi kinerja",
+        "Menjaga hubungan selagi membangun rasa percaya diri"
+      ],
+      indicators: [
+        "Memberikan dukungan konkret & rencana pengembangan sesuai kebutuhan tiap pegawai",
+        "Menyampaikan umpan balik secara konstruktif, spesifik, dan mendorong inspirasi kerja",
+        "Menerapkan evaluasi kinerja berkala dengan ukuran perkembangan yang jelas",
+        "Menjaga relasi suportif sekaligus menumbuhkan rasa percaya diri & kemandirian pegawai"
+      ]
     },
     {
       id: "bod3-cap6",
-      competency: "Facilitating Change & Creating an Inclusive Environment",
-      prompt: "Ceritakan pengalaman Anda memimpin perubahan kebijakan atau transformasi kerja yang awalnya ditolak, sambil tetap merangkul keberagaman pandangan dari berbagai unit/generasi.",
-      indicators: ["Facilitating Change (mengatasi resistensi & komunikasi perubahan)", "Creating an Inclusive Environment (menghargai perspektif beragam secara adil)", "Membangun rasa aman psikologis untuk berpendapat", "Keberhasilan adopsi perubahan secara berkelanjutan"]
+      no: 6,
+      competency: "Innovation & Facilitating Change",
+      prompt: "Ceritakan pengalaman Anda dalam mendorong orang lain untuk mencari pendekatan yang berbeda dan inovatif dalam menghadapi masalah atau peluang kerja. Jelaskan bagaimana Anda:",
+      bullets: [
+        "Melibatkan orang lain dalam mengeksplorasi pendekatan baru",
+        "Menyikapi perbedaan pandangan dan respons terhadap perubahan",
+        "Mengidentifikasi peluang perbaikan dan mengelola proses perubahan hingga menghasilkan solusi yang memberikan manfaat."
+      ],
+      indicators: [
+        "Mendorong dan melibatkan tim/pihak lain mengeksplorasi ide atau pendekatan baru yang inovatif",
+        "Menyikapi perbedaan pandangan maupun resistensi terhadap perubahan secara bijak & persuasif",
+        "Mengidentifikasi peluang perbaikan dan mengelola proses implementasi perubahan secara terarah",
+        "Menghasilkan solusi baru dengan manfaat nyata dan terukur bagi organisasi"
+      ]
+    },
+    {
+      id: "bod3-cap7",
+      no: 7,
+      competency: "Creating an Inclusive Environment",
+      prompt: "Ceritakan pengalaman Anda dalam mendukung upaya atau inisiatif keberagaman dan inklusivitas di lingkungan kerja. Jelaskan bagaimana Anda:",
+      bullets: [
+        "Berkontribusi dalam upaya tersebut dan tindakan apa yang Anda lakukan untuk memastikan setiap individu dapat berpartisipasi dan memberikan kontribusi secara optimal",
+        "Berinteraksi dengan individu yang memiliki latar belakang, budaya, atau cara pandang yang berbeda"
+      ],
+      indicators: [
+        "Berkontribusi nyata mendukung keberagaman dan inklusivitas di lingkungan kerja",
+        "Tindakan konkret memastikan setiap individu memiliki ruang aman untuk berpartisipasi optimal",
+        "Berinteraksi secara hormat, adil, dan terbuka dengan latar belakang/budaya/cara pandang berbeda",
+        "Dampak positif terhadap kolaborasi, keterlibatan (engagement), dan hasil kerja tim"
+      ]
+    },
+    {
+      id: "bod3-cap8",
+      no: 8,
+      competency: "Planning & Organizing & Driving for Results",
+      prompt: "Ceritakan pengalaman Anda dalam merencanakan dan menyelesaikan suatu pekerjaan. Jelaskan bagaimana Anda:",
+      bullets: [
+        "Menetapkan peluang, target, dan prioritas",
+        "Merencanakan tahapan serta kebutuhan pekerjaan",
+        "Mengatur pemanfaatan sumber daya",
+        "Memastikan pekerjaan mencapai hasil yang diharapkan."
+      ],
+      indicators: [
+        "Menetapkan peluang, target kinerja, dan urutan prioritas secara strategis",
+        "Merencanakan tahapan kerja, timeline, dan kebutuhan teknis secara sistematis",
+        "Mengatur dan mengoptimalkan pemanfaatan sumber daya (SDM, anggaran, waktu)",
+        "Memantau eksekusi dan mengatasi hambatan hingga target tercapai atau terlampaui secara terukur"
+      ]
     }
   ],
   personality: [
