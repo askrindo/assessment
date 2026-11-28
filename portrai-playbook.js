@@ -5,6 +5,39 @@
 (function () {
   const PLAYBOOK_BASE = "https://portrai-playbook.pages.dev/";
 
+  const THUMB_VISUALS = {
+    1: { c1: "#0f172a", c2: "#0369a1", accent: "#38bdf8", tag: "SETUP", icon: `<rect x="44" y="28" width="44" height="30" rx="5" fill="none" stroke="#38bdf8" stroke-width="3"/><path d="M58 66h16M66 58v8" stroke="#38bdf8" stroke-width="3" stroke-linecap="round"/><circle cx="116" cy="36" r="10" fill="rgba(16,185,129,0.22)" stroke="#34d399" stroke-width="2.4"/><path d="M112 36l3 3 6-6" fill="none" stroke="#34d399" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>` },
+    2: { c1: "#0c1428", c2: "#4338ca", accent: "#818cf8", tag: "TOUR", icon: `<rect x="34" y="24" width="92" height="52" rx="7" fill="none" stroke="#818cf8" stroke-width="2.6"/><line x1="56" y1="24" x2="56" y2="76" stroke="#818cf8" stroke-width="2.2"/><rect x="64" y="34" width="52" height="10" rx="3" fill="rgba(129,140,248,0.32)"/><rect x="64" y="50" width="32" height="16" rx="3" fill="rgba(56,189,248,0.26)"/><rect x="100" y="50" width="16" height="16" rx="3" fill="rgba(243,112,33,0.38)"/>` },
+    3: { c1: "#0b192c", c2: "#0d9488", accent: "#2dd4bf", tag: "HOME", icon: `<path d="M52 50l28-22 28 22" fill="none" stroke="#2dd4bf" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M60 46v26h40V46" fill="none" stroke="#2dd4bf" stroke-width="2.8" stroke-linejoin="round"/><rect x="74" y="56" width="12" height="16" rx="2" fill="rgba(45,212,191,0.35)"/>` },
+    4: { c1: "#13112b", c2: "#7c3aed", accent: "#c084fc", tag: "CHAT", icon: `<rect x="38" y="26" width="54" height="22" rx="8" fill="rgba(192,132,252,0.28)" stroke="#c084fc" stroke-width="2.2"/><rect x="68" y="54" width="54" height="22" rx="8" fill="rgba(56,189,248,0.26)" stroke="#38bdf8" stroke-width="2.2"/>` },
+    5: { c1: "#0b162a", c2: "#1d4ed8", accent: "#60a5fa", tag: "EMAIL", icon: `<rect x="42" y="28" width="76" height="46" rx="7" fill="rgba(96,165,250,0.16)" stroke="#60a5fa" stroke-width="2.8"/><path d="M44 32l36 24 36-24" fill="none" stroke="#60a5fa" stroke-width="2.8" stroke-linejoin="round"/>` },
+    6: { c1: "#071e1a", c2: "#047857", accent: "#34d399", tag: "CALL", icon: `<circle cx="80" cy="50" r="22" fill="rgba(52,211,153,0.18)" stroke="#34d399" stroke-width="2.5"/><path d="M71 42c0 10 8 18 18 18l3-5-6-3-2 2c-3-1-6-4-7-7l2-2-3-6z" fill="#34d399"/>` },
+    7: { c1: "#171426", c2: "#b45309", accent: "#fbbf24", tag: "DOCS", icon: `<path d="M58 24h30l14 14v38a4 4 0 0 1-4 4H58a4 4 0 0 1-4-4V28a4 4 0 0 1 4-4z" fill="rgba(251,191,36,0.16)" stroke="#fbbf24" stroke-width="2.6"/><line x1="64" y1="48" x2="92" y2="48" stroke="#fbbf24" stroke-width="2.6" stroke-linecap="round"/><line x1="64" y1="58" x2="86" y2="58" stroke="#fbbf24" stroke-width="2.6" stroke-linecap="round"/><line x1="64" y1="68" x2="90" y2="68" stroke="#fbbf24" stroke-width="2.6" stroke-linecap="round"/>` },
+    8: { c1: "#1a1033", c2: "#9333ea", accent: "#e879f9", tag: "AI PRO", icon: `<path d="M80 24l6 18 18 6-18 6-6 18-6-18-18-6 18-6z" fill="rgba(232,121,249,0.28)" stroke="#e879f9" stroke-width="2.6" stroke-linejoin="round"/><circle cx="108" cy="30" r="4" fill="#38bdf8"/><circle cx="52" cy="68" r="3" fill="#fbbf24"/>` },
+    9: { c1: "#250c15", c2: "#be123c", accent: "#fb7185", tag: "TIMER", icon: `<circle cx="80" cy="52" r="22" fill="rgba(251,113,133,0.18)" stroke="#fb7185" stroke-width="2.8"/><path d="M80 40v12l9 5" fill="none" stroke="#fb7185" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><line x1="72" y1="24" x2="88" y2="24" stroke="#fb7185" stroke-width="3" stroke-linecap="round"/>` }
+  };
+
+  function makeThumbPoster(item) {
+    const v = THUMB_VISUALS[item.id] || THUMB_VISUALS[1];
+    const num = String(item.id).padStart(2, "0");
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 100">
+      <defs>
+        <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="${v.c1}"/>
+          <stop offset="100%" stop-color="${v.c2}"/>
+        </linearGradient>
+      </defs>
+      <rect width="160" height="100" fill="url(#g)"/>
+      <circle cx="145" cy="14" r="38" fill="${v.accent}" fill-opacity="0.14"/>
+      <rect x="8" y="8" width="38" height="15" rx="7.5" fill="rgba(255,255,255,0.14)"/>
+      <text x="27" y="18.5" text-anchor="middle" fill="#ffffff" font-family="Segoe UI,sans-serif" font-size="8.5" font-weight="800">${num} · ${v.tag}</text>
+      ${v.icon}
+      <circle cx="24" cy="80" r="11" fill="rgba(255,255,255,0.22)" stroke="rgba(255,255,255,0.55)" stroke-width="1.4"/>
+      <polygon points="21.5,75.5 29.5,80 21.5,84.5" fill="#ffffff"/>
+    </svg>`;
+    return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+  }
+
   const PLAYBOOK_SECTIONS = [
     {
       sectionTitle: "PERSIAPAN AWAL",
@@ -150,7 +183,10 @@
     }
   ];
 
-  const ALL_VIDEOS = PLAYBOOK_SECTIONS.flatMap((s) => s.items);
+  const ALL_VIDEOS = PLAYBOOK_SECTIONS.flatMap((s) => s.items).map((v) => {
+    v.posterUrl = makeThumbPoster(v);
+    return v;
+  });
 
   function loadWatchedState() {
     try {
@@ -1280,6 +1316,21 @@
   // 3. FLOATING / MODAL DRAWER LAUNCHER (Can be opened from anywhere in SIMETA!)
   // ==========================================================================
   function openPlaybookOrOverviewModal(initialTab = "playbook", roleLabel = "GM of Earth Manufacturing") {
+    try {
+      const sess = JSON.parse(localStorage.getItem("askrindo_session_v1") || "null");
+      if (sess && sess.role !== "admin" && !sess.allow_all_grades && sess.grade === "BOD-5") {
+        if (window.SimetaDialog && typeof window.SimetaDialog.alert === "function") {
+          window.SimetaDialog.alert({
+            variant: "info",
+            icon: "info",
+            badge: "KHUSUS BOD-3 & BOD-4",
+            title: "Playbook & Kasus AMBOJA Khusus BOD-3 / BOD-4",
+            message: "Modul Video Playbook Virtual Office dan studi kasus AMBOJA hanya digunakan pada asesmen level BOD-3 dan BOD-4. Untuk level BOD-5, silakan gunakan rangkaian 6 tes Virtual Assessment BOD-5."
+          });
+        }
+        return;
+      }
+    } catch {}
     const existing = document.getElementById("simetaPlaybookOverlay");
     if (existing) existing.remove();
 

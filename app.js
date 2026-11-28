@@ -60,17 +60,22 @@
     { value: "Manajemen Risiko", label: "Manajemen Risiko" }
   ];
 
-  function renderUnitOptions(selectedVal, includeAll = false) {
+  function renderUnitOptions(selectedVal, includeAll = false, excludePortrai = false) {
     const allOpt = includeAll
       ? `<option value="Semua" ${selectedVal === "Semua" ? "selected" : ""}>In General — Semua Bidang (Campuran)</option>`
       : "";
-    const opts = UNIT_OPTIONS.map(
-      (u) => `<option value="${u.value}" ${selectedVal === u.value ? "selected" : ""}>${u.label}</option>`
-    ).join("");
+    const list = excludePortrai ? UNIT_OPTIONS.filter((u) => u.value !== "Umum (Generik PortrAI)") : UNIT_OPTIONS;
+    const opts = list
+      .map((u) => `<option value="${u.value}" ${selectedVal === u.value ? "selected" : ""}>${u.label}</option>`)
+      .join("");
     const tailAll = !includeAll
       ? `<option value="Semua" ${selectedVal === "Semua" ? "selected" : ""}>Semua Bidang / Umum</option>`
       : "";
     return allOpt + opts + tailAll;
+  }
+
+  function isBod5OnlyUser(u = state.currentUser) {
+    return Boolean(u && u.role !== "admin" && !u.allow_all_grades && u.grade === "BOD-5");
   }
 
   function filterPoolByUnit(pool, unitFilter) {
@@ -113,7 +118,11 @@
 
   if (state.currentUser) {
     state.selectedGrade = state.currentUser.grade || "BOD-4";
-    state.unitFilter = "Umum (Generik PortrAI)";
+    state.unitFilter = isBod5OnlyUser(state.currentUser)
+      ? state.currentUser.unit && state.currentUser.unit !== "Umum (Generik PortrAI)"
+        ? state.currentUser.unit
+        : "Semua"
+      : "Umum (Generik PortrAI)";
     state.participantName = state.currentUser.full_name || "";
     state.participantNip = state.currentUser.nip || "";
   }
@@ -133,7 +142,8 @@
     const u = state.currentUser;
     if (!navEl || !u) return;
     const isAdmin = u.role === "admin";
-    const completedThemesCount = getCompletedThemes().length;
+    const isBod5Only = isBod5OnlyUser(u);
+    const completedThemesCount = isBod5Only ? 0 : getCompletedThemes().length;
 
     const groups = isAdmin
       ? [
@@ -156,6 +166,26 @@
             title: "Konfigurasi Sistem",
             items: [
               { id: "admin-ai", icon: "brain", label: "Pengaturan AI Engine", badge: "PRO", badgeCls: "live", run: () => renderAdminPanel("ai") }
+            ]
+          }
+        ]
+      : isBod5Only
+      ? [
+          {
+            title: "Workspace Utama",
+            items: [
+              { id: "home", icon: "dashboard", label: "Dashboard Peserta", run: () => renderHome() },
+              { id: "history", icon: "award", label: "Riwayat & Dossier", run: () => { trackActivity("LEARNING", "Buka Riwayat Skor", "Melihat halaman Riwayat Skor & Feedback Simulasi."); renderHistory(); } }
+            ]
+          },
+          {
+            title: "Virtual Assessment BOD-5",
+            items: [
+              { id: "prelobby", icon: "target", label: "Alur Lengkap (6 Tes)", badge: "BOD-5", badgeCls: "live", run: () => startFullAssessment("BOD-5") },
+              { id: "casestudy", icon: "file", label: "Studi Kasus Tertulis", run: () => launchMethod("BOD-5", "casestudy") },
+              { id: "presentation", icon: "video", label: "Presentasi Video", run: () => launchMethod("BOD-5", "presentation") },
+              { id: "cap", icon: "clipboard", label: "CAP STAR Interview", run: () => launchMethod("BOD-5", "cap") },
+              { id: "cognitive", icon: "brain", label: "Psikometri & MOVE", run: () => launchMethod("BOD-5", "cognitive") }
             ]
           }
         ]
@@ -214,7 +244,7 @@
             ]
           },
           {
-            title: "Panduan & Referensi",
+            title: "Panduan & Referensi (BOD-3 & BOD-4)",
             items: [
               {
                 id: "playbook",
@@ -440,9 +470,9 @@
     }
     if (!Array.isArray(store[uKey])) store[uKey] = [];
 
-    // Seed tema burnout yang sudah pernah dikerjakan pengguna (hanya sekali, dapat di-reset di Riwayat Skor)
+    // Seed tema burnout hanya untuk akun BOD-3/BOD-4 (bukan BOD-5 karena PortrAI tidak ada di BOD-5)
     const seedFlag = `${BURNOUT_SEED_KEY}_${uKey}`;
-    if (!localStorage.getItem(seedFlag)) {
+    if (!isBod5OnlyUser() && !localStorage.getItem(seedFlag)) {
       const burnoutTitle = "Penurunan Produktivitas Tim & Gejala Burnout Pasca-Restrukturisasi";
       if (!store[uKey].some((x) => x.id === "gen4-p2" || (x.title || "").toLowerCase().includes("burnout"))) {
         store[uKey].push({
@@ -812,7 +842,11 @@
           }
           state.currentUser = res.user;
           state.selectedGrade = res.user.grade || "BOD-4";
-          state.unitFilter = "Umum (Generik PortrAI)";
+          state.unitFilter = isBod5OnlyUser(res.user)
+            ? res.user.unit && res.user.unit !== "Umum (Generik PortrAI)"
+              ? res.user.unit
+              : "Semua"
+            : "Umum (Generik PortrAI)";
           state.participantName = res.user.full_name;
           state.participantNip = res.user.nip;
           localStorage.setItem("askrindo_session_v1", JSON.stringify(res.user));
@@ -957,7 +991,11 @@
       });
     }
 
-    const completedThemes = getCompletedThemes();
+    const isBod5Only = isBod5OnlyUser(u);
+    if (isBod5Only && state.unitFilter === "Umum (Generik PortrAI)") {
+      state.unitFilter = u.unit && u.unit !== "Umum (Generik PortrAI)" ? u.unit : "Semua";
+    }
+    const completedThemes = isBod5Only ? [] : getCompletedThemes();
     const avgScore = userHist.length
       ? Math.round(userHist.reduce((sum, x) => sum + (Number(x.score) || 0), 0) / userHist.length)
       : 0;
@@ -998,15 +1036,18 @@
           <div class="exec-hero-kicker">${ic("sparkles", 13)} SIMETA EXECUTIVE WORKSPACE • ${escH(u.grade)} • ${escH(u.unit)}</div>
           <h1>${greeting}, ${escH(u.full_name)}</h1>
           <p>
-            Seluruh instrumen simulasi telah diselaraskan dengan standar <strong>Assessment Center</strong> &amp; <strong>Kompetensi IFG</strong>.
-            Sistem anti-pengulangan tema memastikan setiap sesi menyajikan studi kasus segar dengan penilaian BARS 1–5 otomatis.
+            ${
+              isBod5Only
+                ? `Seluruh instrumen Virtual Assessment <strong>BOD-5 (6 Tes Terpadu)</strong> telah diselaraskan dengan <strong>Kompetensi IFG</strong> — mencakup Psikometri, Personality DIVE V.2, MOVE, CAP STAR, Studi Kasus Tertulis, dan Presentasi Video.`
+                : `Seluruh instrumen simulasi telah diselaraskan dengan standar <strong>Assessment Center</strong> &amp; <strong>Kompetensi IFG</strong>. Sistem anti-pengulangan tema memastikan setiap sesi menyajikan studi kasus segar dengan penilaian BARS 1–5 otomatis.`
+            }
           </p>
           <div class="exec-hero-cta">
             <button type="button" class="btn btn-accent" id="btnHeroStartNext">
-              ${ic("play", 15)} Mulai Simulasi Tema Baru
+              ${ic("play", 15)} ${isBod5Only ? "Mulai Studi Kasus BOD-5" : "Mulai Simulasi Tema Baru"}
             </button>
             <button type="button" class="btn" id="btnHeroFullFlow" style="background:rgba(255,255,255,0.12);color:#ffffff;border:1px solid rgba(255,255,255,0.24);">
-              ${ic("target", 15)} Alur Lengkap Pre-Assessment
+              ${ic("target", 15)} ${isBod5Only ? "Alur Lengkap 6 Tes BOD-5" : "Alur Lengkap Pre-Assessment"}
             </button>
           </div>
         </div>
@@ -1065,7 +1106,7 @@
         <div class="exec-config-left">
           <span class="exec-config-label">${ic("sliders", 15)} Konfigurasi Sesi:</span>
           <select id="unitSelect" class="select-input" style="height:36px;font-size:12.5px;min-width:240px;">
-            ${renderUnitOptions(state.unitFilter, true)}
+            ${renderUnitOptions(state.unitFilter, true, isBod5Only)}
           </select>
           <div class="exec-seg-mode" role="group" aria-label="Mode Waktu">
             <button type="button" class="exec-seg-btn ${state.examMode === "quick" ? "active" : ""}" data-mode-pick="quick">Latihan Cepat (~30 mnt)</button>
@@ -1073,9 +1114,18 @@
           </div>
         </div>
         <div class="exec-config-shortcuts">
-          <button type="button" class="btn btn-outline-dark btn-sm" id="btnHomeOpenPlaybook">${ic("play", 14)} Playbook (9 Video)</button>
-          <button type="button" class="btn btn-outline-dark btn-sm" id="btnHomeOpenOverview">${ic("book", 14)} Profil AMBOJA</button>
-          <button type="button" class="btn btn-primary btn-sm" id="btnHomeAiGen">${ic("zap", 14)} Generate Kasus AI</button>
+          ${
+            isBod5Only
+              ? `
+                <button type="button" class="btn btn-outline-dark btn-sm" id="btnHomeBod5Cap">${ic("clipboard", 14)} Latih CAP STAR</button>
+                <button type="button" class="btn btn-primary btn-sm" id="btnHomeBod5Full">${ic("play", 14)} Mulai 6 Tes BOD-5</button>
+              `
+              : `
+                <button type="button" class="btn btn-outline-dark btn-sm" id="btnHomeOpenPlaybook">${ic("play", 14)} Playbook (9 Video)</button>
+                <button type="button" class="btn btn-outline-dark btn-sm" id="btnHomeOpenOverview">${ic("book", 14)} Profil AMBOJA</button>
+                <button type="button" class="btn btn-primary btn-sm" id="btnHomeAiGen">${ic("zap", 14)} Generate Kasus AI</button>
+              `
+          }
         </div>
       </section>
 
@@ -1107,7 +1157,13 @@
             </div>
             ${radarSvg}
             <div style="text-align:center;font-size:11.5px;color:var(--ent-text-muted);margin-top:6px;">
-              ${latestDossierEntry ? `Berdasarkan simulasi: <strong>${escH(latestDossierEntry.scenarioTitle || "PortrAI")}</strong>` : "Selesaikan 1 simulasi PortrAI untuk melihat profil BARS aktual Anda."}
+              ${
+                latestDossierEntry
+                  ? `Berdasarkan simulasi: <strong>${escH(latestDossierEntry.scenarioTitle || "Simulasi")}</strong>`
+                  : isBod5Only
+                  ? "Selesaikan rangkaian asesmen BOD-5 untuk melihat peta kompetensi aktual Anda."
+                  : "Selesaikan 1 simulasi PortrAI untuk melihat profil BARS aktual Anda."
+              }
             </div>
           </div>
 
@@ -1147,22 +1203,45 @@
               <span style="font-family:'JetBrains Mono',monospace;font-size:11.5px;font-weight:700;color:#059669;">${checklistDoneCount}/4</span>
             </div>
             <div class="exec-checklist">
-              <label class="exec-check-row ${checklist.playbook ? "done" : ""}">
-                <input type="checkbox" data-prep-chk="playbook" ${checklist.playbook ? "checked" : ""} />
-                <span>Tonton 9 Video PortrAI Playbook</span>
-              </label>
-              <label class="exec-check-row ${checklist.amboja ? "done" : ""}">
-                <input type="checkbox" data-prep-chk="amboja" ${checklist.amboja ? "checked" : ""} />
-                <span>Pelajari Profil AMBOJA (10 Halaman)</span>
-              </label>
-              <label class="exec-check-row ${checklist.device ? "done" : ""}">
-                <input type="checkbox" data-prep-chk="device" ${checklist.device ? "checked" : ""} />
-                <span>Uji Kamera, Mikrofon &amp; Koneksi Stabil</span>
-              </label>
-              <label class="exec-check-row ${checklist.firstSim ? "done" : ""}">
-                <input type="checkbox" data-prep-chk="firstSim" ${checklist.firstSim ? "checked" : ""} />
-                <span>Selesaikan Min. 1 Simulasi Virtual Office</span>
-              </label>
+              ${
+                isBod5Only
+                  ? `
+                <label class="exec-check-row ${checklist.playbook ? "done" : ""}">
+                  <input type="checkbox" data-prep-chk="playbook" ${checklist.playbook ? "checked" : ""} />
+                  <span>Selesaikan Tes Psikometri &amp; Personality DIVE V.2</span>
+                </label>
+                <label class="exec-check-row ${checklist.amboja ? "done" : ""}">
+                  <input type="checkbox" data-prep-chk="amboja" ${checklist.amboja ? "checked" : ""} />
+                  <span>Latih Tes MOVE &amp; Wawancara CAP STAR</span>
+                </label>
+                <label class="exec-check-row ${checklist.device ? "done" : ""}">
+                  <input type="checkbox" data-prep-chk="device" ${checklist.device ? "checked" : ""} />
+                  <span>Uji Kamera, Mikrofon &amp; Koneksi untuk Presentasi Video</span>
+                </label>
+                <label class="exec-check-row ${checklist.firstSim ? "done" : ""}">
+                  <input type="checkbox" data-prep-chk="firstSim" ${checklist.firstSim ? "checked" : ""} />
+                  <span>Selesaikan Studi Kasus Tertulis BOD-5</span>
+                </label>
+              `
+                  : `
+                <label class="exec-check-row ${checklist.playbook ? "done" : ""}">
+                  <input type="checkbox" data-prep-chk="playbook" ${checklist.playbook ? "checked" : ""} />
+                  <span>Tonton 9 Video PortrAI Playbook</span>
+                </label>
+                <label class="exec-check-row ${checklist.amboja ? "done" : ""}">
+                  <input type="checkbox" data-prep-chk="amboja" ${checklist.amboja ? "checked" : ""} />
+                  <span>Pelajari Profil AMBOJA (10 Halaman)</span>
+                </label>
+                <label class="exec-check-row ${checklist.device ? "done" : ""}">
+                  <input type="checkbox" data-prep-chk="device" ${checklist.device ? "checked" : ""} />
+                  <span>Uji Kamera, Mikrofon &amp; Koneksi Stabil</span>
+                </label>
+                <label class="exec-check-row ${checklist.firstSim ? "done" : ""}">
+                  <input type="checkbox" data-prep-chk="firstSim" ${checklist.firstSim ? "checked" : ""} />
+                  <span>Selesaikan Min. 1 Simulasi Virtual Office</span>
+                </label>
+              `
+              }
             </div>
           </div>
         </aside>
@@ -1215,6 +1294,15 @@
         }
       });
     });
+
+    const btnHomeBod5Cap = document.getElementById("btnHomeBod5Cap");
+    if (btnHomeBod5Cap) {
+      btnHomeBod5Cap.addEventListener("click", () => launchMethod("BOD-5", "cap"));
+    }
+    const btnHomeBod5Full = document.getElementById("btnHomeBod5Full");
+    if (btnHomeBod5Full) {
+      btnHomeBod5Full.addEventListener("click", () => startFullAssessment("BOD-5"));
+    }
 
     const btnHomePb = document.getElementById("btnHomeOpenPlaybook");
     if (btnHomePb) {
@@ -4441,24 +4529,28 @@
       }
     }
 
-    const completedThemes = getCompletedThemes();
+    const isBod5Hist = isBod5OnlyUser();
+    const completedThemes = isBod5Hist ? [] : getCompletedThemes();
     const escH = (s) => String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
     root.innerHTML = `
       <div class="card">
         <div class="assess-header">
           <div>
-            <span class="grade-badge">ARSIP HASIL, FEEDBACK BARS/STAR &amp; ROTASI TEMA</span>
+            <span class="grade-badge">${isBod5Hist ? "ARSIP HASIL &amp; FEEDBACK VIRTUAL ASSESSMENT BOD-5" : "ARSIP HASIL, FEEDBACK BARS/STAR &amp; ROTASI TEMA"}</span>
             <h2 style="font-size:21px;color:var(--primary);">Riwayat Skor &amp; Feedback Simulasi</h2>
-            <div style="font-size:13px;color:var(--text-muted);">Sumber: <strong>${sourceLabel}</strong> • Setiap sesi menyimpan skor + feedback lengkap &amp; otomatis mencegah tema yang sama terulang.</div>
+            <div style="font-size:13px;color:var(--text-muted);">Sumber: <strong>${sourceLabel}</strong> • Setiap sesi menyimpan skor + feedback lengkap di server.</div>
           </div>
           <div style="display:flex;gap:8px;flex-wrap:wrap;">
-            <button class="btn btn-emerald btn-sm" id="btnHistStartFresh">⚡ Simulasi Tema Baru</button>
+            <button class="btn btn-emerald btn-sm" id="btnHistStartFresh">${isBod5Hist ? "⚡ Mulai Latihan BOD-5" : "⚡ Simulasi Tema Baru"}</button>
             <button class="btn btn-outline-dark btn-sm" id="btnClearHist">Hapus Riwayat Lokal</button>
           </div>
         </div>
 
-        <!-- Panel Anti-Repeat Completed Themes -->
+        ${
+          !isBod5Hist
+            ? `
+        <!-- Panel Anti-Repeat Completed Themes (BOD-3 & BOD-4) -->
         <div class="memo-box" style="margin-bottom:18px;border-left-color:#10b981;background:linear-gradient(135deg,#f0fdf4 0%,#f8fafc 100%);">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px;">
             <div>
@@ -4483,6 +4575,9 @@
             }
           </div>
         </div>
+        `
+            : ""
+        }
 
         ${
           list.length === 0
@@ -4536,6 +4631,10 @@
 
     document.getElementById("btnHistBack").addEventListener("click", renderHome);
     document.getElementById("btnHistStartFresh").addEventListener("click", () => {
+      if (isBod5OnlyUser()) {
+        startFullAssessment("BOD-5");
+        return;
+      }
       const targetG = state.currentUser && state.currentUser.grade === "BOD-3" ? "BOD-3" : "BOD-4";
       state.selectedGrade = targetG;
       state.fullFlow = false;

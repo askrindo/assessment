@@ -820,6 +820,9 @@
             </button>
           </div>
 
+          ${
+            gradeId !== "BOD-5"
+              ? `
           <div class="home-playbook-banner" style="margin-top:18px;">
             <div>
               <div class="home-pb-kicker">PERSIAPAN MAIN ASSESSMENT (SIMETA VIRTUAL OFFICE)</div>
@@ -831,6 +834,9 @@
               <button type="button" class="btn btn-accent btn-sm" id="btnLobbyOpenOverview">📖 Baca Latar Belakang Perusahaan (AMBOJA)</button>
             </div>
           </div>
+          `
+              : ""
+          }
         </div>
       `;
 
