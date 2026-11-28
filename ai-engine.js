@@ -1503,11 +1503,11 @@ Kembalikan STRICT JSON:
     const shortModel = String(cfg.model || "Pro").replace(/-preview$/i, "");
     btn.style.display = "inline-flex";
     if (isLiveLlmReady()) {
-      btn.innerHTML = `⚡ AI: ${shortModel} <span style="display:inline-block;width:7px;height:7px;border-radius:99px;background:#34d399;margin-left:3px;"></span>`;
+      btn.innerHTML = `⚡ AI Pro <span style="display:inline-block;width:7px;height:7px;border-radius:99px;background:#34d399;margin-left:2px;"></span>`;
       btn.className = "btn btn-sm ai-hub-pill active-llm";
       btn.title = `Admin AI Engine • ${prov.name} (${cfg.model})`;
     } else {
-      btn.innerHTML = `⚡ Pengaturan AI <span style="display:inline-block;width:7px;height:7px;border-radius:99px;background:#fbbf24;margin-left:3px;"></span>`;
+      btn.innerHTML = `⚡ AI Setup <span style="display:inline-block;width:7px;height:7px;border-radius:99px;background:#fbbf24;margin-left:2px;"></span>`;
       btn.className = "btn btn-sm ai-hub-pill";
     }
   }

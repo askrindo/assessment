@@ -316,7 +316,8 @@
 
       if (userSessionBadge) {
         userSessionBadge.style.display = "inline-flex";
-        userSessionBadge.innerHTML = `<span class="mini-av">${initials}</span><span>${u.full_name} <span style="opacity:0.65;font-weight:600;">(${isAdmin ? "ADMIN" : u.grade})</span></span>`;
+        userSessionBadge.title = `${u.full_name} (${isAdmin ? "Administrator SDM" : `${u.grade} • ${u.unit}`})`;
+        userSessionBadge.innerHTML = `<span class="mini-av">${initials}</span><span class="chip-name">${u.full_name}</span>`;
       }
       if (btnAiHubEl) btnAiHubEl.style.display = isAdmin ? "inline-flex" : "none";
       renderSidebarNav(activeNavKey);
