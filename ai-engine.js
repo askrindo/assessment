@@ -1436,34 +1436,36 @@ Kembalikan STRICT JSON:
   // 7. SVG 6-AXIS COMPETENCY RADAR CHART GENERATOR
   // ==========================================================================
   function renderBarsRadarSvg(competencies, targetBench = 3.8) {
-    const size = 310;
-    const cx = size / 2;
-    const cy = size / 2;
-    const maxR = 104;
+    const viewW = 390;
+    const viewH = 310;
+    const cx = viewW / 2;
+    const cy = 156;
+    const maxR = 94;
     const n = competencies.length;
 
     const pt = (index, val) => {
       const angle = (Math.PI * 2 * index) / n - Math.PI / 2;
-      const r = (Math.max(0, Math.min(5, val)) / 5) * maxR;
+      const r = (Math.max(0, Math.min(6.5, val)) / 5) * maxR;
       return [+(cx + r * Math.cos(angle)).toFixed(1), +(cy + r * Math.sin(angle)).toFixed(1)];
     };
 
     const gridPolys = [1, 2, 3, 4, 5]
       .map((lvl) => {
         const pts = competencies.map((_, i) => pt(i, lvl).join(",")).join(" ");
-        return `<polygon points="${pts}" fill="${lvl % 2 === 0 ? "rgba(0,119,182,0.03)" : "none"}" stroke="#cbd5e1" stroke-width="${lvl === 5 ? 1.3 : 0.8}" stroke-dasharray="${lvl < 5 ? "3,3" : ""}"/>`;
+        return `<polygon points="${pts}" fill="${lvl % 2 === 0 ? "rgba(0,119,182,0.04)" : "none"}" stroke="var(--ent-border-strong, #cbd5e1)" stroke-width="${lvl === 5 ? 1.3 : 0.8}" stroke-dasharray="${lvl < 5 ? "3,3" : ""}"/>`;
       })
       .join("");
 
     const axes = competencies
       .map((c, i) => {
         const [x2, y2] = pt(i, 5);
-        const [lx, ly] = pt(i, 6.05);
+        const [lx, ly] = pt(i, 5.75);
         const anchor = lx < cx - 15 ? "end" : lx > cx + 15 ? "start" : "middle";
+        const yAdjust = ly < cy - 70 ? -6 : ly > cy + 70 ? 8 : 0;
         return `
-          <line x1="${cx}" y1="${cy}" x2="${x2}" y2="${y2}" stroke="#cbd5e1" stroke-width="0.9"/>
-          <text x="${lx}" y="${ly}" text-anchor="${anchor}" font-size="10.5" font-weight="800" fill="#002B49">${c.shortName}</text>
-          <text x="${lx}" y="${ly + 12}" text-anchor="${anchor}" font-size="10" font-weight="700" fill="${c.score >= targetBench ? "#059669" : "#d97706"}">${c.score.toFixed(1)}/5</text>
+          <line x1="${cx}" y1="${cy}" x2="${x2}" y2="${y2}" stroke="var(--ent-border-strong, #cbd5e1)" stroke-width="0.9"/>
+          <text x="${lx}" y="${ly + yAdjust}" text-anchor="${anchor}" font-size="11" font-weight="800" fill="var(--ent-text, #002B49)">${c.shortName}</text>
+          <text x="${lx}" y="${ly + yAdjust + 13}" text-anchor="${anchor}" font-size="10.5" font-weight="700" fill="${c.score >= targetBench ? "#059669" : "#d97706"}">${c.score.toFixed(1)}/5</text>
         `;
       })
       .join("");
@@ -1478,7 +1480,7 @@ Kembalikan STRICT JSON:
       .join("");
 
     return `
-      <svg viewBox="0 0 ${size} ${size}" width="100%" style="max-width:320px;display:block;margin:0 auto;">
+      <svg viewBox="0 0 ${viewW} ${viewH}" width="100%" style="max-width:360px;display:block;margin:0 auto;overflow:visible;">
         ${gridPolys}
         ${axes}
         <polygon points="${targetPts}" fill="rgba(123,63,228,0.08)" stroke="#7b3fe4" stroke-width="1.8" stroke-dasharray="5,4"/>

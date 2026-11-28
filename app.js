@@ -4304,9 +4304,9 @@
     const keys = Object.keys(dims);
     const n = keys.length;
     if (n < 3) return "";
-    const cx = 165,
-      cy = 140,
-      r = 90;
+    const cx = 195,
+      cy = 148,
+      r = 86;
     const angleStep = (Math.PI * 2) / n;
 
     const rings = [0.25, 0.5, 0.75, 1].map((scale) => {
@@ -4316,18 +4316,19 @@
           return `${cx + r * scale * Math.cos(a)},${cy + r * scale * Math.sin(a)}`;
         })
         .join(" ");
-      return `<polygon points="${pts}" fill="none" stroke="#cbd5e1" stroke-width="1"/>`;
+      return `<polygon points="${pts}" fill="none" stroke="var(--ent-border-strong, #cbd5e1)" stroke-width="1"/>`;
     });
 
     const axes = keys.map((k, i) => {
       const a = -Math.PI / 2 + i * angleStep;
       const x = cx + r * Math.cos(a);
       const y = cy + r * Math.sin(a);
-      const lx = cx + (r + 26) * Math.cos(a);
+      const lx = cx + (r + 24) * Math.cos(a);
       const ly = cy + (r + 18) * Math.sin(a);
+      const anchor = lx < cx - 15 ? "end" : lx > cx + 15 ? "start" : "middle";
       return `
-        <line x1="${cx}" y1="${cy}" x2="${x}" y2="${y}" stroke="#cbd5e1" stroke-width="1"/>
-        <text x="${lx}" y="${ly}" font-size="10" font-weight="600" fill="#1e293b" text-anchor="middle">${k} (${dims[k]})</text>
+        <line x1="${cx}" y1="${cy}" x2="${x}" y2="${y}" stroke="var(--ent-border-strong, #cbd5e1)" stroke-width="1"/>
+        <text x="${lx}" y="${ly}" font-size="10.5" font-weight="700" fill="var(--ent-text, #1e293b)" text-anchor="${anchor}">${k} (${dims[k]})</text>
       `;
     });
 
@@ -4340,10 +4341,10 @@
       .join(" ");
 
     return `
-      <svg viewBox="0 0 330 280" style="max-width:350px;width:100%;">
+      <svg viewBox="0 0 390 296" style="max-width:380px;width:100%;display:block;margin:0 auto;">
         ${rings.join("")}
         ${axes.join("")}
-        <polygon points="${dataPts}" fill="rgba(15, 44, 89, 0.25)" stroke="#0f2c59" stroke-width="2.5"/>
+        <polygon points="${dataPts}" fill="rgba(0, 119, 182, 0.24)" stroke="#0077B6" stroke-width="2.5"/>
       </svg>
     `;
   }
