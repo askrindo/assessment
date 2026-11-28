@@ -1637,7 +1637,7 @@ Kembalikan STRICT JSON:
           <div style="margin-top:12px;">
             <label class="ai-form-label">Ganti API Key Server (${esc(prov.name)}) — <span style="font-weight:500;color:#64748b;">Opsional, kosongkan untuk tetap menggunakan API Key yang sudah terpasang</span></label>
             <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
-              <input type="password" id="admAiApiKeyInput" class="select-input ai-eq-control" style="flex:1;min-width:240px;" placeholder="${esc(prov.keyPlaceholder)}" value="${esc(draft.newApiKey)}" autocomplete="off" />
+              <input type="password" id="admAiApiKeyInput" name="simeta_server_apikey" class="select-input ai-eq-control" style="flex:1;min-width:240px;" placeholder="${esc(prov.keyPlaceholder)}" value="${esc(draft.newApiKey)}" autocomplete="new-password" readonly onfocus="this.removeAttribute('readonly')" />
               <button type="button" class="btn btn-outline-dark ai-eq-btn" id="btnAdmTestAi" ${isBusy ? "disabled" : ""}>🔌 Uji Koneksi Server</button>
             </div>
             <div style="font-size:11.5px;color:#64748b;margin-top:4px;">${esc(prov.helpText)}</div>

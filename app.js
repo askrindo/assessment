@@ -766,11 +766,11 @@
                   <div class="grid-2" style="gap:10px;grid-template-columns:1fr 1fr;">
                     <div>
                       <label class="ent-field-label" for="regNip">NIP / NPP Pegawai</label>
-                      <input type="text" id="regNip" class="select-input" style="width:100%;height:42px;min-width:0;" placeholder="Contoh: 19900123" />
+                      <input type="text" id="regNip" name="simeta_reg_nip" class="select-input" style="width:100%;height:42px;min-width:0;" placeholder="Contoh: 19900123" autocomplete="off" readonly onfocus="this.removeAttribute('readonly')" />
                     </div>
                     <div>
                       <label class="ent-field-label" for="regName">Nama Lengkap</label>
-                      <input type="text" id="regName" class="select-input" style="width:100%;height:42px;min-width:0;" placeholder="Nama lengkap" />
+                      <input type="text" id="regName" name="simeta_reg_fullname" class="select-input" style="width:100%;height:42px;min-width:0;" placeholder="Nama lengkap" autocomplete="off" readonly onfocus="this.removeAttribute('readonly')" />
                     </div>
                   </div>
                   <div class="grid-2" style="gap:10px;grid-template-columns:1fr 1fr;">
@@ -791,7 +791,7 @@
                   </div>
                   <div>
                     <label class="ent-field-label" for="regPw">Password</label>
-                    <input type="password" id="regPw" class="select-input" style="width:100%;height:42px;" placeholder="Minimal 6 karakter" />
+                    <input type="password" id="regPw" name="simeta_reg_pw" class="select-input" style="width:100%;height:42px;" placeholder="Minimal 6 karakter" autocomplete="new-password" readonly onfocus="this.removeAttribute('readonly')" />
                   </div>
                   <button class="btn btn-emerald" id="btnDoReg" style="height:44px;font-size:13.5px;margin-top:4px;width:100%;">Kirim Pendaftaran Pegawai</button>
                   <div style="text-align:center;font-size:12.5px;color:var(--ent-text-muted);margin-top:2px;">
@@ -5093,32 +5093,34 @@
               ? `
             <div class="memo-box" style="border-left-color:var(--emerald);background:#f0fdf4;">
               <h4>Tambah Akun Pegawai / Admin Baru</h4>
-              <div class="grid-3" style="gap:10px;margin-top:10px;">
-                <input type="text" id="newNip" class="select-input" style="min-width:0;" placeholder="NIP / Username *" />
-                <input type="text" id="newName" class="select-input" style="min-width:0;" placeholder="Nama Lengkap *" />
-                <input type="password" id="newPw" class="select-input" style="min-width:0;" placeholder="Password awal *" />
-                <select id="newGrade" class="select-input" style="min-width:0;">
-                  <option value="BOD-3">BOD-3 (Grade 15–16)</option>
-                  <option value="BOD-4" selected>BOD-4 (Grade 12–14)</option>
-                  <option value="BOD-5">BOD-5 (Grade 8–11)</option>
-                </select>
-                <select id="newUnit" class="select-input" style="min-width:0;">
-                  ${renderUnitOptions("Underwriting", false)}
-                </select>
-                <select id="newRole" class="select-input" style="min-width:0;">
-                  <option value="pegawai" selected>Role: Pegawai</option>
-                  <option value="admin">Role: Admin</option>
-                </select>
-              </div>
-              <div style="margin-top:10px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
-                <label id="newAllGradesWrap" style="display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;cursor:pointer;">
-                  <input type="checkbox" id="newAllGrades" /> Izinkan akses semua grade (BOD-3, BOD-4, BOD-5)
-                </label>
-                <span id="newAdminNote" style="display:none;font-size:12.5px;color:#92400e;font-weight:600;">
-                  🛡️ Akun Admin tidak memiliki grade dan hanya berfungsi mengelola user.
-                </span>
-                <button class="btn btn-emerald btn-sm" id="btnAddUser">+ Tambah User</button>
-              </div>
+              <form autocomplete="off" onsubmit="return false;">
+                <div class="grid-3" style="gap:10px;margin-top:10px;">
+                  <input type="text" id="newNip" name="simeta_new_nip" class="select-input" style="min-width:0;height:40px;" placeholder="NIP / Username *" autocomplete="off" readonly onfocus="this.removeAttribute('readonly')" />
+                  <input type="text" id="newName" name="simeta_new_fullname" class="select-input" style="min-width:0;height:40px;" placeholder="Nama Lengkap *" autocomplete="off" readonly onfocus="this.removeAttribute('readonly')" />
+                  <input type="password" id="newPw" name="simeta_new_pw" class="select-input" style="min-width:0;height:40px;" placeholder="Password awal *" autocomplete="new-password" readonly onfocus="this.removeAttribute('readonly')" />
+                  <select id="newGrade" class="select-input" style="min-width:0;height:40px;">
+                    <option value="BOD-3">BOD-3 (Grade 15–16)</option>
+                    <option value="BOD-4" selected>BOD-4 (Grade 12–14)</option>
+                    <option value="BOD-5">BOD-5 (Grade 8–11)</option>
+                  </select>
+                  <select id="newUnit" class="select-input" style="min-width:0;height:40px;">
+                    ${renderUnitOptions("Underwriting", false)}
+                  </select>
+                  <select id="newRole" class="select-input" style="min-width:0;height:40px;">
+                    <option value="pegawai" selected>Role: Pegawai</option>
+                    <option value="admin">Role: Admin</option>
+                  </select>
+                </div>
+                <div style="margin-top:10px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+                  <label id="newAllGradesWrap" style="display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;cursor:pointer;">
+                    <input type="checkbox" id="newAllGrades" /> Izinkan akses semua grade (BOD-3, BOD-4, BOD-5)
+                  </label>
+                  <span id="newAdminNote" style="display:none;font-size:12.5px;color:#92400e;font-weight:600;">
+                    🛡️ Akun Admin tidak memiliki grade dan hanya berfungsi mengelola user.
+                  </span>
+                  <button type="button" class="btn btn-emerald btn-sm" id="btnAddUser">+ Tambah User</button>
+                </div>
+              </form>
             </div>
 
             <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px;">
