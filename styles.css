@@ -4596,8 +4596,19 @@ body {
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  gap: 5px;
   white-space: nowrap;
   border-radius: 10px;
+  box-sizing: border-box;
+  vertical-align: middle;
+}
+
+.topbar-actions .topbar-user-pill {
+  padding: 0 13px;
+  line-height: 1;
+  border-radius: 10px;
+  align-items: center;
+  justify-content: center;
 }
 
 .topbar .btn-ghost {

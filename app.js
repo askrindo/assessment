@@ -109,7 +109,7 @@
     const btnAiHubEl = document.getElementById("btnAiHub");
     if (u) {
       const isAdmin = u.role === "admin";
-      userSessionBadge.style.display = "inline-block";
+      userSessionBadge.style.display = "inline-flex";
       userSessionBadge.textContent = isAdmin
         ? `${u.full_name} (ADMIN)`
         : `${u.full_name} (${u.role.toUpperCase()} • ${u.grade})`;
