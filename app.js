@@ -907,7 +907,7 @@
   }
 
   // ======================== EXECUTIVE PARTICIPANT DASHBOARD ========================
-  function renderHome() {
+  async function renderHome(cloudHistOverride = null) {
     if (!state.currentUser) {
       renderLogin();
       return;
@@ -929,7 +929,34 @@
     state.flowResults = {};
 
     const u = state.currentUser;
-    const userHist = getHistory().filter((h) => !h.participantNip || h.participantNip === u.nip);
+    const localHist = getHistory().filter((h) => !h.participantNip || h.participantNip === u.nip);
+    let userHist = Array.isArray(cloudHistOverride) ? cloudHistOverride : [...localHist];
+
+    // Hydrate real completed results from Supabase (Formal + Pre-Assessment + PortrAI Archive)
+    if (!Array.isArray(cloudHistOverride) && window.SupabaseService && typeof window.SupabaseService.fetchUserCompleteHistory === "function") {
+      window.SupabaseService.fetchUserCompleteHistory(u.nip, 40).then((res) => {
+        if (!res || !res.ok || !Array.isArray(res.data) || state.view !== "home") return;
+        const merged = [...res.data];
+        res.data.forEach((entry) => {
+          if (entry.recordOrigin === "formal" || entry.recordOrigin === "media_archive") {
+            if (entry.scenarioTitle) markThemeCompleted({ id: entry.scenarioId || "", title: entry.scenarioTitle });
+          }
+        });
+        localHist.forEach((loc) => {
+          const dup = merged.some(
+            (c) =>
+              c.score === loc.score &&
+              c.grade === loc.grade &&
+              (c.scenarioTitle === loc.scenarioTitle || c.unit === loc.unit)
+          );
+          if (!dup) merged.push(loc);
+        });
+        if (merged.length !== userHist.length || (merged[0] && (!userHist[0] || merged[0].id !== userHist[0].id))) {
+          renderHome(merged);
+        }
+      });
+    }
+
     const completedThemes = getCompletedThemes();
     const avgScore = userHist.length
       ? Math.round(userHist.reduce((sum, x) => sum + (Number(x.score) || 0), 0) / userHist.length)
@@ -4366,30 +4393,37 @@
 
     if (window.SupabaseService) {
       const nipFilter = state.currentUser.role === "admin" ? null : state.currentUser.nip;
-      const res = await window.SupabaseService.fetchResults(60, nipFilter);
+      const res =
+        typeof window.SupabaseService.fetchUserCompleteHistory === "function"
+          ? await window.SupabaseService.fetchUserCompleteHistory(nipFilter, 80)
+          : await window.SupabaseService.fetchResults(60, nipFilter);
       if (res.ok && Array.isArray(res.data)) {
         sourceLabel =
           state.currentUser.role === "admin"
-            ? "Database Pusat + Arsip Lokal (Semua Pegawai)"
-            : `Database Pusat + Arsip Lokal (NIP: ${state.currentUser.nip})`;
+            ? "Database Pusat + Arsip Pre-Assessment & Lokal (Semua Pegawai)"
+            : `Database Pusat + Arsip Pre-Assessment & PortrAI (NIP: ${state.currentUser.nip})`;
         const cloudList = res.data.map((row) => {
           const d = row && row.details && !Array.isArray(row.details) ? row.details : null;
-          if (d && d.scenarioTitle) markThemeCompleted({ id: d.scenarioId || "", title: d.scenarioTitle });
-          if (d && Array.isArray(d.scenariosCompleted)) {
-            d.scenariosCompleted.forEach((sc) => markThemeCompleted({ id: sc.id || "", title: sc.title || "" }));
+          if (row.recordOrigin === "formal" || row.recordOrigin === "media_archive" || !row.recordOrigin) {
+            if (d && d.scenarioTitle) markThemeCompleted({ id: d.scenarioId || "", title: d.scenarioTitle });
+            if (d && Array.isArray(d.scenariosCompleted)) {
+              d.scenariosCompleted.forEach((sc) => markThemeCompleted({ id: sc.id || "", title: sc.title || "" }));
+            }
           }
-          return {
-            date: new Date(row.created_at).toLocaleString("id-ID"),
-            participantName: row.participant_name,
-            participantNip: row.participant_nip,
-            grade: row.grade,
-            unit: row.unit,
-            scenarioTitle: (d && d.scenarioTitle) || row.unit,
-            compositeBars: d && d.compositeBars ? d.compositeBars : null,
-            score: row.score,
-            status: row.status,
-            details: row.details
-          };
+          return row.participantName
+            ? row
+            : {
+                date: new Date(row.created_at).toLocaleString("id-ID"),
+                participantName: row.participant_name,
+                participantNip: row.participant_nip,
+                grade: row.grade,
+                unit: row.unit,
+                scenarioTitle: (d && d.scenarioTitle) || row.unit,
+                compositeBars: d && d.compositeBars ? d.compositeBars : null,
+                score: row.score,
+                status: row.status,
+                details: row.details
+              };
         });
         // Gabungkan cloud + lokal tanpa duplikat (utamakan entri yang punya details/feedback lengkap)
         const merged = [...cloudList];
@@ -4399,7 +4433,7 @@
               c.score === loc.score &&
               c.grade === loc.grade &&
               (c.scenarioTitle === loc.scenarioTitle || c.unit === loc.unit) &&
-              c.date.slice(0, 10) === (loc.date || "").slice(0, 10)
+              String(c.date || "").slice(0, 10) === String(loc.date || "").slice(0, 10)
           );
           if (!dup) merged.push(loc);
         });
@@ -4562,7 +4596,9 @@
     async function loadData() {
       const [uRes, rRes, mRes, aRes, pRes] = await Promise.all([
         window.SupabaseService.fetchAllUsers(),
-        window.SupabaseService.fetchResults(200, null),
+        typeof window.SupabaseService.fetchUserCompleteHistory === "function"
+          ? window.SupabaseService.fetchUserCompleteHistory(null, 200)
+          : window.SupabaseService.fetchResults(200, null),
         typeof window.SupabaseService.fetchMediaRecords === "function"
           ? window.SupabaseService.fetchMediaRecords(100)
           : Promise.resolve({ ok: false, data: [] }),
@@ -4574,7 +4610,17 @@
           : Promise.resolve({ ok: false, data: [] })
       ]);
       if (uRes && uRes.ok) users = uRes.data;
-      if (rRes && rRes.ok) results = rRes.data;
+      if (rRes && rRes.ok) {
+        results = rRes.data.map((r) =>
+          r.participant_nip
+            ? r
+            : {
+                ...r,
+                participant_nip: r.participantNip,
+                participant_name: r.participantName
+              }
+        );
+      }
       if (mRes && mRes.ok) mediaList = mRes.data;
       if (aRes && Array.isArray(aRes.data)) rawActivityLogs = aRes.data;
       if (pRes && pRes.ok && Array.isArray(pRes.data)) preProgressLogs = pRes.data;

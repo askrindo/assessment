@@ -2124,7 +2124,40 @@ Kembalikan STRICT JSON:
           </div>
         </div>
         ${
-          legacyScores.length > 0
+          d && d.oceanDimensions && typeof d.oceanDimensions === "object"
+            ? `<div class="ai-panel-card" style="margin-bottom:12px;">
+                 <h4 style="color:#002B49;margin-bottom:10px;">🧠 Profil 5 Dimensi Kepribadian Kerja (OCEAN)</h4>
+                 <div style="display:flex;flex-direction:column;gap:9px;">
+                   ${Object.entries(d.oceanDimensions)
+                     .map(
+                       ([k, v]) => `
+                     <div>
+                       <div style="display:flex;justify-content:space-between;font-size:12.5px;margin-bottom:3px;">
+                         <strong>${esc(k)}</strong>
+                         <span style="font-weight:800;color:${v >= 75 ? "#059669" : "#d97706"};">${v}/100</span>
+                       </div>
+                       <div style="height:8px;background:#e2e8f0;border-radius:99px;overflow:hidden;">
+                         <div style="height:100%;width:${Math.min(100, Math.max(4, Number(v) || 0))}%;background:${v >= 75 ? "linear-gradient(90deg,#059669,#0077B6)" : "linear-gradient(90deg,#f59e0b,#f37021)"};border-radius:99px;"></div>
+                       </div>
+                     </div>
+                   `
+                     )
+                     .join("")}
+                 </div>
+               </div>`
+            : ""
+        }
+        ${
+          d && d.transcript
+            ? `<div class="ai-panel-card" style="margin-bottom:12px;">
+                 <h4 style="color:#002B49;margin-bottom:8px;">🎙️ Transkrip Panggilan Suara Tersimpan ${d.durationSec ? `(${d.durationSec} detik${d.pickupDelaySec !== null && d.pickupDelaySec !== undefined ? ` • Diangkat dalam ${d.pickupDelaySec} dtk` : ""})` : ""}</h4>
+                 <div style="background:#f8fafc;border:1px solid #cbd5e1;border-radius:10px;padding:12px 14px;font-size:13px;line-height:1.65;color:#1e293b;white-space:pre-wrap;">“${esc(d.transcript)}”</div>
+                 ${d.mediaUrl ? `<div style="margin-top:10px;"><audio controls src="${esc(d.mediaUrl)}" style="width:100%;"></audio></div>` : ""}
+               </div>`
+            : ""
+        }
+        ${
+          legacyScores.length > 0 && !(d && d.oceanDimensions)
             ? `<div class="ai-panel-card" style="margin-bottom:12px;">
                  <h4 style="color:#002B49;margin-bottom:8px;">Rincian Skor Instrumen</h4>
                  <ul class="method-list">${legacyScores.map((s) => `<li><strong>${esc(s.label)}</strong><span class="pill pill-green">${s.score}/100</span></li>`).join("")}</ul>

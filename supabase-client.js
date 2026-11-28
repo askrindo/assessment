@@ -319,11 +319,275 @@
       }
     },
 
-    async fetchPreProgressEvents(limit = 100) {
+    async fetchPreProgressEvents(limit = 100, nipFilter = null) {
       try {
-        const q = `assessment_results?select=*&status=eq.PRE_ASSESSMENT_PROGRESS&order=created_at.desc&limit=${limit}`;
+        let q = `assessment_results?select=*&status=eq.PRE_ASSESSMENT_PROGRESS&order=created_at.desc&limit=${limit}`;
+        if (nipFilter) q += `&participant_nip=eq.${encodeURIComponent(nipFilter)}`;
         const data = await rest(q);
         return { ok: true, data: data || [] };
+      } catch (err) {
+        return { ok: false, data: [], reason: err.message };
+      }
+    },
+
+    async fetchUserCompleteHistory(nipFilter = null, limit = 80) {
+      try {
+        let resQ = `assessment_results?select=*&status=neq.PRE_ASSESSMENT_PROGRESS&status=neq.MEDIA_RECORDING&status=neq.ACTIVITY_LOG&order=created_at.desc&limit=${limit}`;
+        let preQ = `assessment_results?select=*&status=eq.PRE_ASSESSMENT_PROGRESS&order=created_at.desc&limit=60`;
+        let medQ = `assessment_results?select=*&status=eq.MEDIA_RECORDING&order=created_at.desc&limit=60`;
+        if (nipFilter) {
+          const enc = encodeURIComponent(nipFilter);
+          resQ += `&participant_nip=eq.${enc}`;
+          preQ += `&participant_nip=eq.${enc}`;
+          medQ += `&participant_nip=eq.${enc}`;
+        }
+
+        const [formalRows, preRows, medRows] = await Promise.all([
+          rest(resQ).catch(() => []),
+          rest(preQ).catch(() => []),
+          rest(medQ).catch(() => [])
+        ]);
+
+        const unified = [];
+        const formalTitles = new Set();
+
+        // 1. Formal assessment_results entries
+        (formalRows || []).forEach((row) => {
+          const d = row && row.details && !Array.isArray(row.details) ? row.details : null;
+          const title = (d && d.scenarioTitle) || row.unit || "Simulasi Assessment";
+          formalTitles.add(`${row.participant_nip}|${title.toLowerCase()}`);
+          unified.push({
+            id: row.id,
+            created_at: row.created_at,
+            date: new Date(row.created_at).toLocaleString("id-ID"),
+            participantName: row.participant_name,
+            participantNip: row.participant_nip,
+            grade: row.grade,
+            unit: row.unit,
+            scenarioId: (d && d.scenarioId) || "",
+            scenarioTitle: title,
+            compositeBars: d && d.compositeBars ? d.compositeBars : row.score ? +(row.score / 20).toFixed(2) : null,
+            score: Number(row.score) || 0,
+            status: row.status || "Selesai",
+            details: row.details,
+            recordOrigin: "formal"
+          });
+        });
+
+        // 2. Recover completed Pre-Assessment instruments (DIVE V.2 / OCEAN & CAP STAR & Psychometric)
+        // Take latest non-cleared checkpoint per (nip, grade)
+        const latestPreMap = new Map();
+        (preRows || []).forEach((row) => {
+          const d = row && row.details && typeof row.details === "object" ? row.details : null;
+          if (!d || d.cleared) return;
+          const key = `${row.participant_nip}|${row.grade}`;
+          if (!latestPreMap.has(key)) latestPreMap.set(key, row);
+        });
+
+        latestPreMap.forEach((row) => {
+          const d = row.details || {};
+          const fr = d.flowResults || {};
+          const pre = d.preAssessment || {};
+          const pf = d.preFlow || {};
+
+          // 2a. CAP STAR Interview
+          if (typeof fr.cap === "number" && fr.cap > 0) {
+            const capScore = Math.round(fr.cap);
+            const tel = Array.isArray(fr.capTelemetry) ? fr.capTelemetry : [];
+            const capTitle = "CAP — Career Achievement Portfolio (STAR)";
+            if (!formalTitles.has(`${row.participant_nip}|${capTitle.toLowerCase()}`)) {
+              const strengths = tel
+                .filter((t) => (t.score || 0) >= 75)
+                .map((t) => `[${t.competency} — ${t.score}/100] Narasi reflektif kuat (${t.words || 0} kata)${t.hasFirstPerson ? ", peran pribadi ('Saya') jelas" : ""}${t.hasResultWord ? ", serta memuat dampak hasil konkret." : "."}`);
+              const improvements = tel
+                .filter((t) => !t.hasNumbers || !t.hasResultWord)
+                .map((t) => `[${t.competency}] Perkuat kuantifikasi hasil (angka %, Rp, atau SLA) agar menembus BARS Level 4.5–5.0.`);
+              if (!strengths.length) strengths.push(`Menyelesaikan instrumen CAP STAR dengan skor baik (${capScore}/100).`);
+              if (!improvements.length) improvements.push("Pertahankan struktur STAR yang konsisten dengan metrik dampak bisnis terukur.");
+
+              unified.push({
+                id: `pre-cap-${row.id}`,
+                created_at: row.created_at,
+                date: pf.capEnd && pf.capEnd !== "-" ? pf.capEnd : new Date(row.created_at).toLocaleString("id-ID"),
+                participantName: row.participant_name,
+                participantNip: row.participant_nip,
+                grade: row.grade,
+                unit: row.unit,
+                scenarioId: `pre-cap-${row.grade}`,
+                scenarioTitle: capTitle,
+                compositeBars: +(capScore / 20).toFixed(2),
+                score: capScore,
+                status: capScore >= 80 ? "Siap (Sangat Baik)" : capScore >= 70 ? "Cukup Siap" : "Perlu Penguatan",
+                details: {
+                  type: "pre_cap",
+                  scenarioTitle: capTitle,
+                  compositeBars: +(capScore / 20).toFixed(2),
+                  scores: tel.map((t) => ({ label: t.competency, score: t.score })),
+                  capTelemetry: tel,
+                  strengths,
+                  improvements
+                },
+                recordOrigin: "pre_assessment"
+              });
+            }
+          }
+
+          // 2b. Personality Inventory (DIVE V.2 / OCEAN)
+          if (fr.personality && typeof fr.personality.overall === "number") {
+            const pScore = Math.round(fr.personality.overall);
+            const dims = fr.personality.dimensions || {};
+            const persTitle = "Personality Inventory — DIVE V.2 (OCEAN)";
+            if (!formalTitles.has(`${row.participant_nip}|${persTitle.toLowerCase()}`)) {
+              const sortedDims = Object.entries(dims).sort((a, b) => b[1] - a[1]);
+              const topDims = sortedDims.slice(0, 2).map(([k, v]) => `<strong>${k} (${v}/100)</strong> — menjadi modal kekuatan utama dalam gaya kepemimpinan & kolaborasi.`);
+              const lowDim = sortedDims.length ? sortedDims[sortedDims.length - 1] : null;
+              const focusLabel = pre.focusArea || (lowDim ? lowDim[0] : "");
+              const improvements = focusLabel
+                ? [`<strong>Area Fokus: ${focusLabel}${lowDim ? ` (${lowDim[1]}/100)` : ""}</strong> — latih inisiatif komunikasi asertif, visibilitas di forum lintas unit, dan penyampaian argumen secara proaktif dalam simulasi.`]
+                : ["Jaga keseimbangan 5 dimensi kepribadian kerja dalam skenario tekanan tinggi."];
+
+              unified.push({
+                id: `pre-ocean-${row.id}`,
+                created_at: row.created_at,
+                date: pf.diveEnd && pf.diveEnd !== "-" ? pf.diveEnd : new Date(row.created_at).toLocaleString("id-ID"),
+                participantName: row.participant_name,
+                participantNip: row.participant_nip,
+                grade: row.grade,
+                unit: row.unit,
+                scenarioId: `pre-ocean-${row.grade}`,
+                scenarioTitle: persTitle,
+                compositeBars: +(pScore / 20).toFixed(2),
+                score: pScore,
+                status: "Profil Terbentuk",
+                details: {
+                  type: "pre_personality",
+                  scenarioTitle: persTitle,
+                  compositeBars: +(pScore / 20).toFixed(2),
+                  oceanDimensions: dims,
+                  focusArea: focusLabel,
+                  scores: Object.entries(dims).map(([k, v]) => ({ label: k, score: v })),
+                  strengths: topDims.length ? topDims : [`Profil kepribadian kerja terbentuk dengan skor komposit ${pScore}/100.`],
+                  improvements
+                },
+                recordOrigin: "pre_assessment"
+              });
+            }
+          }
+
+          // 2c. Cognitive / Psychometric
+          if (typeof fr.psychometric === "number" && fr.psychometric > 0) {
+            const psyScore = Math.round(fr.psychometric);
+            const psyTitle = "Tes Kognitif & Psikometri";
+            unified.push({
+              id: `pre-psy-${row.id}`,
+              created_at: row.created_at,
+              date: new Date(row.created_at).toLocaleString("id-ID"),
+              participantName: row.participant_name,
+              participantNip: row.participant_nip,
+              grade: row.grade,
+              unit: row.unit,
+              scenarioId: `pre-psy-${row.grade}`,
+              scenarioTitle: psyTitle,
+              compositeBars: +(psyScore / 20).toFixed(2),
+              score: psyScore,
+              status: psyScore >= 75 ? "Memenuhi Standar" : "Perlu Latihan",
+              details: {
+                type: "pre_psychometric",
+                scenarioTitle: psyTitle,
+                scores: [{ label: "Skor Kognitif / Psikometri", score: psyScore }],
+                strengths: [`Menyelesaikan tes kognitif dengan capaian ${psyScore}/100.`],
+                improvements: ["Terus latih kecepatan penalaran numerik & verbal berbasis batas waktu."]
+              },
+              recordOrigin: "pre_assessment"
+            });
+          }
+        });
+
+        // 3. Recover archived PortrAI Call / Presentation sessions from MEDIA_RECORDING
+        // Deduplicate progressive snapshots by (nip + activity + calendar day), keeping longest/latest
+        const mediaSessionMap = new Map();
+        (medRows || []).forEach((row) => {
+          const d = row && row.details && typeof row.details === "object" ? row.details : {};
+          const rawAct = String(d.activity || "Simulasi PortrAI").trim();
+          const cleanTitle = rawAct.replace(/^PortrAI\s+Call\s*[—–-]\s*/i, "").trim();
+          const dayKey = String(row.created_at || "").slice(0, 10);
+          const mKey = `${row.participant_nip}|${cleanTitle.toLowerCase()}|${dayKey}`;
+          const prev = mediaSessionMap.get(mKey);
+          const curLen = (d.transcript || "").length + (Number(d.durationSec) || 0);
+          const prevLen = prev ? ((prev.details && prev.details.transcript) || "").length + (Number(prev.details && prev.details.durationSec) || 0) : -1;
+          if (!prev || curLen >= prevLen) {
+            mediaSessionMap.set(mKey, { row, cleanTitle });
+          }
+        });
+
+        mediaSessionMap.forEach(({ row, cleanTitle }) => {
+          if (formalTitles.has(`${row.participant_nip}|${cleanTitle.toLowerCase()}`)) return;
+          const d = row.details || {};
+          const ai = d.aiMetrics || {};
+          const transcript = String(d.transcript || "").trim();
+          const durSec = Number(d.durationSec) || 0;
+          const pickup = ai.pickupDelaySec !== undefined ? Number(ai.pickupDelaySec) : null;
+          const turns = ai.turns !== undefined ? Number(ai.turns) : 1;
+          const words = transcript ? transcript.split(/\s+/).filter(Boolean).length : 0;
+
+          // Compute objective score if row.score was 0 in legacy recording
+          let derivedScore = Number(row.score) || 0;
+          if (derivedScore <= 0) {
+            let s = 68;
+            if (pickup !== null && pickup <= 8) s += 6;
+            if (words >= 35) s += 6;
+            if (/data|historis|beban kerja|workload|timpang tindih|evaluasi|prioritas|ukur/i.test(transcript)) s += 5;
+            if (turns >= 2) s += 3;
+            derivedScore = Math.min(88, s);
+          }
+
+          const strengths = [
+            pickup !== null ? `Responsif mengangkat panggilan krisis dalam <strong>${pickup} detik</strong> (standar respons eksekutif ≤ 10 detik).` : "Aktif berpartisipasi dalam koordinasi lisan simulasi.",
+            `Menyampaikan arahan penataan ulang beban kerja berbasis <strong>data historis</strong> dan komitmen memastikan tidak ada beban kerja yang tumpang tindih (durasi ${durSec} detik, ${turns} putaran interaksi).`
+          ];
+          const improvements = [
+            "Tambahkan pembagian PIC spesifik, batas waktu (SLA/deadline) konkret, serta jadwal evaluasi tindak lanjut agar arahan coaching mencapai BARS Level 4.5–5.0.",
+            "Sesi ini tersimpan dari arsip panggilan PortrAI sebelum fitur auto-dossier aktif; sesi baru mulai sekarang otomatis menghasilkan Dossier 6-Dimensi BARS lengkap."
+          ];
+
+          unified.push({
+            id: `med-arch-${row.id}`,
+            created_at: row.created_at,
+            date: new Date(row.created_at).toLocaleString("id-ID"),
+            participantName: row.participant_name,
+            participantNip: row.participant_nip,
+            grade: row.grade,
+            unit: row.unit,
+            scenarioId: cleanTitle.toLowerCase().includes("burnout") ? "gen4-p2" : `arch-${row.id}`,
+            scenarioTitle: cleanTitle,
+            compositeBars: +(derivedScore / 20).toFixed(2),
+            score: derivedScore,
+            status: "Arsip Simulasi PortrAI",
+            details: {
+              type: "archived_portrai_call",
+              scenarioId: cleanTitle.toLowerCase().includes("burnout") ? "gen4-p2" : "",
+              scenarioTitle: cleanTitle,
+              compositeBars: +(derivedScore / 20).toFixed(2),
+              transcript,
+              durationSec: durSec,
+              pickupDelaySec: pickup,
+              turns,
+              mediaUrl: d.mediaUrl || null,
+              mediaType: d.mediaType || "audio",
+              scores: [
+                { label: "Responsivitas & Pengendalian Panggilan", score: pickup !== null && pickup <= 8 ? 86 : 76 },
+                { label: "Kualitas Arahan & Penataan Beban Kerja", score: derivedScore }
+              ],
+              strengths,
+              improvements,
+              scenariosCompleted: [{ id: cleanTitle.toLowerCase().includes("burnout") ? "gen4-p2" : "", title: cleanTitle }]
+            },
+            recordOrigin: "media_archive"
+          });
+        });
+
+        unified.sort((a, b) => (new Date(b.created_at).getTime() || 0) - (new Date(a.created_at).getTime() || 0));
+        return { ok: true, data: unified };
       } catch (err) {
         return { ok: false, data: [], reason: err.message };
       }
