@@ -106,6 +106,7 @@
 
   function updateTopbarSession() {
     const u = state.currentUser;
+    const btnAiHubEl = document.getElementById("btnAiHub");
     if (u) {
       const isAdmin = u.role === "admin";
       userSessionBadge.style.display = "inline-block";
@@ -116,12 +117,17 @@
       btnResetHome.style.display = isAdmin ? "none" : "inline-flex";
       btnLogout.style.display = "inline-flex";
       btnAdmin.style.display = isAdmin ? "inline-flex" : "none";
+      if (btnAiHubEl) btnAiHubEl.style.display = isAdmin ? "inline-flex" : "none";
     } else {
       userSessionBadge.style.display = "none";
       btnHistory.style.display = "none";
       btnResetHome.style.display = "none";
       btnLogout.style.display = "none";
       btnAdmin.style.display = "none";
+      if (btnAiHubEl) btnAiHubEl.style.display = "none";
+    }
+    if (window.SimetaAI && typeof window.SimetaAI.updateTopbarAiBadge === "function") {
+      window.SimetaAI.updateTopbarAiBadge();
     }
   }
 
@@ -544,6 +550,12 @@
           state.participantName = res.user.full_name;
           state.participantNip = res.user.nip;
           localStorage.setItem("askrindo_session_v1", JSON.stringify(res.user));
+          if (res.user.role === "admin" && window.SimetaAI && typeof window.SimetaAI.setAdminAuthHash === "function" && window.SupabaseService && typeof window.SupabaseService.hashPassword === "function") {
+            const admHash = await window.SupabaseService.hashPassword(pw);
+            window.SimetaAI.setAdminAuthHash(admHash);
+          } else if (window.SimetaAI && typeof window.SimetaAI.clearAdminAuthHash === "function") {
+            window.SimetaAI.clearAdminAuthHash();
+          }
           updateTopbarSession();
           if (res.user.role === "admin") renderAdminPanel();
           else renderHome();
@@ -4014,11 +4026,11 @@
     });
   }
 
-  // ======================== ADMIN PANEL (KELOLA PEGAWAI) ========================
-  async function renderAdminPanel() {
+  // ======================== ADMIN PANEL (KELOLA PEGAWAI & AI ENGINE) ========================
+  async function renderAdminPanel(initialTab = "users") {
     if (!state.currentUser || state.currentUser.role !== "admin") return renderHome();
     clearTimer();
-    let adminTab = "users"; // users | results | media
+    let adminTab = ["users", "results", "media", "ai"].includes(initialTab) ? initialTab : "users"; // users | results | media | ai
     let users = [];
     let results = [];
     let mediaList = [];
@@ -4069,6 +4081,7 @@
             <button class="potrai-tab ${adminTab === "users" ? "active" : ""}" data-atab="users">Data User Pegawai (${users.length})</button>
             <button class="potrai-tab ${adminTab === "results" ? "active" : ""}" data-atab="results">Rekap Hasil Asesmen (${results.length})</button>
             <button class="potrai-tab ${adminTab === "media" ? "active" : ""}" data-atab="media" style="display:inline-flex;align-items:center;gap:6px;">${ic("video", 15)} Rekaman Video &amp; Suara (${mediaList.length})</button>
+            <button class="potrai-tab ${adminTab === "ai" ? "active" : ""}" data-atab="ai" style="display:inline-flex;align-items:center;gap:6px;">${ic("brain", 15)} Pengaturan AI Engine</button>
           </div>
 
           ${statusMsg ? `<div class="feedback-box info" style="margin-top:0;margin-bottom:14px;">${statusMsg}</div>` : ""}
@@ -4229,6 +4242,10 @@
                 </tbody>
               </table>
             </div>
+          `
+              : adminTab === "ai"
+              ? `
+            <div id="adminAiPanelMount"></div>
           `
               : `
             <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;flex-wrap:wrap;gap:10px;">
@@ -4471,6 +4488,14 @@
             a.click();
           });
         }
+      } else if (adminTab === "ai") {
+        const aiMount = document.getElementById("adminAiPanelMount");
+        if (aiMount && window.SimetaAI && typeof window.SimetaAI.renderAdminAiSettingsPanel === "function") {
+          window.SimetaAI.renderAdminAiSettingsPanel(aiMount, {
+            adminUser: state.currentUser,
+            onSaved: () => updateTopbarSession()
+          });
+        }
       }
     }
 
@@ -4480,9 +4505,12 @@
   btnHome.addEventListener("click", renderHome);
   btnResetHome.addEventListener("click", renderHome);
   btnHistory.addEventListener("click", renderHistory);
-  btnAdmin.addEventListener("click", renderAdminPanel);
+  btnAdmin.addEventListener("click", () => renderAdminPanel("users"));
   btnLogout.addEventListener("click", () => {
     localStorage.removeItem("askrindo_session_v1");
+    if (window.SimetaAI && typeof window.SimetaAI.clearAdminAuthHash === "function") {
+      window.SimetaAI.clearAdminAuthHash();
+    }
     state.currentUser = null;
     renderLogin();
   });
@@ -4490,11 +4518,20 @@
   const btnAiHub = document.getElementById("btnAiHub");
   if (btnAiHub) {
     btnAiHub.addEventListener("click", () => {
-      if (window.SimetaAI) window.SimetaAI.openAiControlCenter();
+      if (state.currentUser && state.currentUser.role === "admin") {
+        renderAdminPanel("ai");
+      } else if (window.SimetaAI) {
+        window.SimetaAI.openAiControlCenter();
+      }
     });
   }
-  if (window.SimetaAI && typeof window.SimetaAI.updateTopbarAiBadge === "function") {
-    window.SimetaAI.updateTopbarAiBadge();
+  if (window.SimetaAI) {
+    if (typeof window.SimetaAI.syncServerConfig === "function") {
+      window.SimetaAI.syncServerConfig().then(() => updateTopbarSession());
+    }
+    if (typeof window.SimetaAI.updateTopbarAiBadge === "function") {
+      window.SimetaAI.updateTopbarAiBadge();
+    }
   }
 
   initSupabaseStatus();

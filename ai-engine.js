@@ -4,16 +4,26 @@
 // + Dynamic Scenario Generator + BARS (1-5) & STAR Executive Assessor + IDP
 // ============================================================================
 (function () {
-  const CONFIG_KEY = "simeta_ai_config_v1";
+  const CONFIG_KEY = "simeta_ai_config_v2";
+  const ADMIN_AUTH_SESSION_KEY = "simeta_admin_auth_v1";
+  const DEFAULT_PROXY_URL = "https://simeta-ai-proxy.alrizal.workers.dev";
 
   const PROVIDERS = {
     gemini: {
       name: "Google Gemini",
-      badge: "Direkomendasikan",
-      defaultModel: "gemini-2.5-flash",
-      models: ["gemini-2.5-flash", "gemini-2.5-pro", "gemini-2.0-flash"],
-      keyPlaceholder: "AIzaSy...",
-      helpText: "Gratis & cepat via Google AI Studio (aistudio.google.com)."
+      badge: "Pro & Terkelola",
+      defaultModel: "gemini-3.1-pro-preview",
+      models: [
+        "gemini-3.1-pro-preview",
+        "gemini-4-neon",
+        "gemini-4-hydrogen",
+        "gemini-3.8-flash",
+        "gemini-3.5-flash",
+        "gemini-3-flash-preview",
+        "gemini-pro-latest"
+      ],
+      keyPlaceholder: "AQ... atau AIzaSy... (kosongkan untuk tetap pakai API Key server)",
+      helpText: "API Key Gemini sudah terpasang aman & terenkripsi di Server Proxy Cloudflare. Kosongkan kolom ini jika hanya ingin mengganti model atau kalibrasi."
     },
     openai: {
       name: "OpenAI",
@@ -21,7 +31,7 @@
       defaultModel: "gpt-4o-mini",
       models: ["gpt-4o-mini", "gpt-4o", "gpt-4.1-mini"],
       keyPlaceholder: "sk-proj-...",
-      helpText: "Gunakan API key dari platform.openai.com."
+      helpText: "Gunakan API key dari platform.openai.com (disimpan terenkripsi di server KV)."
     },
     groq: {
       name: "Groq Cloud",
@@ -29,15 +39,15 @@
       defaultModel: "llama-3.3-70b-versatile",
       models: ["llama-3.3-70b-versatile", "llama-3.1-8b-instant"],
       keyPlaceholder: "gsk_...",
-      helpText: "Inferensi sub-detik via console.groq.com."
+      helpText: "Inferensi sub-detik via console.groq.com (disimpan aman di server KV)."
     },
     openrouter: {
       name: "OpenRouter",
       badge: "Multi-Model",
-      defaultModel: "google/gemini-2.5-flash",
-      models: ["google/gemini-2.5-flash", "anthropic/claude-3.5-sonnet", "openai/gpt-4o-mini"],
+      defaultModel: "google/gemini-2.5-pro",
+      models: ["google/gemini-2.5-pro", "anthropic/claude-3.5-sonnet", "openai/gpt-4o-mini"],
       keyPlaceholder: "sk-or-v1-...",
-      helpText: "Akses semua model frontier melalui openrouter.ai."
+      helpText: "Akses semua model frontier melalui openrouter.ai (disimpan aman di server KV)."
     },
     custom: {
       name: "Custom / Proxy Endpoint",
@@ -45,7 +55,7 @@
       defaultModel: "gpt-4o-mini",
       models: ["gpt-4o-mini", "llama3.1", "qwen2.5"],
       keyPlaceholder: "Opsional Bearer Token...",
-      helpText: "Endpoint kompatibel OpenAI (/chat/completions), mis. Cloudflare Worker atau Ollama lokal."
+      helpText: "Endpoint kompatibel OpenAI (/chat/completions), mis. server internal atau Ollama."
     }
   };
 
@@ -176,42 +186,91 @@
     }
   ];
 
-  // Runtime Telemetry
+  // Runtime Telemetry & Central Server Config Cache
   const runtimeStats = {
     totalCalls: 0,
     llmCalls: 0,
     hybridCalls: 0,
     avgLatencyMs: 0,
-    lastMode: "hybrid",
-    lastError: ""
+    lastMode: "llm",
+    lastError: "",
+    lastUsedModel: "",
+    lastFallbackReason: ""
   };
 
+  let serverMeta = {
+    synced: false,
+    hasServerKey: true,
+    usingCustomKey: false,
+    keyHint: "Terenkripsi di Server",
+    updatedAt: null,
+    updatedBy: "Server Default (Gemini Pro)"
+  };
+
+  function setAdminAuthHash(hashHex) {
+    try {
+      if (hashHex) sessionStorage.setItem(ADMIN_AUTH_SESSION_KEY, String(hashHex));
+      else sessionStorage.removeItem(ADMIN_AUTH_SESSION_KEY);
+    } catch {}
+  }
+
+  function getAdminAuthHash() {
+    try {
+      return sessionStorage.getItem(ADMIN_AUTH_SESSION_KEY) || "";
+    } catch {
+      return "";
+    }
+  }
+
+  function clearAdminAuthHash() {
+    try {
+      sessionStorage.removeItem(ADMIN_AUTH_SESSION_KEY);
+    } catch {}
+  }
+
+  function isCurrentUserAdmin() {
+    try {
+      const sess = JSON.parse(localStorage.getItem("askrindo_session_v1") || "null");
+      return Boolean(sess && sess.role === "admin");
+    } catch {
+      return false;
+    }
+  }
+
   function getConfig() {
+    const defaults = {
+      provider: "gemini",
+      model: "gemini-3.1-pro-preview",
+      apiKey: "",
+      customEndpoint: "",
+      strictness: "standard", // standard | executive | coaching
+      enableFallback: true,
+      enableLiveLlm: true,
+      useServerProxy: true,
+      proxyUrl: DEFAULT_PROXY_URL
+    };
     try {
       const saved = JSON.parse(localStorage.getItem(CONFIG_KEY) || "null");
       if (saved && typeof saved === "object") {
+        const prov = PROVIDERS[saved.provider] ? saved.provider : "gemini";
         return {
-          provider: saved.provider || "gemini",
-          model: saved.model || (PROVIDERS[saved.provider || "gemini"] || PROVIDERS.gemini).defaultModel,
-          apiKey: saved.apiKey || "",
+          ...defaults,
+          provider: prov,
+          model: saved.model || PROVIDERS[prov].defaultModel,
           customEndpoint: saved.customEndpoint || "",
-          strictness: saved.strictness || "standard", // standard | executive | coaching
-          enableLiveLlm: saved.enableLiveLlm !== false
+          strictness: saved.strictness || "standard",
+          enableFallback: saved.enableFallback !== false,
+          enableLiveLlm: saved.enableLiveLlm !== false,
+          useServerProxy: true,
+          proxyUrl: DEFAULT_PROXY_URL
         };
       }
     } catch {}
-    return {
-      provider: "gemini",
-      model: "gemini-2.5-flash",
-      apiKey: "",
-      customEndpoint: "",
-      strictness: "standard",
-      enableLiveLlm: true
-    };
+    return defaults;
   }
 
   function saveConfig(partial) {
-    const next = { ...getConfig(), ...partial };
+    const next = { ...getConfig(), ...partial, apiKey: "", useServerProxy: true, proxyUrl: DEFAULT_PROXY_URL };
     try {
       localStorage.setItem(CONFIG_KEY, JSON.stringify(next));
     } catch {}
@@ -219,19 +278,53 @@
     return next;
   }
 
+  async function syncServerConfig() {
+    try {
+      const res = await fetch(`${DEFAULT_PROXY_URL}/config`, {
+        method: "GET",
+        headers: { "X-Simeta-Client": "web" }
+      });
+      if (!res.ok) return { ok: false, reason: `HTTP ${res.status}` };
+      const data = await res.json();
+      if (data && data.ok) {
+        serverMeta = {
+          synced: true,
+          hasServerKey: Boolean(data.hasServerKey),
+          usingCustomKey: Boolean(data.usingCustomKey),
+          keyHint: data.keyHint || "Terenkripsi di Server",
+          updatedAt: data.updatedAt || null,
+          updatedBy: data.updatedBy || "Server Default (Gemini Pro)"
+        };
+        saveConfig({
+          provider: data.provider || "gemini",
+          model: data.model || "gemini-3.1-pro-preview",
+          strictness: data.strictness || "standard",
+          enableFallback: data.enableFallback !== false,
+          customEndpoint: data.customEndpoint || "",
+          enableLiveLlm: Boolean(data.hasServerKey)
+        });
+        return { ok: true, config: getConfig(), meta: { ...serverMeta } };
+      }
+      return { ok: false, reason: "Respon server tidak valid." };
+    } catch (err) {
+      return { ok: false, reason: err.message || "Gagal sinkronisasi server AI." };
+    }
+  }
+
   function isLiveLlmReady() {
     const cfg = getConfig();
     if (!cfg.enableLiveLlm) return false;
-    if (cfg.provider === "custom") return Boolean((cfg.customEndpoint || "").trim());
-    return Boolean((cfg.apiKey || "").trim().length >= 8);
+    return serverMeta.hasServerKey !== false;
   }
 
-  function recordTelemetry(mode, latencyMs, errMsg = "") {
+  function recordTelemetry(mode, latencyMs, errMsg = "", usedModel = "", fallbackReason = "") {
     runtimeStats.totalCalls++;
     if (mode === "llm") runtimeStats.llmCalls++;
     else runtimeStats.hybridCalls++;
     runtimeStats.lastMode = mode;
     runtimeStats.lastError = errMsg;
+    if (usedModel) runtimeStats.lastUsedModel = usedModel;
+    runtimeStats.lastFallbackReason = fallbackReason || "";
     runtimeStats.avgLatencyMs =
       runtimeStats.totalCalls === 1
         ? latencyMs
@@ -239,118 +332,124 @@
   }
 
   // ==========================================================================
-  // 1. MULTI-PROVIDER NEURAL LLM INVOCATION (JSON & Text)
+  // 1. MANAGED SERVER-SIDE NEURAL LLM INVOCATION (Zero Exposed API Key!)
   // ==========================================================================
   async function callLLM({ systemPrompt, userPrompt, messages = null, jsonMode = false, temperature = 0.65, maxTokens = 1400 }) {
     const cfg = getConfig();
-    if (!isLiveLlmReady()) return { ok: false, reason: "no_key" };
+    if (!isLiveLlmReady()) return { ok: false, reason: "server_disabled" };
     const t0 = performance.now();
 
     try {
-      let textOut = "";
-      if (cfg.provider === "gemini") {
-        const model = cfg.model || "gemini-2.5-flash";
-        const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(cfg.apiKey.trim())}`;
-        const contents = messages
-          ? messages.map((m) => ({
-              role: m.role === "assistant" || m.role === "ai" ? "model" : "user",
-              parts: [{ text: String(m.content || m.text || "") }]
-            }))
-          : [{ role: "user", parts: [{ text: String(userPrompt || "") }] }];
-
-        const body = {
-          systemInstruction: { parts: [{ text: systemPrompt }] },
-          contents,
-          generationConfig: {
-            temperature,
-            maxOutputTokens: maxTokens,
-            ...(jsonMode ? { responseMimeType: "application/json" } : {})
-          }
-        };
-
-        const res = await fetch(url, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(body)
-        });
-        const data = await res.json();
-        if (!res.ok) {
-          throw new Error((data && data.error && data.error.message) || `Gemini HTTP ${res.status}`);
-        }
-        textOut =
-          (data &&
-            data.candidates &&
-            data.candidates[0] &&
-            data.candidates[0].content &&
-            data.candidates[0].content.parts &&
-            data.candidates[0].content.parts.map((p) => p.text || "").join("")) ||
-          "";
-      } else {
-        const endpointMap = {
-          openai: "https://api.openai.com/v1/chat/completions",
-          groq: "https://api.groq.com/openai/v1/chat/completions",
-          openrouter: "https://openrouter.ai/api/v1/chat/completions",
-          custom: (cfg.customEndpoint || "").trim()
-        };
-        const url = endpointMap[cfg.provider];
-        if (!url) throw new Error("Endpoint AI tidak valid.");
-
-        const msgPayload = [{ role: "system", content: systemPrompt }];
-        if (messages) {
-          messages.forEach((m) => {
-            msgPayload.push({
-              role: m.role === "assistant" || m.role === "ai" ? "assistant" : "user",
-              content: String(m.content || m.text || "")
-            });
-          });
-        } else {
-          msgPayload.push({ role: "user", content: String(userPrompt || "") });
-        }
-
-        const headers = { "Content-Type": "application/json" };
-        if (cfg.apiKey && cfg.apiKey.trim()) {
-          headers["Authorization"] = `Bearer ${cfg.apiKey.trim()}`;
-        }
-        if (cfg.provider === "openrouter") {
-          headers["HTTP-Referer"] = window.location.origin || "https://askrindo.github.io";
-          headers["X-Title"] = "SIMETA AI Assessment Center";
-        }
-
-        const body = {
-          model: cfg.model || (PROVIDERS[cfg.provider] && PROVIDERS[cfg.provider].defaultModel) || "gpt-4o-mini",
-          messages: msgPayload,
+      const res = await fetch(`${DEFAULT_PROXY_URL}/infer`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "X-Simeta-Client": "web"
+        },
+        body: JSON.stringify({
+          systemPrompt: systemPrompt || "",
+          userPrompt: userPrompt || "",
+          messages: messages || null,
+          jsonMode: Boolean(jsonMode),
           temperature,
-          max_tokens: maxTokens,
-          ...(jsonMode && cfg.provider !== "custom" ? { response_format: { type: "json_object" } } : {})
-        };
+          maxTokens
+        })
+      });
 
-        const res = await fetch(url, {
-          method: "POST",
-          headers,
-          body: JSON.stringify(body)
-        });
-        const data = await res.json();
-        if (!res.ok) {
-          throw new Error((data && data.error && data.error.message) || `LLM HTTP ${res.status}`);
-        }
-        textOut = (data && data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content) || "";
+      const data = await res.json();
+      if (!res.ok || !data || !data.ok) {
+        throw new Error((data && data.error) || `AI Proxy HTTP ${res.status}`);
       }
 
+      const textOut = String(data.text || "").trim();
+      const usedModel = data.usedModel || cfg.model;
+      const engineTag = data.fallbackUsed
+        ? `Neural LLM (${data.provider || cfg.provider}:${usedModel} • Auto-Fallback dari ${data.requestedModel})`
+        : `Neural LLM (${data.provider || cfg.provider}:${usedModel})`;
+
       const latency = Math.max(1, Math.round(performance.now() - t0));
-      recordTelemetry("llm", latency, "");
+      recordTelemetry("llm", latency, "", usedModel, data.fallbackReason || "");
+
       if (jsonMode) {
         const cleaned = textOut.replace(/^```json\s*/i, "").replace(/```$/i, "").trim();
         const firstBrace = cleaned.indexOf("{");
         const lastBrace = cleaned.lastIndexOf("}");
         const slice = firstBrace >= 0 && lastBrace > firstBrace ? cleaned.slice(firstBrace, lastBrace + 1) : cleaned;
-        return { ok: true, data: JSON.parse(slice), raw: textOut, latencyMs: latency, engine: `Neural LLM (${cfg.provider}:${cfg.model})` };
+        return {
+          ok: true,
+          data: JSON.parse(slice),
+          raw: textOut,
+          latencyMs: latency,
+          usedModel,
+          requestedModel: data.requestedModel || cfg.model,
+          fallbackUsed: Boolean(data.fallbackUsed),
+          engine: engineTag
+        };
       }
-      return { ok: true, text: textOut.trim(), latencyMs: latency, engine: `Neural LLM (${cfg.provider}:${cfg.model})` };
+      return {
+        ok: true,
+        text: textOut,
+        latencyMs: latency,
+        usedModel,
+        requestedModel: data.requestedModel || cfg.model,
+        fallbackUsed: Boolean(data.fallbackUsed),
+        engine: engineTag
+      };
     } catch (err) {
       const latency = Math.max(1, Math.round(performance.now() - t0));
       recordTelemetry("hybrid", latency, err.message || "LLM Error");
       return { ok: false, reason: err.message || "LLM request failed", latencyMs: latency };
     }
+  }
+
+  async function saveAdminServerConfig(payload) {
+    const res = await fetch(`${DEFAULT_PROXY_URL}/admin/config`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "X-Simeta-Client": "admin-panel"
+      },
+      body: JSON.stringify(payload)
+    });
+    const data = await res.json();
+    if (!res.ok || !data || !data.ok) {
+      return { ok: false, reason: (data && data.error) || `HTTP ${res.status}`, status: res.status };
+    }
+    if (data.config) {
+      serverMeta = {
+        synced: true,
+        hasServerKey: Boolean(data.config.hasServerKey),
+        usingCustomKey: Boolean(data.config.usingCustomKey),
+        keyHint: data.config.keyHint || "Terenkripsi di Server",
+        updatedAt: data.config.updatedAt || null,
+        updatedBy: data.config.updatedBy || "Administrator"
+      };
+      saveConfig({
+        provider: data.config.provider || "gemini",
+        model: data.config.model || "gemini-3.1-pro-preview",
+        strictness: data.config.strictness || "standard",
+        enableFallback: data.config.enableFallback !== false,
+        customEndpoint: data.config.customEndpoint || "",
+        enableLiveLlm: Boolean(data.config.hasServerKey)
+      });
+    }
+    return { ok: true, message: data.message, config: getConfig(), meta: { ...serverMeta } };
+  }
+
+  async function testAdminServerConnection(payload) {
+    const res = await fetch(`${DEFAULT_PROXY_URL}/admin/test`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "X-Simeta-Client": "admin-panel"
+      },
+      body: JSON.stringify(payload)
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      return { ok: false, reason: (data && data.error) || `HTTP ${res.status}`, status: res.status };
+    }
+    return data;
   }
 
   // ==========================================================================
@@ -1390,195 +1489,428 @@ Kembalikan STRICT JSON:
   }
 
   // ==========================================================================
-  // 8. AI ENGINE CONTROL CENTER MODAL (Live Config, Test Latency & Calibration)
+  // 8. ADMIN-ONLY AI ENGINE CONTROL CENTER (Embedded in Admin Panel & Guarded)
   // ==========================================================================
   function updateTopbarAiBadge() {
     const btn = document.getElementById("btnAiHub");
     if (!btn) return;
+    if (!isCurrentUserAdmin()) {
+      btn.style.display = "none";
+      return;
+    }
     const cfg = getConfig();
+    const prov = PROVIDERS[cfg.provider] || PROVIDERS.gemini;
+    const shortModel = String(cfg.model || "Pro").replace(/-preview$/i, "");
+    btn.style.display = "inline-flex";
     if (isLiveLlmReady()) {
-      btn.innerHTML = `⚡ AI: ${PROVIDERS[cfg.provider].name} <span style="display:inline-block;width:7px;height:7px;border-radius:99px;background:#34d399;margin-left:3px;"></span>`;
+      btn.innerHTML = `⚡ AI: ${shortModel} <span style="display:inline-block;width:7px;height:7px;border-radius:99px;background:#34d399;margin-left:3px;"></span>`;
       btn.className = "btn btn-sm ai-hub-pill active-llm";
+      btn.title = `Admin AI Engine • ${prov.name} (${cfg.model})`;
     } else {
-      btn.innerHTML = `🧠 AI Engine Hub <span style="display:inline-block;width:7px;height:7px;border-radius:99px;background:#a78bfa;margin-left:3px;"></span>`;
+      btn.innerHTML = `⚡ Pengaturan AI <span style="display:inline-block;width:7px;height:7px;border-radius:99px;background:#fbbf24;margin-left:3px;"></span>`;
       btn.className = "btn btn-sm ai-hub-pill";
     }
   }
 
-  function openAiControlCenter() {
-    const existing = document.getElementById("simetaAiHubOverlay");
-    if (existing) existing.remove();
+  async function resolveAdminCredentials(adminUser, forcePrompt = false) {
+    const nip = adminUser && adminUser.nip;
+    if (!nip) return null;
+    let hash = !forcePrompt ? getAdminAuthHash() : "";
+    if (hash) return { adminNip: nip, adminPasswordHash: hash };
 
-    let cfg = getConfig();
-    let testStatus = "";
-    const overlay = document.createElement("div");
-    overlay.id = "simetaAiHubOverlay";
-    overlay.className = "pb-modal-overlay";
+    if (!window.SimetaDialog || typeof window.SimetaDialog.prompt !== "function") return null;
+    const pw = await window.SimetaDialog.prompt({
+      variant: "primary",
+      icon: "key",
+      badge: "OTORISASI ADMINISTRATOR",
+      title: "Konfirmasi Password Admin",
+      message: `Masukkan password akun Administrator (${nip}) untuk menerapkan atau menguji perubahan konfigurasi SIMETA AI Engine di server.`,
+      inputType: "password",
+      placeholder: "Password Administrator...",
+      minLength: 4,
+      minLengthMsg: "Masukkan password Administrator Anda.",
+      cancelText: "Batal",
+      confirmText: "Verifikasi & Lanjutkan"
+    });
+    if (!pw) return null;
+    if (window.SupabaseService && typeof window.SupabaseService.hashPassword === "function") {
+      hash = await window.SupabaseService.hashPassword(pw);
+      setAdminAuthHash(hash);
+      return { adminNip: nip, adminPasswordHash: hash };
+    }
+    return { adminNip: nip, adminPassword: pw };
+  }
 
-    function renderHub() {
-      const prov = PROVIDERS[cfg.provider] || PROVIDERS.gemini;
-      const liveReady = isLiveLlmReady();
-      overlay.innerHTML = `
-        <div class="ai-hub-dialog" role="dialog" aria-modal="true" aria-label="SIMETA AI Engine Control Center">
-          <div class="ai-hub-head">
+  function renderAdminAiSettingsPanel(containerEl, { adminUser, onSaved } = {}) {
+    if (!containerEl) return;
+    if (!adminUser || adminUser.role !== "admin") {
+      containerEl.innerHTML = `<div class="feedback-box warn">🛡️ Akses ditolak. Pengaturan SIMETA AI Engine hanya tersedia untuk akun Administrator.</div>`;
+      return;
+    }
+
+    let draft = {
+      ...getConfig(),
+      newApiKey: ""
+    };
+    let statusBanner = "";
+    let statusKind = "info"; // info | ok | err
+    let isBusy = false;
+
+    const esc = (s) => String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+
+    function render() {
+      const prov = PROVIDERS[draft.provider] || PROVIDERS.gemini;
+      const liveReady = serverMeta.hasServerKey !== false;
+      const updatedTxt = serverMeta.updatedAt
+        ? `${new Date(serverMeta.updatedAt).toLocaleString("id-ID")} oleh ${esc(serverMeta.updatedBy || "Admin")}`
+        : esc(serverMeta.updatedBy || "System Default (Gemini Pro)");
+
+      containerEl.innerHTML = `
+        <div class="ai-admin-wrap">
+          <div class="ai-status-strip ${liveReady ? "live" : "hybrid"}" style="margin-bottom:16px;">
             <div>
-              <div class="ai-hub-kicker">NEURAL ASSESSMENT INTELLIGENCE CORE</div>
-              <h3>⚡ SIMETA AI Engine Control Center</h3>
-              <p>Hubungkan LLM frontier (Gemini / OpenAI / Groq / OpenRouter) untuk role-play tanpa skrip, generator skenario dinamis, dan BARS/STAR Master Assessor.</p>
+              <strong>${liveReady ? `🟢 Server AI Proxy Aktif — ${esc(prov.name)} (${esc(draft.model)})` : "🟡 Server AI Proxy Belum Memiliki API Key"}</strong>
+              <div style="font-size:12px;opacity:0.92;margin-top:3px;">
+                API Key terpasang terenkripsi di server Cloudflare: <code>${esc(serverMeta.keyHint || "Terenkripsi di Server")}</code> ${serverMeta.usingCustomKey ? "(Custom Admin Key)" : "(Default Server Secret)"} • Terakhir diperbarui: <strong>${updatedTxt}</strong>
+              </div>
+              <div style="font-size:11.5px;opacity:0.86;margin-top:2px;">
+                🔒 Peserta otomatis menggunakan mesin ini tanpa melihat maupun memasukkan API Key. Perubahan di sini langsung berlaku untuk seluruh peserta!
+              </div>
             </div>
-            <button type="button" class="ai-hub-close-btn" id="aiHubClose">✕ Tutup</button>
+            <div class="ai-stat-pills">
+              <span>Inferensi: <b>${runtimeStats.totalCalls}</b></span>
+              <span>Latensi: <b>${runtimeStats.avgLatencyMs || 0} ms</b></span>
+              ${runtimeStats.lastUsedModel ? `<span>Aktif: <b>${esc(runtimeStats.lastUsedModel)}</b></span>` : ""}
+            </div>
           </div>
 
-          <div class="ai-hub-body">
-            <div class="ai-status-strip ${liveReady ? "live" : "hybrid"}">
-              <div>
-                <strong>${liveReady ? `🟢 Mode Neural LLM Aktif — ${prov.name} (${cfg.model})` : "🟣 Mode Hybrid Semantic RAG & Psycholinguistic AI (Aktif)"}</strong>
-                <div style="font-size:12px;opacity:0.9;margin-top:2px;">
-                  ${
-                    liveReady
-                      ? "Seluruh Chat, Telepon, AI Assistant, Generator Kasus, dan Penilaian BARS/STAR dijalankan langsung oleh Neural LLM."
-                      : "Mesin lokal aktif tanpa API key. Masukkan API Key di bawah kapan saja untuk mengaktifkan full Neural LLM."
-                  }
+          <div class="ai-hub-section-label">1. Pilih Provider Neural LLM (Tersimpan di Server Proxy)</div>
+          <div class="ai-provider-grid">
+            ${Object.entries(PROVIDERS)
+              .map(
+                ([key, p]) => `
+              <button type="button" class="ai-provider-card ${draft.provider === key ? "active" : ""}" data-adm-prov="${key}">
+                <div class="ai-prov-top">
+                  <strong class="ai-prov-name">${esc(p.name)}</strong>
+                  <span class="ai-prov-badge">${esc(p.badge)}</span>
                 </div>
-              </div>
-              <div class="ai-stat-pills">
-                <span>Inferensi: <b>${runtimeStats.totalCalls}</b></span>
-                <span>Latensi: <b>${runtimeStats.avgLatencyMs || 0} ms</b></span>
-              </div>
-            </div>
-
-            <div class="ai-hub-section-label">1. Pilih Provider Neural LLM</div>
-            <div class="ai-provider-grid">
-              ${Object.entries(PROVIDERS)
-                .map(
-                  ([key, p]) => `
-                <button type="button" class="ai-provider-card ${cfg.provider === key ? "active" : ""}" data-ai-prov="${key}">
-                  <div class="ai-prov-top">
-                    <strong class="ai-prov-name">${p.name}</strong>
-                    <span class="ai-prov-badge">${p.badge}</span>
-                  </div>
-                  <div class="ai-prov-model">${p.defaultModel}</div>
-                </button>
-              `
-                )
-                .join("")}
-            </div>
-
-            <div class="ai-hub-form-grid">
-              <div>
-                <label class="ai-form-label">Model AI</label>
-                <input type="text" id="aiModelInput" class="select-input ai-eq-control" list="aiModelSuggestions" value="${cfg.model}" />
-                <datalist id="aiModelSuggestions">
-                  ${prov.models.map((m) => `<option value="${m}"></option>`).join("")}
-                </datalist>
-              </div>
-              <div>
-                <label class="ai-form-label">Kalibrasi Ketegasan Assessor (BARS)</label>
-                <select id="aiStrictSelect" class="select-input ai-eq-control">
-                  <option value="standard" ${cfg.strictness === "standard" ? "selected" : ""}>Standar DDI Assessment Center (Seimbang)</option>
-                  <option value="executive" ${cfg.strictness === "executive" ? "selected" : ""}>Ketat — Panel Direksi &amp; Board Calibration</option>
-                  <option value="coaching" ${cfg.strictness === "coaching" ? "selected" : ""}>Coaching Mode — Pengembangan Suportif</option>
-                </select>
-              </div>
-            </div>
-
-            ${
-              cfg.provider === "custom"
-                ? `
-              <div style="margin-top:10px;">
-                <label class="ai-form-label">Custom Endpoint URL (OpenAI Chat Completions Compatible)</label>
-                <input type="url" id="aiCustomUrl" class="select-input ai-eq-control" placeholder="https://your-worker.workers.dev/v1/chat/completions" value="${cfg.customEndpoint || ""}" />
-              </div>
+                <div class="ai-prov-model">${esc(p.defaultModel)}</div>
+              </button>
             `
-                : ""
-            }
-
-            <div style="margin-top:10px;">
-              <label class="ai-form-label">API Key (${prov.name}) — <span style="font-weight:500;color:#64748b;">Tersimpan aman di browser Anda</span></label>
-              <div style="display:flex;gap:8px;align-items:center;">
-                <input type="password" id="aiApiKeyInput" class="select-input ai-eq-control" style="flex:1;" placeholder="${prov.keyPlaceholder}" value="${cfg.apiKey || ""}" autocomplete="off" />
-                <button type="button" class="btn btn-outline-dark ai-eq-btn" id="btnTestAiConn">🔌 Uji Koneksi</button>
-              </div>
-              <div style="font-size:11.5px;color:#64748b;margin-top:4px;">${prov.helpText}</div>
-            </div>
-
-            ${testStatus ? `<div class="ai-test-result">${testStatus}</div>` : ""}
+              )
+              .join("")}
           </div>
 
-          <div class="ai-hub-footer sticky-footer">
-            <button type="button" class="btn btn-outline-dark ai-eq-btn" id="btnClearAiKey">Reset ke Hybrid Lokal</button>
-            <button type="button" class="btn btn-primary ai-eq-btn" id="btnSaveAiCfg">✓ Simpan Konfigurasi AI</button>
+          <div class="ai-hub-form-grid" style="margin-top:12px;">
+            <div>
+              <label class="ai-form-label">Model AI Utama (Pro / Frontier)</label>
+              <input type="text" id="admAiModelInput" class="select-input ai-eq-control" list="admAiModelSuggestions" value="${esc(draft.model)}" placeholder="${esc(prov.defaultModel)}" />
+              <datalist id="admAiModelSuggestions">
+                ${prov.models.map((m) => `<option value="${esc(m)}"></option>`).join("")}
+              </datalist>
+              <div style="font-size:11.5px;color:#64748b;margin-top:4px;">Default Pro: <code>gemini-3.1-pro-preview</code> • Pilihan lain: <code>gemini-4-neon</code>, <code>gemini-4-hydrogen</code>, <code>gemini-3.5-flash</code>.</div>
+            </div>
+            <div>
+              <label class="ai-form-label">Kalibrasi Ketegasan Assessor (BARS 1–5)</label>
+              <select id="admAiStrictSelect" class="select-input ai-eq-control">
+                <option value="standard" ${draft.strictness === "standard" ? "selected" : ""}>Standar DDI Assessment Center (Seimbang)</option>
+                <option value="executive" ${draft.strictness === "executive" ? "selected" : ""}>Ketat — Panel Direksi &amp; Board Calibration</option>
+                <option value="coaching" ${draft.strictness === "coaching" ? "selected" : ""}>Coaching Mode — Pengembangan Suportif</option>
+              </select>
+              <div style="font-size:11.5px;color:#64748b;margin-top:4px;">Mengatur ketajaman feedback STAR, skor BARS, dan gaya tantangan stakeholder.</div>
+            </div>
+          </div>
+
+          ${
+            draft.provider === "custom"
+              ? `
+            <div style="margin-top:12px;">
+              <label class="ai-form-label">Custom Endpoint URL (OpenAI Chat Completions Compatible)</label>
+              <input type="url" id="admAiCustomUrl" class="select-input ai-eq-control" placeholder="https://your-endpoint.example.com/v1/chat/completions" value="${esc(draft.customEndpoint || "")}" />
+            </div>
+          `
+              : ""
+          }
+
+          <div style="margin-top:12px;">
+            <label class="ai-form-label">Ganti API Key Server (${esc(prov.name)}) — <span style="font-weight:500;color:#64748b;">Opsional, kosongkan untuk tetap menggunakan API Key yang sudah terpasang</span></label>
+            <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+              <input type="password" id="admAiApiKeyInput" class="select-input ai-eq-control" style="flex:1;min-width:240px;" placeholder="${esc(prov.keyPlaceholder)}" value="${esc(draft.newApiKey)}" autocomplete="off" />
+              <button type="button" class="btn btn-outline-dark ai-eq-btn" id="btnAdmTestAi" ${isBusy ? "disabled" : ""}>🔌 Uji Koneksi Server</button>
+            </div>
+            <div style="font-size:11.5px;color:#64748b;margin-top:4px;">${esc(prov.helpText)}</div>
+          </div>
+
+          ${
+            draft.provider === "gemini"
+              ? `
+            <div class="memo-box" style="margin-top:14px;margin-bottom:0;border-left-color:#6366f1;background:linear-gradient(135deg,#eef2ff 0%,#f8fafc 100%);padding:12px 14px;">
+              <label style="display:flex;align-items:flex-start;gap:10px;cursor:pointer;font-size:12.5px;color:#1e293b;">
+                <input type="checkbox" id="admAiFallbackToggle" ${draft.enableFallback !== false ? "checked" : ""} style="margin-top:3px;width:16px;height:16px;" />
+                <span>
+                  <strong>Smart Auto-Fallback Pro → Gemini 4 / 3.5 (Sangat Direkomendasikan)</strong><br/>
+                  <span style="color:#475569;">Jika model Pro (<code>gemini-3.1-pro-preview</code> / <code>gemini-4-neon</code>) mengalami batas kuota (HTTP 429 Free Tier) atau overload (503), server otomatis mengalihkan ke <code>gemini-4-hydrogen</code> / <code>gemini-3.5-flash</code> agar peserta tetap mendapat respon AI real-time tanpa error.</span>
+                </span>
+              </label>
+            </div>
+          `
+              : ""
+          }
+
+          ${
+            statusBanner
+              ? `<div class="ai-test-result" style="margin-top:12px;${
+                  statusKind === "ok"
+                    ? "background:#ecfdf5;border-color:#6ee7b7;color:#065f46;"
+                    : statusKind === "err"
+                    ? "background:#fef2f2;border-color:#fca5a5;color:#991b1b;"
+                    : ""
+                }">${statusBanner}</div>`
+              : ""
+          }
+
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-top:16px;padding-top:14px;border-top:1px solid #e2e8f0;">
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button type="button" class="btn btn-outline-dark ai-eq-btn" id="btnAdmSyncAi" ${isBusy ? "disabled" : ""}>🔄 Sinkronkan Status Server</button>
+              ${
+                serverMeta.usingCustomKey
+                  ? `<button type="button" class="btn btn-outline-dark ai-eq-btn" id="btnAdmResetKey" ${isBusy ? "disabled" : ""}>↩ Kembalikan API Key Default</button>`
+                  : ""
+              }
+            </div>
+            <button type="button" class="btn btn-primary ai-eq-btn" id="btnAdmSaveAi" ${isBusy ? "disabled" : ""}>${isBusy ? "⏳ Menyimpan..." : "✓ Simpan Konfigurasi ke Server"}</button>
           </div>
         </div>
       `;
 
-      overlay.querySelector("#aiHubClose").addEventListener("click", () => overlay.remove());
-      overlay.querySelectorAll("[data-ai-prov]").forEach((b) => {
-        b.addEventListener("click", () => {
-          const pKey = b.getAttribute("data-ai-prov");
-          cfg.provider = pKey;
-          cfg.model = PROVIDERS[pKey].defaultModel;
-          testStatus = "";
-          renderHub();
-        });
-      });
-
-      const readInputs = () => {
-        const mEl = overlay.querySelector("#aiModelInput");
-        const kEl = overlay.querySelector("#aiApiKeyInput");
-        const sEl = overlay.querySelector("#aiStrictSelect");
-        const uEl = overlay.querySelector("#aiCustomUrl");
-        if (mEl) cfg.model = mEl.value.trim() || PROVIDERS[cfg.provider].defaultModel;
-        if (kEl) cfg.apiKey = kEl.value.trim();
-        if (sEl) cfg.strictness = sEl.value;
-        if (uEl) cfg.customEndpoint = uEl.value.trim();
+      const readDraft = () => {
+        const mEl = containerEl.querySelector("#admAiModelInput");
+        const kEl = containerEl.querySelector("#admAiApiKeyInput");
+        const sEl = containerEl.querySelector("#admAiStrictSelect");
+        const uEl = containerEl.querySelector("#admAiCustomUrl");
+        const fEl = containerEl.querySelector("#admAiFallbackToggle");
+        if (mEl) draft.model = mEl.value.trim() || PROVIDERS[draft.provider].defaultModel;
+        if (kEl) draft.newApiKey = kEl.value.trim();
+        if (sEl) draft.strictness = sEl.value;
+        if (uEl) draft.customEndpoint = uEl.value.trim();
+        if (fEl) draft.enableFallback = fEl.checked;
       };
 
-      overlay.querySelector("#btnSaveAiCfg").addEventListener("click", () => {
-        readInputs();
-        saveConfig({ ...cfg, enableLiveLlm: true });
-        testStatus = isLiveLlmReady()
-          ? `✓ Tersimpan! Neural LLM (${PROVIDERS[cfg.provider].name} — ${cfg.model}) kini aktif di seluruh modul.`
-          : "✓ Konfigurasi tersimpan pada Mode Hybrid Semantic Engine lokal.";
-        renderHub();
-      });
-
-      overlay.querySelector("#btnClearAiKey").addEventListener("click", () => {
-        cfg.apiKey = "";
-        cfg.customEndpoint = "";
-        saveConfig({ apiKey: "", customEndpoint: "", enableLiveLlm: true });
-        testStatus = "✓ Beralih ke Mode Hybrid Semantic RAG & Psycholinguistic Engine lokal.";
-        renderHub();
-      });
-
-      overlay.querySelector("#btnTestAiConn").addEventListener("click", async () => {
-        readInputs();
-        saveConfig({ ...cfg, enableLiveLlm: true });
-        if (!isLiveLlmReady()) {
-          testStatus = "⚠ Masukkan API Key (atau Custom Endpoint) terlebih dahulu untuk menguji koneksi Neural LLM.";
-          renderHub();
-          return;
-        }
-        testStatus = "⏳ Menghubungi Neural LLM...";
-        renderHub();
-        const ping = await callLLM({
-          systemPrompt: "Balas singkat dalam 1 kalimat Bahasa Indonesia.",
-          userPrompt: "Konfirmasi bahwa mesin AI Assessor SIMETA siap bertugas.",
-          temperature: 0.2,
-          maxTokens: 60
+      containerEl.querySelectorAll("[data-adm-prov]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          readDraft();
+          const pKey = btn.getAttribute("data-adm-prov");
+          draft.provider = pKey;
+          draft.model = PROVIDERS[pKey].defaultModel;
+          statusBanner = "";
+          render();
         });
-        testStatus = ping.ok
-          ? `🟢 Koneksi Berhasil dalam ${ping.latencyMs} ms! Respon: "${ping.text}"`
-          : `🔴 Gagal terhubung (${ping.reason}). Sistem akan otomatis menggunakan Hybrid Semantic Engine agar ujian tetap lancar.`;
-        renderHub();
       });
+
+      const syncBtn = containerEl.querySelector("#btnAdmSyncAi");
+      if (syncBtn) {
+        syncBtn.addEventListener("click", async () => {
+          isBusy = true;
+          statusKind = "info";
+          statusBanner = "⏳ Mengambil status terbaru dari SIMETA AI Proxy Server...";
+          render();
+          const res = await syncServerConfig();
+          isBusy = false;
+          if (res.ok) {
+            draft = { ...res.config, newApiKey: "" };
+            statusKind = "ok";
+            statusBanner = `🟢 Sinkronisasi berhasil! Model aktif di server: <strong>${esc(draft.model)}</strong> (${esc((PROVIDERS[draft.provider] || PROVIDERS.gemini).name)}).`;
+          } else {
+            statusKind = "err";
+            statusBanner = `🔴 Gagal sinkronisasi: ${esc(res.reason)}`;
+          }
+          render();
+        });
+      }
+
+      const executeWithAuth = async (fn) => {
+        let creds = await resolveAdminCredentials(adminUser, false);
+        if (!creds) return;
+        let out = await fn(creds);
+        if (out && out.status === 403) {
+          clearAdminAuthHash();
+          creds = await resolveAdminCredentials(adminUser, true);
+          if (!creds) return;
+          out = await fn(creds);
+        }
+        return out;
+      };
+
+      const testBtn = containerEl.querySelector("#btnAdmTestAi");
+      if (testBtn) {
+        testBtn.addEventListener("click", async () => {
+          readDraft();
+          isBusy = true;
+          statusKind = "info";
+          statusBanner = `⏳ Menguji koneksi ke ${esc((PROVIDERS[draft.provider] || PROVIDERS.gemini).name)} (${esc(draft.model)}) melalui Server Proxy...`;
+          render();
+
+          const ping = await executeWithAuth((creds) =>
+            testAdminServerConnection({
+              ...creds,
+              provider: draft.provider,
+              model: draft.model,
+              customEndpoint: draft.customEndpoint,
+              enableFallback: draft.enableFallback,
+              apiKey: draft.newApiKey || undefined
+            })
+          );
+
+          isBusy = false;
+          if (!ping) {
+            statusBanner = "";
+            render();
+            return;
+          }
+          if (ping.ok) {
+            statusKind = "ok";
+            const fbNote = ping.fallbackUsed
+              ? `<br/><span style="font-size:12px;color:#b45309;">ℹ️ Catatan: Model <code>${esc(ping.requestedModel)}</code> mengembalikan batas kuota Free Tier, sehingga Auto-Fallback otomatis melayani via <code>${esc(ping.usedModel)}</code> agar peserta tetap lancar.</span>`
+              : "";
+            statusBanner = `🟢 Koneksi Berhasil dalam <strong>${ping.latencyMs} ms</strong> (Model aktif: <code>${esc(ping.usedModel)}</code>)!<br/>Respon: "${esc(ping.text)}"${fbNote}`;
+          } else {
+            statusKind = "err";
+            statusBanner = `🔴 Gagal terhubung: ${esc(ping.error || ping.reason || "Error tidak diketahui")}`;
+          }
+          render();
+        });
+      }
+
+      const saveBtn = containerEl.querySelector("#btnAdmSaveAi");
+      if (saveBtn) {
+        saveBtn.addEventListener("click", async () => {
+          readDraft();
+          isBusy = true;
+          statusKind = "info";
+          statusBanner = "⏳ Menyimpan konfigurasi terpusat ke Cloudflare Server...";
+          render();
+
+          const res = await executeWithAuth((creds) =>
+            saveAdminServerConfig({
+              ...creds,
+              provider: draft.provider,
+              model: draft.model,
+              strictness: draft.strictness,
+              enableFallback: draft.enableFallback,
+              customEndpoint: draft.customEndpoint,
+              apiKey: draft.newApiKey || undefined
+            })
+          );
+
+          isBusy = false;
+          if (!res) {
+            statusBanner = "";
+            render();
+            return;
+          }
+          if (res.ok) {
+            draft = { ...res.config, newApiKey: "" };
+            statusKind = "ok";
+            statusBanner = `✓ Konfigurasi tersimpan di Server! Seluruh peserta kini otomatis menggunakan <strong>${esc((PROVIDERS[draft.provider] || PROVIDERS.gemini).name)} — ${esc(draft.model)}</strong>.`;
+            updateTopbarAiBadge();
+            if (typeof onSaved === "function") onSaved(res.config);
+          } else {
+            statusKind = "err";
+            statusBanner = `🔴 Gagal menyimpan: ${esc(res.reason)}`;
+          }
+          render();
+        });
+      }
+
+      const resetKeyBtn = containerEl.querySelector("#btnAdmResetKey");
+      if (resetKeyBtn) {
+        resetKeyBtn.addEventListener("click", async () => {
+          readDraft();
+          isBusy = true;
+          statusKind = "info";
+          statusBanner = "⏳ Mengembalikan ke API Key Gemini Default Server...";
+          render();
+
+          const res = await executeWithAuth((creds) =>
+            saveAdminServerConfig({
+              ...creds,
+              provider: "gemini",
+              model: "gemini-3.1-pro-preview",
+              strictness: draft.strictness,
+              enableFallback: true,
+              customEndpoint: "",
+              resetToDefaultKey: true
+            })
+          );
+
+          isBusy = false;
+          if (res && res.ok) {
+            draft = { ...res.config, newApiKey: "" };
+            statusKind = "ok";
+            statusBanner = "✓ API Key dikembalikan ke Gemini Default Server (terenkripsi) dengan model Pro.";
+            updateTopbarAiBadge();
+          } else if (res) {
+            statusKind = "err";
+            statusBanner = `🔴 Gagal mereset API Key: ${esc(res.reason)}`;
+          }
+          render();
+        });
+      }
     }
 
+    render();
+    syncServerConfig().then((res) => {
+      if (res && res.ok && document.body.contains(containerEl)) {
+        draft = { ...res.config, newApiKey: draft.newApiKey };
+        render();
+      }
+    });
+  }
+
+  function openAiControlCenter() {
+    if (!isCurrentUserAdmin()) {
+      if (window.SimetaDialog && typeof window.SimetaDialog.alert === "function") {
+        window.SimetaDialog.alert({
+          variant: "info",
+          icon: "shield",
+          badge: "KHUSUS ADMINISTRATOR",
+          title: "Pengaturan AI Terkelola Pusat",
+          message: "SIMETA AI Engine sudah dikonfigurasi otomatis oleh Administrator. Perubahan provider, model, atau API Key hanya dapat dilakukan melalui Panel Admin."
+        });
+      }
+      return;
+    }
+
+    const existing = document.getElementById("simetaAiHubOverlay");
+    if (existing) existing.remove();
+
+    let adminUser = null;
+    try {
+      adminUser = JSON.parse(localStorage.getItem("askrindo_session_v1") || "null");
+    } catch {}
+
+    const overlay = document.createElement("div");
+    overlay.id = "simetaAiHubOverlay";
+    overlay.className = "pb-modal-overlay";
+    overlay.innerHTML = `
+      <div class="ai-hub-dialog" role="dialog" aria-modal="true" aria-label="SIMETA AI Engine Control Center (Admin)">
+        <div class="ai-hub-head">
+          <div>
+            <div class="ai-hub-kicker">ADMIN-ONLY NEURAL CORE CONTROL</div>
+            <h3>⚡ Pengaturan SIMETA AI Engine (Server Terpusat)</h3>
+            <p>Konfigurasi provider, model Gemini Pro, kalibrasi BARS, dan API Key terenkripsi untuk seluruh peserta asesmen.</p>
+          </div>
+          <button type="button" class="ai-hub-close-btn" id="aiHubClose">✕ Tutup</button>
+        </div>
+        <div class="ai-hub-body" id="aiHubAdminMount"></div>
+      </div>
+    `;
+    overlay.querySelector("#aiHubClose").addEventListener("click", () => overlay.remove());
     overlay.addEventListener("click", (e) => {
       if (e.target === overlay) overlay.remove();
     });
     document.body.appendChild(overlay);
-    renderHub();
+    renderAdminAiSettingsPanel(overlay.querySelector("#aiHubAdminMount"), { adminUser });
   }
 
   // ==========================================================================
@@ -1840,10 +2172,17 @@ Kembalikan STRICT JSON:
   window.SimetaAI = {
     PROVIDERS,
     BARS_COMPETENCIES,
+    DEFAULT_PROXY_URL,
     getConfig,
     saveConfig,
+    syncServerConfig,
+    saveAdminServerConfig,
+    testAdminServerConnection,
+    setAdminAuthHash,
+    clearAdminAuthHash,
     isLiveLlmReady,
     getStats: () => ({ ...runtimeStats }),
+    getServerMeta: () => ({ ...serverMeta }),
     askCopilot,
     generateStakeholderReply,
     generateDynamicScenario,
@@ -1852,6 +2191,7 @@ Kembalikan STRICT JSON:
     askAssessorDebrief,
     renderBarsRadarSvg,
     updateTopbarAiBadge,
+    renderAdminAiSettingsPanel,
     openAiControlCenter,
     openScenarioGeneratorModal,
     openSavedFeedbackModal
