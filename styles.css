@@ -5126,8 +5126,17 @@ body {
 }
 
 .ai-status-strip.live code {
-  background: rgba(255, 255, 255, 0.18);
-  color: #ffffff;
+  background: rgba(255, 255, 255, 0.88);
+  color: #064e3b;
+  border: 1px solid rgba(5, 150, 105, 0.28);
+  padding: 2px 7px;
+}
+
+.ai-status-strip.hybrid code {
+  background: rgba(255, 255, 255, 0.88);
+  color: #4c1d95;
+  border: 1px solid rgba(109, 40, 217, 0.25);
+  padding: 2px 7px;
 }
 
 /* 10. Admin Panel — User Activity History Log */
