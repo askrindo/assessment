@@ -1737,14 +1737,18 @@
       }
 
       // SLIDE 6: DOCUMENTS (Folders + All Files Table + Working Editor)
-      if (activeMod === "documents") {
-        const activeCo = getActiveCompany(item);
-        const files = [
-          { name: item.documents.title, date: "Hari ini • 08:30", owner: "Executive Office", loc: "Project_X", content: item.documents.brief },
+      function getDocFiles(it) {
+        return [
+          { name: it.documents.title, date: "Hari ini • 08:30", owner: "Executive Office", loc: "Project_X", content: it.documents.brief },
           { name: "Pedoman Tata Kelola & Batas Kewenangan", date: "Hari ini • 08:45", owner: "Compliance Div", loc: "Policy_Docs", content: "Setiap keputusan bisnis wajib mempertimbangkan keseimbangan antara target pertumbuhan, kepatuhan SOP/regulasi, serta mitigasi risiko operasional." },
           { name: "Ringkasan KPI & SLA Layanan Mitra", date: "Hari ini • 09:00", owner: "Operations", loc: "Reports", content: "Target SLA layanan minimal 90% tepat waktu dengan tingkat akurasi dokumen 100%. Eskalasi anomali wajib didokumentasikan secara tertulis." }
         ];
-        const opened = files[ws.openedFileIdx];
+      }
+
+      if (activeMod === "documents") {
+        const activeCo = getActiveCompany(item);
+        const files = getDocFiles(item);
+        const opened = files[ws.openedFileIdx] || files[0];
 
         return `
           <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;flex-wrap:wrap;gap:8px;">
@@ -1784,7 +1788,7 @@
                     <td>${f.date}</td>
                     <td>${f.owner}</td>
                     <td>📁 ${f.loc}</td>
-                    <td><button class="btn btn-outline-dark btn-sm" data-open-file="${fi}">Baca</button></td>
+                    <td><button type="button" class="btn ${ws.openedFileIdx === fi ? "btn-primary" : "btn-outline-dark"} btn-sm" data-open-file="${fi}">📖 Baca</button></td>
                   </tr>
                 `
                   )
@@ -1792,8 +1796,8 @@
               </tbody>
             </table>
 
-            <div class="memo-box" style="margin-top:14px;border-left-color:var(--emerald);background:#f0fdf4;">
-              <h4>Pratinjau Dokumen: ${opened.name}</h4>
+            <div id="docPreviewBox" class="memo-box" style="margin-top:14px;border-left-color:var(--emerald);background:#f0fdf4;">
+              <h4>📄 Pratinjau Dokumen: ${opened.name}</h4>
               <p>${opened.content}</p>
             </div>
           `
@@ -2106,10 +2110,31 @@
 
       document.querySelectorAll("[data-open-file]").forEach((b) => {
         b.addEventListener("click", () => {
-          ws.openedFileIdx = Number(b.getAttribute("data-open-file"));
+          const fIdx = Number(b.getAttribute("data-open-file"));
+          ws.openedFileIdx = fIdx;
           if (!ws.openedFilesSet) ws.openedFilesSet = {};
-          ws.openedFilesSet[ws.openedFileIdx] = true;
+          ws.openedFilesSet[fIdx] = true;
+          const docFiles = [
+            { name: item.documents.title, owner: "Executive Office", loc: "Project_X", content: item.documents.brief },
+            { name: "Pedoman Tata Kelola & Batas Kewenangan", owner: "Compliance Div", loc: "Policy_Docs", content: "Setiap keputusan bisnis wajib mempertimbangkan keseimbangan antara target pertumbuhan, kepatuhan SOP/regulasi, serta mitigasi risiko operasional." },
+            { name: "Ringkasan KPI & SLA Layanan Mitra", owner: "Operations", loc: "Reports", content: "Target SLA layanan minimal 90% tepat waktu dengan tingkat akurasi dokumen 100%. Eskalasi anomali wajib didokumentasikan secara tertulis." }
+          ];
+          const chosen = docFiles[fIdx];
           draw();
+          const prevEl = document.getElementById("docPreviewBox");
+          if (prevEl && typeof prevEl.scrollIntoView === "function") {
+            prevEl.scrollIntoView({ behavior: "smooth", block: "nearest" });
+          }
+          if (chosen && window.SimetaDialog && typeof window.SimetaDialog.alert === "function") {
+            window.SimetaDialog.alert({
+              variant: "info",
+              icon: "info",
+              badge: `📁 ${chosen.loc} • ${chosen.owner}`,
+              title: chosen.name,
+              message: chosen.content,
+              confirmText: "Tutup Dokumen"
+            });
+          }
         });
       });
 
