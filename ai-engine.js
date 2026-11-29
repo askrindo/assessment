@@ -2069,7 +2069,7 @@ Kembalikan STRICT JSON:
           <div>
             <div class="ai-hub-kicker">ZERO-HARDCODE SCENARIO SYNTHESIZER</div>
             <h3>✨ Generate Skenario Assessment Dinamis (AI)</h3>
-            <p>Ciptakan kasus simulasi PortrAI baru secara real-time (Email, Chat, Telepon, Dokumen Data &amp; Rubrik BARS) — tidak mengulang soal statis!</p>
+            <p>Ciptakan kasus simulasi Virtual Office baru secara real-time (Email, Chat, Telepon, Dokumen Data &amp; Rubrik BARS) — tidak mengulang soal statis!</p>
           </div>
           <button type="button" class="pb-modal-close" id="genCloseBtn">✕ Tutup</button>
         </div>

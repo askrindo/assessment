@@ -537,7 +537,7 @@
           {
             no: 2,
             key: "core",
-            title: "Cognitive Test (CORE — Cognitive Reasoning Profile V.4)",
+            title: "Tes Penalaran Kognitif (SIMETA-Kog)",
             sub: "Mengukur kemampuan berpikir logis, analitis, dan pemecahan masalah.",
             count: state.examMode === "full" ? "10" : "6",
             start: pf.coreStart || "-",
@@ -553,7 +553,7 @@
           {
             no: 3,
             key: "dive",
-            title: "Personality Test (DIVE — Disposition-Five Inventory V.2)",
+            title: "Tes Kepribadian 5-Dimensi (SIMETA-5P / OCEAN)",
             sub: "Mengidentifikasi karakteristik dan kecenderungan perilaku peserta (OCEAN).",
             count: "15 (3 Halaman × 5)",
             start: pf.diveStart || "-",
@@ -569,7 +569,7 @@
           {
             no: 4,
             key: "move",
-            title: "Motivation & Values Test (MOVE — Motivation and Values at the Workplace)",
+            title: "Tes Motivasi & Nilai Kerja (SIMETA-MV)",
             sub: "Mengidentifikasi faktor motivasi dan nilai-nilai yang mendorong peserta dalam bekerja.",
             count: "8",
             start: pf.moveStart || "-",
@@ -816,7 +816,7 @@
               }
             </div>
             <button class="btn ${bothPreDone ? "btn-emerald" : "btn-primary"}" id="btnGoMainAssess" ${bothPreDone ? "" : "disabled"}>
-              ${gradeId === "BOD-5" ? "Lanjut ke Main Assessment: Case Study + Async Presentation →" : "Lanjut ke Main Assessment: Simulasi PortrAI →"}
+              ${gradeId === "BOD-5" ? "Lanjut ke Main Assessment: Case Study + Async Presentation →" : "Lanjut ke Main Assessment: Simulasi Virtual Office →"}
             </button>
           </div>
 
@@ -826,11 +826,10 @@
           <div class="home-playbook-banner" style="margin-top:18px;">
             <div>
               <div class="home-pb-kicker">PERSIAPAN MAIN ASSESSMENT (SIMETA VIRTUAL OFFICE)</div>
-              <div class="home-pb-title">Pelajari Video Tutorial Platform &amp; Profil Perusahaan Simulasi (4 Kasus)</div>
-              <div class="home-pb-desc">Anda dapat mempelajari 9 video panduan penggunaan platform serta membaca 4 booklet profil &amp; struktur organisasi perusahaan simulasi (AMBOJA, NUSAENERGA, VITALIS MEDIKA, SAMUDRA LOGISTIK) sebelum memulai ujian.</div>
+              <div class="home-pb-title">Pelajari Profil Perusahaan Simulasi (4 Kasus × 10 Halaman)</div>
+              <div class="home-pb-desc">Anda dapat mempelajari 4 booklet profil &amp; struktur organisasi perusahaan simulasi (AMBOJA, NUSAENERGA, VITALIS MEDIKA, SAMUDRA LOGISTIK) sebelum memulai sesi kerja virtual.</div>
             </div>
             <div class="home-pb-btns">
-              <button type="button" class="btn btn-primary btn-sm" id="btnLobbyOpenPlaybook">🎬 Video Panduan Platform (9 Video)</button>
               <button type="button" class="btn btn-accent btn-sm" id="btnLobbyOpenOverview">📖 Baca Profil Perusahaan (4 Kasus)</button>
             </div>
           </div>
@@ -882,16 +881,10 @@
         if (!bothPreDone) return;
         onLaunchMainAssessment();
       });
-      const bLobPb = document.getElementById("btnLobbyOpenPlaybook");
-      if (bLobPb) {
-        bLobPb.addEventListener("click", () => {
-          if (window.PortraiPlaybook) window.PortraiPlaybook.openModal("playbook", data.roleLabel || "GM of Earth Manufacturing");
-        });
-      }
       const bLobOv = document.getElementById("btnLobbyOpenOverview");
       if (bLobOv) {
         bLobOv.addEventListener("click", () => {
-          if (window.PortraiPlaybook) window.PortraiPlaybook.openModal("overview", data.roleLabel || "GM of Earth Manufacturing");
+          if (window.SimetaOverview) window.SimetaOverview.openModal("overview", data.roleLabel || "GM of Earth Manufacturing", "amboja");
         });
       }
     }

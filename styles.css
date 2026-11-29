@@ -1605,7 +1605,7 @@ body {
   }
 }
 
-/* ======================== PRE-ASSESSMENT DDI STYLE (DRAG-DROP OCEAN & CAP) ======================== */
+/* ======================== PRE-ASSESSMENT SIMETA STYLE (DRAG-DROP OCEAN & PPK) ======================== */
 .dnd-layout {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -1691,7 +1691,7 @@ body {
   padding: 20px;
 }
 
-.ddi-done-card {
+.simeta-done-card {
   text-align: center;
   padding: 40px 24px;
   background: #fff;
@@ -2213,7 +2213,7 @@ body {
 }
 
 /* ============================================================================
-   PORTRAI PLAYBOOK CLONE (portrai-playbook.pages.dev) & 10-PAGE AMBOJA BOOKLET
+   SIMETA VIRTUAL OFFICE & 10-PAGE COMPANY OVERVIEW BOOKLET
    ============================================================================ */
 .home-playbook-banner {
   margin-top: 16px;
@@ -2601,7 +2601,7 @@ body {
 }
 
 /* ============================================================================
-   EXACT CLONE OF https://portrai-playbook.pages.dev/
+   SIMETA VIRTUAL OFFICE PRE-EXAM STEPPER & BOOKLET STYLES
    ============================================================================ */
 .pb-clone-shell {
   background: #f6f5fa;
@@ -3060,7 +3060,7 @@ body {
   flex-wrap: wrap;
 }
 
-.ov-badge-ddi {
+.ov-badge-case {
   background: var(--ov-primary, #00796b);
   color: #ffffff;
   font-size: 11px;

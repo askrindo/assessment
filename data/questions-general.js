@@ -3,8 +3,8 @@ window.DATA_GENERAL = {
     {
       id: "amboja3-p1",
       companyId: "amboja",
-      units: ["Umum (Generik PortrAI)"],
-      unit: "Umum (Generik PortrAI)",
+      units: ["Umum (Perusahaan Simulasi)"],
+      unit: "Umum (Perusahaan Simulasi)",
       title: "[AMBOJA] Anomali Yield Aeroponik 32% & Ancaman Penalti Kontrak OzMart Eropa",
       durationSec: 1800,
       email: {
@@ -35,8 +35,8 @@ window.DATA_GENERAL = {
     {
       id: "nusa3-p1",
       companyId: "nusaenerga",
-      units: ["Umum (Generik PortrAI)"],
-      unit: "Umum (Generik PortrAI)",
+      units: ["Umum (Perusahaan Simulasi)"],
+      unit: "Umum (Perusahaan Simulasi)",
       title: "[NUSAENERGA] Anomali Thermal BESS Pesisir & Ancaman Pemadaman Kawasan Industri KaryaTek",
       durationSec: 1800,
       email: {
@@ -67,8 +67,8 @@ window.DATA_GENERAL = {
     {
       id: "vitalis3-p1",
       companyId: "vitalis",
-      units: ["Umum (Generik PortrAI)"],
-      unit: "Umum (Generik PortrAI)",
+      units: ["Umum (Perusahaan Simulasi)"],
+      unit: "Umum (Perusahaan Simulasi)",
       title: "[VITALIS MEDIKA] Lonjakan Wabah Regional +60% vs Uji Sterilitas Wajib 14 Hari BioMab",
       durationSec: 1800,
       email: {
@@ -99,8 +99,8 @@ window.DATA_GENERAL = {
     {
       id: "samudra3-p1",
       companyId: "samudra",
-      units: ["Umum (Generik PortrAI)"],
-      unit: "Umum (Generik PortrAI)",
+      units: ["Umum (Perusahaan Simulasi)"],
+      unit: "Umum (Perusahaan Simulasi)",
       title: "[SAMUDRA LOGISTIK] Kongesti Yard 91%, Badai 48 Knot & Penalti Demurrage PacificLine",
       durationSec: 1800,
       email: {
@@ -131,8 +131,8 @@ window.DATA_GENERAL = {
     {
       id: "gen3-p1",
       companyId: "amboja",
-      units: ["Umum (Generik PortrAI)"],
-      unit: "Umum (Generik PortrAI)",
+      units: ["Umum (Perusahaan Simulasi)"],
+      unit: "Umum (Perusahaan Simulasi)",
       title: "Krisis Rantai Pasok & Ancaman Pemutusan Kontrak Vendor Utama",
       durationSec: 1800,
       email: {
@@ -163,8 +163,8 @@ window.DATA_GENERAL = {
     {
       id: "gen3-p2",
       companyId: "nusaenerga",
-      units: ["Umum (Generik PortrAI)"],
-      unit: "Umum (Generik PortrAI)",
+      units: ["Umum (Perusahaan Simulasi)"],
+      unit: "Umum (Perusahaan Simulasi)",
       title: "Resistensi Transformasi Sistem ERP Baru di 5 Kantor Regional",
       durationSec: 1800,
       email: {
@@ -195,8 +195,8 @@ window.DATA_GENERAL = {
     {
       id: "gen3-p3",
       companyId: "vitalis",
-      units: ["Umum (Generik PortrAI)"],
-      unit: "Umum (Generik PortrAI)",
+      units: ["Umum (Perusahaan Simulasi)"],
+      unit: "Umum (Perusahaan Simulasi)",
       title: "Kebocoran Data Pelanggan & Krisis Kepercayaan Publik",
       durationSec: 1800,
       email: {
@@ -227,8 +227,8 @@ window.DATA_GENERAL = {
     {
       id: "gen3-p4",
       companyId: "samudra",
-      units: ["Umum (Generik PortrAI)"],
-      unit: "Umum (Generik PortrAI)",
+      units: ["Umum (Perusahaan Simulasi)"],
+      unit: "Umum (Perusahaan Simulasi)",
       title: "Dilema Efisiensi Anggaran 20% vs Investasi Inovasi Produk",
       durationSec: 1800,
       email: {
@@ -261,8 +261,8 @@ window.DATA_GENERAL = {
     {
       id: "amboja4-p1",
       companyId: "amboja",
-      units: ["Umum (Generik PortrAI)"],
-      unit: "Umum (Generik PortrAI)",
+      units: ["Umum (Perusahaan Simulasi)"],
+      unit: "Umum (Perusahaan Simulasi)",
       title: "[AMBOJA] Lonjakan Order SpaceY/BlueOri +40% vs Pemeliharaan K3L Waste Management",
       durationSec: 1500,
       email: {
@@ -293,8 +293,8 @@ window.DATA_GENERAL = {
     {
       id: "nusa4-p1",
       companyId: "nusaenerga",
-      units: ["Umum (Generik PortrAI)"],
-      unit: "Umum (Generik PortrAI)",
+      units: ["Umum (Perusahaan Simulasi)"],
+      unit: "Umum (Perusahaan Simulasi)",
       title: "[NUSAENERGA] Gangguan Patch SCADA & Desakan Percepatan Pengiriman VoltCore EV",
       durationSec: 1500,
       email: {
@@ -325,8 +325,8 @@ window.DATA_GENERAL = {
     {
       id: "vitalis4-p1",
       companyId: "vitalis",
-      units: ["Umum (Generik PortrAI)"],
-      unit: "Umum (Generik PortrAI)",
+      units: ["Umum (Perusahaan Simulasi)"],
+      unit: "Umum (Perusahaan Simulasi)",
       title: "[VITALIS MEDIKA] Excursion Suhu Kontainer CryoVault & Konflik SLA RS Medika Sentra",
       durationSec: 1500,
       email: {
@@ -357,8 +357,8 @@ window.DATA_GENERAL = {
     {
       id: "samudra4-p1",
       companyId: "samudra",
-      units: ["Umum (Generik PortrAI)"],
-      unit: "Umum (Generik PortrAI)",
+      units: ["Umum (Perusahaan Simulasi)"],
+      unit: "Umum (Perusahaan Simulasi)",
       title: "[SAMUDRA LOGISTIK] Desakan Melewati Pindaian e-Customs & Konflik Shift AutoCrane",
       durationSec: 1500,
       email: {
@@ -389,8 +389,8 @@ window.DATA_GENERAL = {
     {
       id: "gen4-p1",
       companyId: "amboja",
-      units: ["Umum (Generik PortrAI)"],
-      unit: "Umum (Generik PortrAI)",
+      units: ["Umum (Perusahaan Simulasi)"],
+      unit: "Umum (Perusahaan Simulasi)",
       title: "Konflik Departemen Sales vs Operasional & Komplain Klien VIP",
       durationSec: 1500,
       email: {
@@ -421,8 +421,8 @@ window.DATA_GENERAL = {
     {
       id: "gen4-p2",
       companyId: "nusaenerga",
-      units: ["Umum (Generik PortrAI)"],
-      unit: "Umum (Generik PortrAI)",
+      units: ["Umum (Perusahaan Simulasi)"],
+      unit: "Umum (Perusahaan Simulasi)",
       title: "Penurunan Produktivitas Tim & Gejala Burnout Pasca-Restrukturisasi",
       durationSec: 1500,
       email: {
@@ -453,8 +453,8 @@ window.DATA_GENERAL = {
     {
       id: "gen4-p3",
       companyId: "vitalis",
-      units: ["Umum (Generik PortrAI)"],
-      unit: "Umum (Generik PortrAI)",
+      units: ["Umum (Perusahaan Simulasi)"],
+      unit: "Umum (Perusahaan Simulasi)",
       title: "Indikasi Pelanggaran Pengadaan Vendor & Tekanan Deadline Proyek",
       durationSec: 1500,
       email: {
@@ -485,8 +485,8 @@ window.DATA_GENERAL = {
     {
       id: "gen4-p4",
       companyId: "samudra",
-      units: ["Umum (Generik PortrAI)"],
-      unit: "Umum (Generik PortrAI)",
+      units: ["Umum (Perusahaan Simulasi)"],
+      unit: "Umum (Perusahaan Simulasi)",
       title: "Peluncuran Layanan Baru dengan Anggaran Terbatas & Negosiasi Mitra",
       durationSec: 1500,
       email: {
@@ -518,8 +518,8 @@ window.DATA_GENERAL = {
   casestudy_bod5: [
     {
       id: "gen5-cs1",
-      units: ["Umum (Generik PortrAI)"],
-      unit: "Umum (Generik PortrAI)",
+      units: ["Umum (Perusahaan Simulasi)"],
+      unit: "Umum (Perusahaan Simulasi)",
       title: "Penanganan Backlog 300 Tiket Komplain Pelanggan & Prioritas SLA",
       prepSec: 600,
       presentSec: 240,
@@ -537,8 +537,8 @@ window.DATA_GENERAL = {
     },
     {
       id: "gen5-cs2",
-      units: ["Umum (Generik PortrAI)"],
-      unit: "Umum (Generik PortrAI)",
+      units: ["Umum (Perusahaan Simulasi)"],
+      unit: "Umum (Perusahaan Simulasi)",
       title: "Selisih Stok Gudang & Ketidakcocokan Laporan Pengiriman Mingguan",
       prepSec: 600,
       presentSec: 240,
@@ -556,8 +556,8 @@ window.DATA_GENERAL = {
     },
     {
       id: "gen5-cs3",
-      units: ["Umum (Generik PortrAI)"],
-      unit: "Umum (Generik PortrAI)",
+      units: ["Umum (Perusahaan Simulasi)"],
+      unit: "Umum (Perusahaan Simulasi)",
       title: "Tingginya Kesalahan Input Staf pada SOP & Aplikasi Baru",
       prepSec: 600,
       presentSec: 240,
@@ -575,8 +575,8 @@ window.DATA_GENERAL = {
     },
     {
       id: "gen5-cs4",
-      units: ["Umum (Generik PortrAI)"],
-      unit: "Umum (Generik PortrAI)",
+      units: ["Umum (Perusahaan Simulasi)"],
+      unit: "Umum (Perusahaan Simulasi)",
       title: "Koordinasi Proyek Klien & Keterlambatan Vendor Pada H-3 Acara",
       prepSec: 600,
       presentSec: 240,

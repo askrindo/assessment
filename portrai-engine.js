@@ -578,7 +578,7 @@
                   fullName: state.currentUser.full_name,
                   grade: gradeId,
                   unit: state.currentUser.unit || state.unitFilter,
-                  activity: `PortrAI Call — ${curItem.title}`,
+                  activity: `Virtual Office Call — ${curItem.title}`,
                   mediaType: "audio",
                   mediaUrl: up.url,
                   transcript:
@@ -828,7 +828,7 @@
       const item = pool[idx];
       const activeCo = getActiveCompany(item);
 
-      // SLIDE 1: HARI-H PERSIAPAN PRA-ASESMEN (Kompatibilitas, Video Panduan Playbook, Latar Belakang Perusahaan, Instruksi Umum)
+      // SLIDE 1: HARI-H PERSIAPAN PRA-ASESMEN (Kompatibilitas, Latar Belakang Perusahaan, Instruksi Umum)
       if (!startedAssessment) {
         const simRole = activeCo.simRole;
         root.innerHTML = `
@@ -868,22 +868,18 @@
               }
             </div>
 
-            <!-- 4-Tab Centered Stepper Bar -->
+            <!-- 3-Tab Centered Stepper Bar -->
             <div class="pt-pre-tabs" role="tablist">
               <button type="button" class="pt-pre-tab ${preExamTab === "compat" ? "active" : ""}" data-pre-tab="compat">
                 <span class="pt-tab-check">✓</span>
                 <span>Kompatibilitas</span>
-              </button>
-              <button type="button" class="pt-pre-tab ${preExamTab === "playbook" ? "active" : ""}" data-pre-tab="playbook">
-                <span class="pt-tab-check">🎬</span>
-                <span>Video Panduan Platform (9 Video)</span>
               </button>
               <button type="button" class="pt-pre-tab ${preExamTab === "overview" ? "active" : ""}" data-pre-tab="overview">
                 <span class="pt-tab-check">📖</span>
                 <span>Latar Belakang (${activeCo.name})</span>
               </button>
               <button type="button" class="pt-pre-tab ${preExamTab === "instruct" ? "active" : ""}" data-pre-tab="instruct">
-                <span class="pt-tab-check">${finishedReading ? "✓" : "4"}</span>
+                <span class="pt-tab-check">${finishedReading ? "✓" : "3"}</span>
                 <span>Instruksi Umum</span>
               </button>
             </div>
@@ -955,7 +951,7 @@
                   </div>
 
                   <div style="display:flex;justify-content:flex-end;margin-top:16px;">
-                    <button type="button" class="pb-btn pb-btn-primary" id="btnCompatNextTab">Lanjut ke Video Panduan Platform →</button>
+                    <button type="button" class="pb-btn pb-btn-primary" id="btnCompatNextTab">Lanjut ke Latar Belakang Perusahaan →</button>
                   </div>
                 </div>
               </div>
@@ -1000,18 +996,8 @@
           if (bNext) {
             bNext.addEventListener("click", () => {
               stopPreCam();
-              preExamTab = "playbook";
+              preExamTab = "overview";
               draw();
-            });
-          }
-        } else if (preExamTab === "playbook") {
-          stopPreCam();
-          if (window.PortraiPlaybook) {
-            window.PortraiPlaybook.renderPlaybookWidget(tabBody, {
-              onSwitchToOverview: () => {
-                preExamTab = "overview";
-                draw();
-              }
             });
           }
         } else if (preExamTab === "overview") {
@@ -1057,7 +1043,7 @@
                 <h4>BANTUAN TEKNIS DAN TROUBLESHOOTING</h4>
                 <ul>
                   <li><strong>Jika Koneksi Internet Terputus:</strong> Sistem akan menyimpan progres terakhir Anda secara otomatis. Segera periksa jaringan Anda hingga status kembali terhubung.</li>
-                  <li><strong>Jika Perlu Membaca Ulang Profil Perusahaan:</strong> Anda dapat membuka kembali dokumen <strong>Latar Belakang Perusahaan (${activeCo.name} — 10 Halaman)</strong> maupun <strong>Video Panduan</strong> kapan saja selama ujian melalui tombol <strong>📖 Profil</strong> di bar kiri atau di dalam menu <strong>Docs</strong>.</li>
+                  <li><strong>Jika Perlu Membaca Ulang Profil Perusahaan:</strong> Anda dapat membuka kembali dokumen <strong>Latar Belakang Perusahaan (${activeCo.name} — 10 Halaman)</strong> kapan saja selama ujian melalui tombol <strong>📖 Profil</strong> di bar kiri atau di dalam menu <strong>Docs</strong>.</li>
                 </ul>
               </div>
 
@@ -1074,7 +1060,7 @@
               <div class="pt-instruct-confirm-bar">
                 <label class="pt-confirm-checkbox-label">
                   <input type="checkbox" id="chkFinishedRead" ${finishedReading ? "checked" : ""} />
-                  <span>Saya telah selesai membaca bagian ini (Kompatibilitas, Video Panduan, Latar Belakang Perusahaan, dan Instruksi Umum).</span>
+                  <span>Saya telah selesai membaca bagian ini (Kompatibilitas, Latar Belakang Perusahaan, dan Instruksi Umum).</span>
                 </label>
                 <button type="button" class="pt-btn-start-exam" id="btnStartPortraiBottom" ${finishedReading ? "" : "disabled"}>
                   Mulai asesmen →
@@ -1305,10 +1291,6 @@
               <button class="rail-btn" type="button" id="btnRailOverview" title="Buka Latar Belakang Perusahaan (${activeCo.name} & 3 Perusahaan Lainnya)">
                 <span class="rail-icon">📖</span>
                 <span>Profil</span>
-              </button>
-              <button class="rail-btn" type="button" id="btnRailPlaybook" title="Buka 9 Video Panduan Platform">
-                <span class="rail-icon">🎬</span>
-                <span>Panduan</span>
               </button>
             </div>
           </aside>
@@ -1857,18 +1839,11 @@
       const activeCo = getActiveCompany(item);
       const simRole = activeCo.simRole;
       const openOv = () => {
-        if (window.PortraiPlaybook) window.PortraiPlaybook.openModal("overview", simRole, activeCo.id);
-      };
-      const openPb = () => {
-        if (window.PortraiPlaybook) window.PortraiPlaybook.openModal("playbook", simRole, activeCo.id);
+        if (window.SimetaOverview) window.SimetaOverview.openModal("overview", simRole, activeCo.id);
       };
       ["btnRailOverview", "btnTopOverview", "btnDocOpenOverview", "btnTableOpenOverview"].forEach((id) => {
         const el = document.getElementById(id);
         if (el) el.addEventListener("click", openOv);
-      });
-      ["btnRailPlaybook", "btnTopPlaybook"].forEach((id) => {
-        const el = document.getElementById(id);
-        if (el) el.addEventListener("click", openPb);
       });
 
       const btnCallFromChat = document.getElementById("btnCallFromChat");

@@ -16,18 +16,18 @@ window.DATA_BOD5 = {
     "Quality Orientation"
   ],
   methods: [
-    { id: "cap", name: "1. Career Achievement Portfolio (CAP)", desc: "Menggali pengalaman kerja dan pencapaian peserta berdasarkan pengalaman nyata." },
-    { id: "cognitive", name: "2. Cognitive Test (CORE)", desc: "Mengukur kemampuan berpikir logis, analitis, dan pemecahan masalah." },
-    { id: "personality", name: "3. Personality Test (DIVE)", desc: "Mengidentifikasi karakteristik dan kecenderungan perilaku peserta (5 Dimensi OCEAN)." },
-    { id: "move", name: "4. Motivation & Values Test (MOVE)", desc: "Mengidentifikasi faktor motivasi dan nilai-nilai yang mendorong peserta dalam bekerja." },
+    { id: "cap", name: "1. Portofolio Pencapaian Karier (PPK — STAR)", desc: "Menggali pengalaman kerja dan pencapaian peserta berdasarkan pengalaman nyata." },
+    { id: "cognitive", name: "2. Tes Penalaran Kognitif (SIMETA-Kog)", desc: "Mengukur kemampuan berpikir logis, analitis, dan pemecahan masalah." },
+    { id: "personality", name: "3. Tes Kepribadian 5-Dimensi (SIMETA-5P)", desc: "Mengidentifikasi karakteristik dan kecenderungan perilaku peserta (5 Dimensi OCEAN)." },
+    { id: "move", name: "4. Tes Motivasi & Nilai Kerja (SIMETA-MV)", desc: "Mengidentifikasi faktor motivasi dan nilai-nilai yang mendorong peserta dalam bekerja." },
     { id: "casestudy", name: "5. Case Study", desc: "Mengukur kemampuan analisis, pemecahan masalah, dan penyusunan solusi tertulis." },
     { id: "presentation", name: "6. Self-Presentation", desc: "Mengukur kemampuan komunikasi dan penyampaian ide melalui rekaman presentasi mandiri." }
   ],
   casestudy: [
     {
       id: "bod5-gen1",
-      units: ["Umum (Generik PortrAI)", "Semua"],
-      unit: "Umum (Generik PortrAI)",
+      units: ["Umum (Perusahaan Simulasi)", "Semua"],
+      unit: "Umum (Perusahaan Simulasi)",
       title: "Officer Operasional Layanan — PT Nusantara Logistik Digital: Backlog Pesanan, Error Input Manual, & Komplain Mitra",
       prepSec: 600,
       presentSec: 240,
@@ -53,8 +53,8 @@ window.DATA_BOD5 = {
     },
     {
       id: "bod5-gen2",
-      units: ["Umum (Generik PortrAI)", "Semua"],
-      unit: "Umum (Generik PortrAI)",
+      units: ["Umum (Perusahaan Simulasi)", "Semua"],
+      unit: "Umum (Perusahaan Simulasi)",
       title: "Senior Business Analyst — PT Terra Retail Indonesia: Penurunan Efisiensi Cabang & Perubahan Kebijakan Mendadak",
       prepSec: 600,
       presentSec: 240,

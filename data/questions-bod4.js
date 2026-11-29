@@ -17,9 +17,9 @@ window.DATA_BOD4 = {
     "Work Standards"
   ],
   methods: [
-    { id: "personality", name: "Pre-Assessment 1: Personality Test — OCEAN (30–40 menit)", desc: "Drag & drop 5 pernyataan per halaman ke kotak Paling Menggambarkan (1), Netral (3), & Paling Sedikit (1)." },
-    { id: "cap", name: "Pre-Assessment 2: CAP — Career Achievement Portfolio (60–75 menit)", desc: "Pertanyaan pengalaman kerja spesifik (situasi, peran, tindakan, hasil) untuk memetakan kasus simulasi." },
-    { id: "potrai", name: "Main Assessment: Simulasi PortrAI (180–240 menit)", desc: "Virtual Office 5 modul (Email, Chat AI, Call, Docs, AI Assistant) adaptif sesuai hasil Pre-Assessment." }
+    { id: "personality", name: "Pre-Assessment 1: Tes Kepribadian 5-Dimensi SIMETA-5P (30–40 menit)", desc: "Drag & drop 5 pernyataan per halaman ke kotak Paling Menggambarkan (1), Netral (3), & Paling Sedikit (1)." },
+    { id: "cap", name: "Pre-Assessment 2: Portofolio Pencapaian Karier — PPK STAR (60–75 menit)", desc: "Pertanyaan pengalaman kerja spesifik (situasi, peran, tindakan, hasil) untuk memetakan kasus simulasi." },
+    { id: "potrai", name: "Main Assessment: Simulasi SIMETA Virtual Office (180–240 menit)", desc: "Virtual Office 5 modul (Email, Chat AI, Call, Docs, AI Assistant) adaptif sesuai hasil Pre-Assessment." }
   ],
   potrai: [
     {

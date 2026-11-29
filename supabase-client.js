@@ -374,7 +374,7 @@
           });
         });
 
-        // 2. Recover completed Pre-Assessment instruments (DIVE V.2 / OCEAN & CAP STAR & Psychometric)
+        // 2. Recover completed Pre-Assessment instruments (SIMETA-5P / OCEAN & PPK STAR & SIMETA-Kog)
         // Take latest non-cleared checkpoint per (nip, grade)
         const latestPreMap = new Map();
         (preRows || []).forEach((row) => {
@@ -432,11 +432,11 @@
             }
           }
 
-          // 2b. Personality Inventory (DIVE V.2 / OCEAN)
+          // 2b. Tes Kepribadian 5-Dimensi (SIMETA-5P / OCEAN)
           if (fr.personality && typeof fr.personality.overall === "number") {
             const pScore = Math.round(fr.personality.overall);
             const dims = fr.personality.dimensions || {};
-            const persTitle = "Personality Inventory — DIVE V.2 (OCEAN)";
+            const persTitle = "Tes Kepribadian 5-Dimensi — SIMETA-5P (OCEAN)";
             if (!formalTitles.has(`${row.participant_nip}|${persTitle.toLowerCase()}`)) {
               const sortedDims = Object.entries(dims).sort((a, b) => b[1] - a[1]);
               const topDims = sortedDims.slice(0, 2).map(([k, v]) => `<strong>${k} (${v}/100)</strong> — menjadi modal kekuatan utama dalam gaya kepemimpinan & kolaborasi.`);

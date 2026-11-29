@@ -49,7 +49,7 @@
   }
 
   const UNIT_OPTIONS = [
-    { value: "Umum (Generik PortrAI)", label: "Standar PortrAI — Perusahaan Fiktif (Non-Asuransi)" },
+    { value: "Umum (Perusahaan Simulasi)", label: "Standar Virtual Office — Perusahaan Fiktif (Non-Asuransi)" },
     { value: "Branch Manager", label: "Branch Manager" },
     { value: "Technical Head", label: "Technical Head (Underwriting & Klaim)" },
     { value: "Underwriting", label: "Underwriting" },
@@ -60,11 +60,11 @@
     { value: "Manajemen Risiko", label: "Manajemen Risiko" }
   ];
 
-  function renderUnitOptions(selectedVal, includeAll = false, excludePortrai = false) {
+  function renderUnitOptions(selectedVal, includeAll = false, excludeSimCorp = false) {
     const allOpt = includeAll
       ? `<option value="Semua" ${selectedVal === "Semua" ? "selected" : ""}>In General — Semua Bidang (Campuran)</option>`
       : "";
-    const list = excludePortrai ? UNIT_OPTIONS.filter((u) => u.value !== "Umum (Generik PortrAI)") : UNIT_OPTIONS;
+    const list = excludeSimCorp ? UNIT_OPTIONS.filter((u) => u.value !== "Umum (Perusahaan Simulasi)") : UNIT_OPTIONS;
     const opts = list
       .map((u) => `<option value="${u.value}" ${selectedVal === u.value ? "selected" : ""}>${u.label}</option>`)
       .join("");
@@ -102,7 +102,7 @@
     view: "home",
     currentUser: loadSession(),
     selectedGrade: "BOD-4",
-    unitFilter: "Umum (Generik PortrAI)",
+    unitFilter: "Umum (Perusahaan Simulasi)",
     examMode: "quick", // quick | full
     preAssessment: { personalityDone: false, capDone: false, focusArea: null },
     participantName: "",
@@ -119,10 +119,10 @@
   if (state.currentUser) {
     state.selectedGrade = state.currentUser.grade || "BOD-4";
     state.unitFilter = isBod5OnlyUser(state.currentUser)
-      ? state.currentUser.unit && state.currentUser.unit !== "Umum (Generik PortrAI)"
+      ? state.currentUser.unit && state.currentUser.unit !== "Umum (Perusahaan Simulasi)"
         ? state.currentUser.unit
         : "Semua"
-      : "Umum (Generik PortrAI)";
+      : "Umum (Perusahaan Simulasi)";
     state.participantName = state.currentUser.full_name || "";
     state.participantNip = state.currentUser.nip || "";
   }
@@ -184,8 +184,8 @@
               { id: "prelobby", icon: "target", label: "Alur Lengkap (6 Tes)", badge: "BOD-5", badgeCls: "live", run: () => startFullAssessment("BOD-5") },
               { id: "casestudy", icon: "file", label: "Studi Kasus Tertulis", run: () => launchMethod("BOD-5", "casestudy") },
               { id: "presentation", icon: "video", label: "Presentasi Video", run: () => launchMethod("BOD-5", "presentation") },
-              { id: "cap", icon: "clipboard", label: "CAP STAR Interview", run: () => launchMethod("BOD-5", "cap") },
-              { id: "cognitive", icon: "brain", label: "Psikometri & MOVE", run: () => launchMethod("BOD-5", "cognitive") }
+              { id: "cap", icon: "clipboard", label: "Portofolio Karier (PPK)", run: () => launchMethod("BOD-5", "cap") },
+              { id: "cognitive", icon: "brain", label: "Kognitif & SIMETA-MV", run: () => launchMethod("BOD-5", "cognitive") }
             ]
           }
         ]
@@ -203,7 +203,7 @@
               {
                 id: "portrai",
                 icon: "layers",
-                label: "Simulasi PortrAI",
+                label: "Simulasi Virtual Office",
                 badge: "5 Modul",
                 badgeCls: "accent",
                 run: () => {
@@ -247,23 +247,13 @@
             title: "Panduan & Referensi (BOD-3 & BOD-4)",
             items: [
               {
-                id: "playbook",
-                icon: "play",
-                label: "PortrAI Playbook",
-                badge: "9 Video",
-                run: () => {
-                  trackActivity("LEARNING", "Buka Playbook PortrAI", "Membuka panduan video interaktif PortrAI.");
-                  if (window.PortraiPlaybook) window.PortraiPlaybook.openModal("playbook", "GM of Earth Manufacturing");
-                }
-              },
-              {
                 id: "amboja",
                 icon: "book",
                 label: "Profil Perusahaan",
                 badge: "4 Kasus",
                 run: () => {
                   trackActivity("LEARNING", "Buka Profil Perusahaan", "Membaca katalog Company Overview 4 perusahaan simulasi (40 halaman).");
-                  if (window.PortraiPlaybook) window.PortraiPlaybook.openModal("overview", "GM of Earth Manufacturing", "amboja");
+                  if (window.SimetaOverview) window.SimetaOverview.openModal("overview", "GM of Earth Manufacturing", "amboja");
                 }
               }
             ]
@@ -599,7 +589,7 @@
       grade: gradeId || state.selectedGrade,
       unit: item.unit || state.unitFilter,
       scenarioId: item.id || "",
-      scenarioTitle: item.title || "Simulasi PortrAI",
+      scenarioTitle: item.title || "Simulasi Virtual Office",
       score: dossier.overallScore100,
       compositeBars: dossier.compositeBars,
       status: (dossier.readinessTier && dossier.readinessTier.label) || "Selesai",
@@ -608,7 +598,7 @@
         mode: dossier.mode,
         engineLabel: dossier.engineLabel,
         scenarioId: item.id || "",
-        scenarioTitle: item.title || "Simulasi PortrAI",
+        scenarioTitle: item.title || "Simulasi Virtual Office",
         compositeBars: dossier.compositeBars,
         targetBench: dossier.targetBench,
         readinessTier: dossier.readinessTier,
@@ -710,7 +700,7 @@
 
             <div class="ent-login-foot">
               <span>${ic("shield", 14)} Enkripsi SHA-256 &amp; Audit Trail Terpusat</span>
-              <span>PortrAI • DIVE V.2 • CAP STAR • 4 Perusahaan Kasus</span>
+              <span>Virtual Office • SIMETA-5P • PPK STAR • 4 Perusahaan Kasus</span>
             </div>
           </section>
 
@@ -843,10 +833,10 @@
           state.currentUser = res.user;
           state.selectedGrade = res.user.grade || "BOD-4";
           state.unitFilter = isBod5OnlyUser(res.user)
-            ? res.user.unit && res.user.unit !== "Umum (Generik PortrAI)"
+            ? res.user.unit && res.user.unit !== "Umum (Perusahaan Simulasi)"
               ? res.user.unit
               : "Semua"
-            : "Umum (Generik PortrAI)";
+            : "Umum (Perusahaan Simulasi)";
           state.participantName = res.user.full_name;
           state.participantNip = res.user.nip;
           localStorage.setItem("askrindo_session_v1", JSON.stringify(res.user));
@@ -992,8 +982,8 @@
     }
 
     const isBod5Only = isBod5OnlyUser(u);
-    if (isBod5Only && state.unitFilter === "Umum (Generik PortrAI)") {
-      state.unitFilter = u.unit && u.unit !== "Umum (Generik PortrAI)" ? u.unit : "Semua";
+    if (isBod5Only && state.unitFilter === "Umum (Perusahaan Simulasi)") {
+      state.unitFilter = u.unit && u.unit !== "Umum (Perusahaan Simulasi)" ? u.unit : "Semua";
     }
     const completedThemes = isBod5Only ? [] : getCompletedThemes();
     const avgScore = userHist.length
@@ -1038,7 +1028,7 @@
           <p>
             ${
               isBod5Only
-                ? `Seluruh instrumen Virtual Assessment <strong>BOD-5 (6 Tes Terpadu)</strong> telah diselaraskan dengan <strong>Kompetensi IFG</strong> — mencakup Psikometri, Personality DIVE V.2, MOVE, CAP STAR, Studi Kasus Tertulis, dan Presentasi Video.`
+                ? `Seluruh instrumen Virtual Assessment <strong>BOD-5 (6 Tes Terpadu)</strong> telah diselaraskan dengan <strong>Kompetensi IFG</strong> — mencakup SIMETA-Kog, SIMETA-5P, SIMETA-MV, PPK (STAR), Studi Kasus Tertulis, dan Presentasi Video.`
                 : `Seluruh instrumen simulasi telah diselaraskan dengan standar <strong>Assessment Center</strong> &amp; <strong>Kompetensi IFG</strong>. Sistem anti-pengulangan tema memastikan setiap sesi menyajikan studi kasus segar dengan penilaian BARS 1–5 otomatis.`
             }
           </p>
@@ -1117,11 +1107,10 @@
           ${
             isBod5Only
               ? `
-                <button type="button" class="btn btn-outline-dark btn-sm" id="btnHomeBod5Cap">${ic("clipboard", 14)} Latih CAP STAR</button>
+                <button type="button" class="btn btn-outline-dark btn-sm" id="btnHomeBod5Cap">${ic("clipboard", 14)} Latih PPK (STAR)</button>
                 <button type="button" class="btn btn-primary btn-sm" id="btnHomeBod5Full">${ic("play", 14)} Mulai 6 Tes BOD-5</button>
               `
               : `
-                <button type="button" class="btn btn-outline-dark btn-sm" id="btnHomeOpenPlaybook">${ic("play", 14)} Playbook (9 Video)</button>
                 <button type="button" class="btn btn-outline-dark btn-sm" id="btnHomeOpenOverview">${ic("book", 14)} Profil Perusahaan (4 Kasus)</button>
                 <button type="button" class="btn btn-primary btn-sm" id="btnHomeAiGen">${ic("zap", 14)} Generate Kasus AI</button>
               `
@@ -1162,7 +1151,7 @@
                   ? `Berdasarkan simulasi: <strong>${escH(latestDossierEntry.scenarioTitle || "Simulasi")}</strong>`
                   : isBod5Only
                   ? "Selesaikan rangkaian asesmen BOD-5 untuk melihat peta kompetensi aktual Anda."
-                  : "Selesaikan 1 simulasi PortrAI untuk melihat profil BARS aktual Anda."
+                  : "Selesaikan 1 simulasi Virtual Office untuk melihat profil BARS aktual Anda."
               }
             </div>
           </div>
@@ -1208,11 +1197,11 @@
                   ? `
                 <label class="exec-check-row ${checklist.playbook ? "done" : ""}">
                   <input type="checkbox" data-prep-chk="playbook" ${checklist.playbook ? "checked" : ""} />
-                  <span>Selesaikan Tes Psikometri &amp; Personality DIVE V.2</span>
+                  <span>Selesaikan Tes Kognitif &amp; Kepribadian SIMETA-5P</span>
                 </label>
                 <label class="exec-check-row ${checklist.amboja ? "done" : ""}">
                   <input type="checkbox" data-prep-chk="amboja" ${checklist.amboja ? "checked" : ""} />
-                  <span>Latih Tes MOVE &amp; Wawancara CAP STAR</span>
+                  <span>Latih Tes SIMETA-MV &amp; Portofolio Karier (PPK)</span>
                 </label>
                 <label class="exec-check-row ${checklist.device ? "done" : ""}">
                   <input type="checkbox" data-prep-chk="device" ${checklist.device ? "checked" : ""} />
@@ -1224,10 +1213,6 @@
                 </label>
               `
                   : `
-                <label class="exec-check-row ${checklist.playbook ? "done" : ""}">
-                  <input type="checkbox" data-prep-chk="playbook" ${checklist.playbook ? "checked" : ""} />
-                  <span>Tonton 9 Video PortrAI Playbook</span>
-                </label>
                 <label class="exec-check-row ${checklist.amboja ? "done" : ""}">
                   <input type="checkbox" data-prep-chk="amboja" ${checklist.amboja ? "checked" : ""} />
                   <span>Pelajari Profil Perusahaan (4 Kasus × 10 Hal)</span>
@@ -1239,6 +1224,10 @@
                 <label class="exec-check-row ${checklist.firstSim ? "done" : ""}">
                   <input type="checkbox" data-prep-chk="firstSim" ${checklist.firstSim ? "checked" : ""} />
                   <span>Selesaikan Min. 1 Simulasi Virtual Office</span>
+                </label>
+                <label class="exec-check-row ${checklist.playbook ? "done" : ""}">
+                  <input type="checkbox" data-prep-chk="playbook" ${checklist.playbook ? "checked" : ""} />
+                  <span>Selesaikan Pre-Assessment (SIMETA-5P &amp; PPK)</span>
                 </label>
               `
               }
@@ -1304,20 +1293,12 @@
       btnHomeBod5Full.addEventListener("click", () => startFullAssessment("BOD-5"));
     }
 
-    const btnHomePb = document.getElementById("btnHomeOpenPlaybook");
-    if (btnHomePb) {
-      btnHomePb.addEventListener("click", () => {
-        trackActivity("LEARNING", "Buka Playbook PortrAI", "Membuka panduan video interaktif PortrAI (5 modul).");
-        if (window.SimetaUX) window.SimetaUX.setChecklistItem(u.nip, "playbook", true);
-        if (window.PortraiPlaybook) window.PortraiPlaybook.openModal("playbook", "GM of Earth Manufacturing");
-      });
-    }
     const btnHomeOv = document.getElementById("btnHomeOpenOverview");
     if (btnHomeOv) {
       btnHomeOv.addEventListener("click", () => {
         trackActivity("LEARNING", "Buka Profil Perusahaan", "Membaca katalog Company Overview 4 perusahaan simulasi (AMBOJA, NUSAENERGA, VITALIS MEDIKA, SAMUDRA LOGISTIK).");
         if (window.SimetaUX) window.SimetaUX.setChecklistItem(u.nip, "amboja", true);
-        if (window.PortraiPlaybook) window.PortraiPlaybook.openModal("overview", "GM of Earth Manufacturing", "amboja");
+        if (window.SimetaOverview) window.SimetaOverview.openModal("overview", "GM of Earth Manufacturing", "amboja");
       });
     }
     const btnHomeAiGen = document.getElementById("btnHomeAiGen");
@@ -1668,14 +1649,14 @@
       }
     }
     const methodLabels = {
-      potrai: "Simulasi PortrAI Virtual Office",
+      potrai: "Simulasi SIMETA Virtual Office",
       casestudy: "Studi Kasus Tertulis (Case Study)",
       presentation: "Presentasi & Pitching Video",
-      cap: "CAP / Competency-Based STAR Interview",
-      personality: "Personality Inventory (DIVE V.2 / OCEAN)",
-      cognitive: "Tes Kognitif / Psikometri",
-      psychometric: "Tes Kognitif / Psikometri",
-      move: "Tes MOVE / Numerik & Logika"
+      cap: "Portofolio Pencapaian Karier (PPK — STAR)",
+      personality: "Tes Kepribadian 5-Dimensi (SIMETA-5P / OCEAN)",
+      cognitive: "Tes Penalaran Kognitif (SIMETA-Kog)",
+      psychometric: "Tes Penalaran Kognitif (SIMETA-Kog)",
+      move: "Tes Motivasi & Nilai Kerja (SIMETA-MV)"
     };
     trackActivity("ASSESSMENT", "Mulai Instrumen Latihan", `Membuka ${methodLabels[methodId] || methodId} (${gradeId} • Unit: ${state.unitFilter}).`, { methodId, gradeId });
     if (window.SimetaUX) {
@@ -1751,7 +1732,7 @@
         const genRes = await window.SimetaAI.generateDynamicScenario({
           gradeId,
           unit: state.unitFilter,
-          universe: state.unitFilter === "Umum (Generik PortrAI)" ? randCorp : "ifg",
+          universe: state.unitFilter === "Umum (Perusahaan Simulasi)" ? randCorp : "ifg",
           difficulty: "high-stakes",
           excludeTitles
         });
@@ -1771,12 +1752,12 @@
     if (typeof window.renderPortraiVirtualOffice === "function") {
       if (window.SimetaUX) {
         window.SimetaUX.setShellMode("exam");
-        window.SimetaUX.setBreadcrumb("PortrAI Virtual Office", `${gradeId}${pool[0] ? ` • ${pool[0].title.slice(0, 38)}` : ""}`);
+        window.SimetaUX.setBreadcrumb("SIMETA Virtual Office", `${gradeId}${pool[0] ? ` • ${pool[0].title.slice(0, 38)}` : ""}`);
       }
       if (pool[0]) {
         trackActivity(
           "ASSESSMENT",
-          customScenario ? "Mulai Simulasi PortrAI (AI)" : "Mulai Simulasi PortrAI",
+          customScenario ? "Mulai Simulasi Virtual Office (AI)" : "Mulai Simulasi Virtual Office",
           `Tema: "${pool[0].title}" (${gradeId} • ${pool.length} skenario).`,
           { scenarioId: pool[0].id, gradeId }
         );
@@ -2838,7 +2819,7 @@
             <div class="feedback-box info" style="margin-top:0;margin-bottom:20px;">
               Jika Anda telah sampai pada halaman ini, berarti Anda telah berhasil menyelesaikan aktivitas <strong>${gradeId === "BOD-5" ? "Virtual Assessment" : "Pre-Assessment"}: Career Achievement Portfolio (CAP) — ${data.title}</strong>. Silakan klik <strong>Next →</strong> untuk melanjutkan aktivitas berikutnya.
             </div>
-            <div class="ddi-done-card" style="padding:28px 24px;">
+            <div class="simeta-done-card" style="padding:28px 24px;">
               <h2 style="color:var(--primary);margin-bottom:6px;">Selesai!</h2>
               <p style="font-size:14px;color:var(--text-muted);margin-bottom:14px;">
                 Seluruh <strong>${items.length} Pertanyaan</strong> Career Achievement Portfolio (CAP) telah tersimpan &amp; dievaluasi berdasarkan struktur <strong>STAR</strong> serta kompetensi <strong>${gradeId}</strong>.
@@ -3295,10 +3276,10 @@
               <div><span class="grade-badge">PRE-ASSESSMENT | PERSONALITY TEST — LAMAN AWAL</span></div>
               ${connPill}
             </div>
-            <div class="ddi-done-card" style="padding:32px 24px;">
+            <div class="simeta-done-card" style="padding:32px 24px;">
               <h2 style="color:var(--primary);letter-spacing:0.5px;margin-bottom:10px;">SELAMAT DATANG</h2>
               <p style="font-size:14px;color:var(--text-muted);max-width:560px;margin:0 auto 20px;">
-                Selamat datang di aktivitas <strong>Disposition-Five (DIVE) Inventory V.2 (Personality Test)</strong>.
+                Selamat datang di aktivitas <strong>Tes Kepribadian 5-Dimensi (SIMETA-5P)</strong>.
                 Tes ini bertujuan untuk memahami kecenderungan perilaku dan kepribadian Anda berdasarkan 5 dimensi <strong>OCEAN</strong>.
                 Tidak ada jawaban benar atau salah — jawablah secara jujur sesuai diri Anda.
               </p>
@@ -3358,7 +3339,7 @@
             <div class="feedback-box info" style="margin-top:0;margin-bottom:20px;">
               Jika Anda telah sampai pada halaman ini, berarti Anda telah berhasil menyelesaikan aktivitas <strong>Pre-Assessment: Personality Test</strong>. Silakan klik <strong>Next →</strong> untuk melanjutkan ke aktivitas berikutnya.
             </div>
-            <div class="ddi-done-card">
+            <div class="simeta-done-card">
               <h2 style="color:var(--primary);margin-bottom:8px;">Selesai!</h2>
               <p style="font-size:14px;color:var(--text-muted);margin-bottom:18px;">
                 Ini adalah akhir dari pengerjaan aktivitas Personality Test (OCEAN).<br/>
@@ -3526,7 +3507,7 @@
     const isFull = state.examMode === "full";
     const genPsy = window.DATA_GENERAL ? window.DATA_GENERAL.psychometric_general : [];
     const sourcePsy =
-      state.unitFilter === "Umum (Generik PortrAI)"
+      state.unitFilter === "Umum (Perusahaan Simulasi)"
         ? genPsy
         : state.unitFilter === "Semua"
         ? [...data.psychometric, ...genPsy]
@@ -3700,8 +3681,8 @@
         <div class="card">
           <div class="assess-header">
             <div>
-              <span class="grade-badge emerald">${data.title} • Motivation &amp; Values Test (MOVE)</span>
-              <h2 style="font-size:20px;color:var(--primary);">Motivation and Values at the Workplace</h2>
+              <span class="grade-badge emerald">${data.title} • Tes Motivasi &amp; Nilai Kerja (SIMETA-MV)</span>
+              <h2 style="font-size:20px;color:var(--primary);">Profil Motivasi &amp; Nilai Kerja</h2>
               <div style="font-size:13px;color:var(--text-muted);">Pernyataan ${idx + 1} dari ${items.length} • Pilih tingkat kesesuaian yang paling mencerminkan faktor motivasi &amp; nilai kerja Anda.</div>
             </div>
             <span class="pill" style="background:#f1f5f9;color:var(--primary);">${idx + 1} / ${items.length}</span>
@@ -3730,7 +3711,7 @@
           <div style="display:flex;justify-content:space-between;margin-top:18px;">
             <button class="btn btn-outline-dark" id="btnMovePrev" ${idx === 0 ? "disabled" : ""}>← Sebelumnya</button>
             <button class="btn btn-accent" id="btnMoveNext" ${!curVal ? "disabled" : ""}>
-              ${idx + 1 < items.length ? "Pernyataan Berikutnya →" : "Selesaikan MOVE Test →"}
+              ${idx + 1 < items.length ? "Pernyataan Berikutnya →" : "Selesaikan Tes SIMETA-MV →"}
             </button>
           </div>
         </div>
@@ -4244,16 +4225,16 @@
       scores.push({ label: "PotrAI Simulation", score: avg });
     }
     if (typeof res.cap === "number") {
-      scores.push({ label: "CAP (Career Achievement Portfolio)", score: res.cap });
+      scores.push({ label: "Portofolio Pencapaian Karier (PPK — STAR)", score: res.cap });
     }
     if (typeof res.psychometric === "number") {
-      scores.push({ label: "Cognitive Test (CORE)", score: res.psychometric });
+      scores.push({ label: "Tes Penalaran Kognitif (SIMETA-Kog)", score: res.psychometric });
     }
     if (res.personality) {
-      scores.push({ label: "Personality Test (DIVE / OCEAN)", score: res.personality.overall });
+      scores.push({ label: "Tes Kepribadian (SIMETA-5P / OCEAN)", score: res.personality.overall });
     }
     if (typeof res.move === "number") {
-      scores.push({ label: "Motivation & Values Test (MOVE)", score: res.move });
+      scores.push({ label: "Tes Motivasi & Nilai Kerja (SIMETA-MV)", score: res.move });
     }
     if (res.casestudy) {
       const avg = Math.round(res.casestudy.reduce((a, b) => a + b, 0) / res.casestudy.length);
@@ -4283,8 +4264,8 @@
           scenariosCompleted.push({ id: t.scenarioId || "", title: t.scenarioTitle });
           markThemeCompleted({ id: t.scenarioId || "", title: t.scenarioTitle });
         }
-        (t.strengths || []).forEach((s) => realStrengths.push(`[PortrAI] <strong>${s.area}:</strong> ${s.detail}`));
-        (t.improvements || []).forEach((im) => realImprovements.push(`[PortrAI] <strong>${im.area}:</strong> ${im.detail}`));
+        (t.strengths || []).forEach((s) => realStrengths.push(`[Virtual Office] <strong>${s.area}:</strong> ${s.detail}`));
+        (t.improvements || []).forEach((im) => realImprovements.push(`[Virtual Office] <strong>${im.area}:</strong> ${im.detail}`));
       });
     }
 
@@ -4384,28 +4365,28 @@
       });
     }
 
-    // 5. Analisis Aktual Cognitive Test (CORE) — BOD-5
+    // 5. Analisis Aktual Tes Penalaran Kognitif (SIMETA-Kog) — BOD-5
     if (typeof res.psychometric === "number") {
       const pt = res.psychometricTelemetry;
       if (res.psychometric >= 80) {
         realStrengths.push(
-          `[Cognitive Test CORE] <strong>Ketepatan Kognitif Tinggi (${res.psychometric}/100${pt ? ` • ${pt.correctCount}/${pt.totalItems} benar` : ""}):</strong> Logika analitis, numerik efisiensi, dan ketelitian data sudah sangat siap.`
+          `[SIMETA-Kog] <strong>Ketepatan Kognitif Tinggi (${res.psychometric}/100${pt ? ` • ${pt.correctCount}/${pt.totalItems} benar` : ""}):</strong> Logika analitis, numerik efisiensi, dan ketelitian data sudah sangat siap.`
         );
       } else {
         realImprovements.push(
-          `[Cognitive Test CORE] <strong>Akurasi Kognitif Perlu Ditingkatkan (${res.psychometric}/100${pt ? ` • ${pt.correctCount}/${pt.totalItems} benar` : ""}):</strong>${pt && pt.missedAspects && pt.missedAspects.length ? ` Aspek yang masih keliru: <em>${[...new Set(pt.missedAspects)].join(", ")}</em>.` : " Latih ketelitian membaca angka, pola deret, dan manajemen waktu."}`
+          `[SIMETA-Kog] <strong>Akurasi Kognitif Perlu Ditingkatkan (${res.psychometric}/100${pt ? ` • ${pt.correctCount}/${pt.totalItems} benar` : ""}):</strong>${pt && pt.missedAspects && pt.missedAspects.length ? ` Aspek yang masih keliru: <em>${[...new Set(pt.missedAspects)].join(", ")}</em>.` : " Latih ketelitian membaca angka, pola deret, dan manajemen waktu."}`
         );
       }
     }
 
-    // 6. Analisis Aktual Motivation & Values Test (MOVE) — BOD-5
+    // 6. Analisis Aktual Tes Motivasi & Nilai Kerja (SIMETA-MV) — BOD-5
     if (res.moveTelemetry) {
       realStrengths.push(
-        `[MOVE — Motivation & Values] <strong>Pendorong Motivasi Utama:</strong> ${res.moveTelemetry.topDriver} — selaraskan peran kerja harian dengan nilai ini agar energi kerja tetap optimal.`
+        `[SIMETA-MV] <strong>Pendorong Motivasi Utama:</strong> ${res.moveTelemetry.topDriver} — selaraskan peran kerja harian dengan nilai ini agar energi kerja tetap optimal.`
       );
       if (res.moveTelemetry.lowDriver) {
         realImprovements.push(
-          `[MOVE — Motivation & Values] <strong>Area Penguatan Nilai Kerja:</strong> ${res.moveTelemetry.lowDriver} — bangun kebiasaan positif pada dimensi ini untuk menunjang 10 Kompetensi IFG BOD-5.`
+          `[SIMETA-MV] <strong>Area Penguatan Nilai Kerja:</strong> ${res.moveTelemetry.lowDriver} — bangun kebiasaan positif pada dimensi ini untuk menunjang 10 Kompetensi IFG BOD-5.`
         );
       }
     }
@@ -4719,7 +4700,7 @@
         sourceLabel =
           state.currentUser.role === "admin"
             ? "Database Pusat + Arsip Pre-Assessment & Lokal (Semua Pegawai)"
-            : `Database Pusat + Arsip Pre-Assessment & PortrAI (NIP: ${state.currentUser.nip})`;
+            : `Database Pusat + Arsip Pre-Assessment & Virtual Office (NIP: ${state.currentUser.nip})`;
         const cloudList = res.data.map((row) => {
           const d = row && row.details && !Array.isArray(row.details) ? row.details : null;
           if (row.recordOrigin === "formal" || row.recordOrigin === "media_archive" || !row.recordOrigin) {
@@ -5032,10 +5013,10 @@
         const d = p && p.details && typeof p.details === "object" ? p.details : {};
         if (d.cleared) return;
         const doneParts = [];
-        if (d.preAssessment && d.preAssessment.personalityDone) doneParts.push("DIVE V.2");
-        if (d.preAssessment && d.preAssessment.capDone) doneParts.push("CAP STAR");
-        if (d.flowResults && typeof d.flowResults.psychometric === "number") doneParts.push("Psikometri");
-        if (d.flowResults && typeof d.flowResults.move === "number") doneParts.push("MOVE");
+        if (d.preAssessment && d.preAssessment.personalityDone) doneParts.push("SIMETA-5P");
+        if (d.preAssessment && d.preAssessment.capDone) doneParts.push("PPK STAR");
+        if (d.flowResults && typeof d.flowResults.psychometric === "number") doneParts.push("SIMETA-Kog");
+        if (d.flowResults && typeof d.flowResults.move === "number") doneParts.push("SIMETA-MV");
         pushUnique({
           id: `pre-${p.id || p.created_at}`,
           created_at: p.created_at,
@@ -5171,7 +5152,7 @@
       const catMeta = {
         AUTH: { label: "Akun & Login", cls: "auth" },
         ASSESSMENT: { label: "Simulasi & Ujian", cls: "assessment" },
-        LEARNING: { label: "Materi & Playbook", cls: "learning" },
+        LEARNING: { label: "Materi & Referensi", cls: "learning" },
         MEDIA: { label: "Rekaman Media", cls: "media" },
         ADMIN: { label: "Aksi Admin", cls: "admin" }
       };
@@ -5518,7 +5499,7 @@
                 <option value="Semua" ${logCatFilter === "Semua" ? "selected" : ""}>Semua Kategori</option>
                 <option value="AUTH" ${logCatFilter === "AUTH" ? "selected" : ""}>🔐 Akun &amp; Login</option>
                 <option value="ASSESSMENT" ${logCatFilter === "ASSESSMENT" ? "selected" : ""}>🎯 Simulasi &amp; Ujian</option>
-                <option value="LEARNING" ${logCatFilter === "LEARNING" ? "selected" : ""}>📚 Materi &amp; Playbook</option>
+                <option value="LEARNING" ${logCatFilter === "LEARNING" ? "selected" : ""}>📚 Materi &amp; Referensi</option>
                 <option value="MEDIA" ${logCatFilter === "MEDIA" ? "selected" : ""}>🎥 Rekaman Media</option>
                 <option value="ADMIN" ${logCatFilter === "ADMIN" ? "selected" : ""}>🛡️ Aksi Admin</option>
               </select>
