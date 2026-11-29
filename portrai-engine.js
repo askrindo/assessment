@@ -737,6 +737,8 @@
         emailReplies: { 0: "", 1: "" },
         emailSentMap: { 0: false, 1: false },
         activeContact: 0,
+        chatDrafts: { 0: "", 1: "" },
+        aiDraft: "",
         contacts: [
           {
             name: item.chat.partnerName,
@@ -827,6 +829,14 @@
     function draw() {
       const item = pool[idx];
       const activeCo = getActiveCompany(item);
+      const activeEl = document.activeElement;
+      const restoreFocusId =
+        activeEl && ["chatInput", "aiCopilotInput", "emailReplyInput", "callRespInput"].includes(activeEl.id)
+          ? activeEl.id
+          : null;
+      const restoreSelStart = restoreFocusId && typeof activeEl.selectionStart === "number" ? activeEl.selectionStart : null;
+      const restoreSelEnd = restoreFocusId && typeof activeEl.selectionEnd === "number" ? activeEl.selectionEnd : null;
+      if (startedAssessment) saveDrafts();
 
       // SLIDE 1: HARI-H PERSIAPAN PRA-ASESMEN (Kompatibilitas, Latar Belakang Perusahaan, Instruksi Umum)
       if (!startedAssessment) {
@@ -1358,7 +1368,7 @@
             </div>
             <div class="assistant-foot">
               <div class="chat-composer compact">
-                <textarea id="aiCopilotInput" class="chat-textarea" rows="2" placeholder="Ketik pertanyaan Anda untuk AI Assistant..."></textarea>
+                <textarea id="aiCopilotInput" class="chat-textarea" rows="2" placeholder="Ketik pertanyaan Anda untuk AI Assistant...">${String(ws.aiDraft || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")}</textarea>
                 <div class="chat-composer-foot">
                   <span class="chat-composer-hint">Enter: baris baru • Ctrl+Enter: kirim</span>
                   <button class="btn btn-primary btn-sm" id="btnAskAi">Kirim ➤</button>
@@ -1370,6 +1380,17 @@
       `;
 
       bindEvents(item);
+      if (restoreFocusId) {
+        const refEl = document.getElementById(restoreFocusId);
+        if (refEl && typeof refEl.focus === "function") {
+          refEl.focus();
+          if (typeof restoreSelStart === "number" && typeof refEl.setSelectionRange === "function") {
+            try {
+              refEl.setSelectionRange(restoreSelStart, restoreSelEnd);
+            } catch {}
+          }
+        }
+      }
     }
 
     function renderModuleBody(item, emailDone, chatDone, docDone) {
@@ -1572,7 +1593,7 @@
                 }
               </div>
               <div class="chat-composer">
-                <textarea id="chatInput" class="chat-textarea" rows="3" placeholder="Ketik pesan balasan Anda di sini... (Tekan Enter untuk membuat paragraf baru)"></textarea>
+                <textarea id="chatInput" class="chat-textarea" rows="3" placeholder="Ketik pesan balasan Anda di sini... (Tekan Enter untuk membuat paragraf baru)">${String((ws.chatDrafts && ws.chatDrafts[ws.activeContact]) || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")}</textarea>
                 <div class="chat-composer-foot">
                   <span class="chat-composer-hint">↵ Enter untuk paragraf baru • Ctrl + Enter untuk kirim</span>
                   <button class="btn btn-primary btn-sm" id="btnSendChat">Kirim Pesan ➤</button>
@@ -1829,6 +1850,13 @@
     function saveDrafts() {
       const em = document.getElementById("emailReplyInput");
       if (em) ws.emailReplies[ws.selectedEmail] = em.value;
+      const ch = document.getElementById("chatInput");
+      if (ch) {
+        if (!ws.chatDrafts) ws.chatDrafts = {};
+        ws.chatDrafts[ws.activeContact] = ch.value;
+      }
+      const aiIn = document.getElementById("aiCopilotInput");
+      if (aiIn) ws.aiDraft = aiIn.value;
       const cl = document.getElementById("callRespInput");
       if (cl) ws.callResponse = cl.value;
       const d1 = document.getElementById("docExecInput");
@@ -1921,6 +1949,7 @@
 
       document.querySelectorAll("[data-contact-idx]").forEach((el) => {
         el.addEventListener("click", () => {
+          saveDrafts();
           ws.activeContact = Number(el.getAttribute("data-contact-idx"));
           draw();
         });
@@ -1936,30 +1965,38 @@
           if (ws.chatFirstReplySec === null) {
             ws.chatFirstReplySec = Math.max(1, Math.round((Date.now() - (ws.startedAt || Date.now())) / 1000));
           }
+          if (!ws.chatDrafts) ws.chatDrafts = {};
+          ws.chatDrafts[ws.activeContact] = "";
+          if (inp) inp.value = "";
           curC.messages.push({ sender: "Anda", role: "user", text: txt });
           curC.turn++;
           curC.typing = true;
           draw();
 
-          if (window.SimetaAI && typeof window.SimetaAI.generateStakeholderReply === "function") {
-            const res = await window.SimetaAI.generateStakeholderReply({
-              channel: "chat",
-              partnerName: curC.name,
-              partnerRole: curC.role,
-              item,
-              history: curC.messages,
-              userText: txt,
-              currentTrust: typeof curC.trust === "number" ? curC.trust : 50,
-              gradeId
-            });
-            curC.trust = res.trust;
-            curC.mood = res.mood;
-            curC.messages.push({ sender: curC.name, role: "ai", text: res.text });
-          } else {
-            curC.messages.push({ sender: curC.name, role: "ai", text: "Baik Pak/Bu, arahan Anda sudah saya catat untuk segera ditindaklanjuti." });
+          try {
+            if (window.SimetaAI && typeof window.SimetaAI.generateStakeholderReply === "function") {
+              const res = await window.SimetaAI.generateStakeholderReply({
+                channel: "chat",
+                partnerName: curC.name,
+                partnerRole: curC.role,
+                item,
+                history: curC.messages,
+                userText: txt,
+                currentTrust: typeof curC.trust === "number" ? curC.trust : 50,
+                gradeId
+              });
+              curC.trust = res.trust;
+              curC.mood = res.mood;
+              curC.messages.push({ sender: curC.name, role: "ai", text: res.text });
+            } else {
+              curC.messages.push({ sender: curC.name, role: "ai", text: "Baik Pak/Bu, arahan Anda sudah saya catat untuk segera ditindaklanjuti." });
+            }
+          } catch {
+            curC.messages.push({ sender: curC.name, role: "ai", text: "Baik Pak/Bu, pesan Anda sudah kami terima dan sedang kami tindak lanjuti." });
+          } finally {
+            curC.typing = false;
+            draw();
           }
-          curC.typing = false;
-          draw();
         };
         btnChat.addEventListener("click", send);
         const chatInpEl = document.getElementById("chatInput");
@@ -1967,6 +2004,8 @@
         if (chatBoxEl) chatBoxEl.scrollTop = chatBoxEl.scrollHeight;
         if (chatInpEl) {
           chatInpEl.addEventListener("input", () => {
+            if (!ws.chatDrafts) ws.chatDrafts = {};
+            ws.chatDrafts[ws.activeContact] = chatInpEl.value;
             chatInpEl.style.height = "auto";
             chatInpEl.style.height = Math.min(240, Math.max(88, chatInpEl.scrollHeight)) + "px";
           });
@@ -2150,28 +2189,38 @@
       const runCopilotQuery = async (questionText) => {
         const q = String(questionText || "").trim();
         if (!q || ws.aiThinking) return;
+        ws.aiDraft = "";
         ws.aiPromptsCount = (ws.aiPromptsCount || 0) + 1;
         ws.aiChat.push({ role: "user", text: q });
         ws.aiThinking = true;
         draw();
 
-        if (window.SimetaAI && typeof window.SimetaAI.askCopilot === "function") {
-          const res = await window.SimetaAI.askCopilot({
-            query: q,
-            item,
-            gradeId,
-            history: ws.aiChat
-          });
-          ws.aiChat.push({ role: "ai", text: res.text, sources: res.sources });
-        } else {
+        try {
+          if (window.SimetaAI && typeof window.SimetaAI.askCopilot === "function") {
+            const res = await window.SimetaAI.askCopilot({
+              query: q,
+              item,
+              gradeId,
+              history: ws.aiChat
+            });
+            ws.aiChat.push({ role: "ai", text: res.text, sources: res.sources });
+          } else {
+            ws.aiChat.push({
+              role: "ai",
+              text: `Berdasarkan konteks "${item.title}", pastikan seluruh Email, Chat, Call, dan Documents terisi berbasis data.`,
+              sources: ["Dokumen Kasus Aktif"]
+            });
+          }
+        } catch {
           ws.aiChat.push({
             role: "ai",
-            text: `Berdasarkan konteks "${item.title}", pastikan seluruh Email, Chat, Call, dan Documents terisi berbasis data.`,
+            text: `Maaf, koneksi AI sedang sibuk. Anda tetap dapat merujuk pada dokumen "${item.title}" dan profil perusahaan.`,
             sources: ["Dokumen Kasus Aktif"]
           });
+        } finally {
+          ws.aiThinking = false;
+          draw();
         }
-        ws.aiThinking = false;
-        draw();
       };
 
       document.querySelectorAll("[data-ai-hint]").forEach((b) => {
