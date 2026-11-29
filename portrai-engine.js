@@ -430,26 +430,32 @@
       if (activeMod === "call") draw();
 
       let reply = "";
-      if (window.SimetaAI && typeof window.SimetaAI.generateStakeholderReply === "function") {
-        const res = await window.SimetaAI.generateStakeholderReply({
-          channel: "call",
-          partnerName: persona.personName,
-          partnerRole: persona.roleTitle,
-          item: curItem,
-          history: ws.callTranscript,
-          userText: txt,
-          currentTrust: typeof ws.callTrust === "number" ? ws.callTrust : 50,
-          gradeId
-        });
-        reply = res.text;
-        ws.callTrust = res.trust;
-        ws.callMood = res.mood;
-      } else {
+      try {
+        if (window.SimetaAI && typeof window.SimetaAI.generateStakeholderReply === "function") {
+          const res = await window.SimetaAI.generateStakeholderReply({
+            channel: "call",
+            partnerName: persona.personName,
+            partnerRole: persona.roleTitle,
+            item: curItem,
+            history: ws.callTranscript,
+            userText: txt,
+            currentTrust: typeof ws.callTrust === "number" ? ws.callTrust : 50,
+            gradeId
+          });
+          reply = res.text;
+          ws.callTrust = res.trust;
+          ws.callMood = res.mood;
+        } else {
+          const userTurnCount = ws.callTranscript.filter((t) => t.speaker === "Anda").length;
+          reply = buildHumanCallReply(curItem, txt, userTurnCount);
+        }
+      } catch {
         const userTurnCount = ws.callTranscript.filter((t) => t.speaker === "Anda").length;
         reply = buildHumanCallReply(curItem, txt, userTurnCount);
+      } finally {
+        ws.callThinking = false;
       }
 
-      ws.callThinking = false;
       ws.callTranscript.push({ speaker: persona.fullLabel, text: reply });
 
       if (activeMod === "call") {
@@ -609,14 +615,28 @@
 
     function startLiveCallSession(itemRef) {
       const curItem = itemRef || pool[idx];
+      const persona = getCallPartnerPersona(curItem);
+      const isReCall = Boolean(
+        ws.callEnded ||
+          (ws.callTranscript && ws.callTranscript.some((t) => t.speaker === "Anda")) ||
+          (ws.callTranscript && ws.callTranscript.length > 1)
+      );
       ws.callStarted = true;
       ws.callEnded = false;
       isCallMicMuted = false;
+
+      let lineToSpeak = "";
+      if (isReCall) {
+        lineToSpeak = `Halo ${persona.personName} di sini, sambungan telepon kita terhubung kembali. Silakan lanjutkan arahan atau tambahan informasi dari Bapak/Ibu.`;
+        ws.callTranscript.push({ speaker: persona.fullLabel, text: lineToSpeak });
+      } else {
+        lineToSpeak = (ws.callTranscript && ws.callTranscript[0] && ws.callTranscript[0].text) || buildHumanCallOpening(curItem);
+      }
+
       startCallElapsedTimer();
       draw();
       startAutoCallListening(curItem);
-      const firstLine = (ws.callTranscript && ws.callTranscript[0] && ws.callTranscript[0].text) || buildHumanCallOpening(curItem);
-      speakIndonesian(firstLine, curItem);
+      speakIndonesian(lineToSpeak, curItem);
     }
 
     function endLiveCallSession(itemRef) {
