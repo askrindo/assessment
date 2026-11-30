@@ -692,7 +692,7 @@ ${ragContext}`;
     if (isLiveLlmReady()) {
       const channelRule =
         channel === "call"
-          ? "Ini adalah percakapan TELEPON LISAN (Voice Call). Jawab dengan gaya bicara telepon manusia Indonesia yang natural, hangat/profesional sesuai tensi, tanpa bullet/markdown, maksimal 2–3 kalimat (35–55 kata) agar enak didengar saat dibacakan suara."
+          ? "Ini adalah percakapan TELEPON LISAN sungguhan. Gunakan bahasa lisan percakapan kantor Indonesia yang hangat, akrab, dan natural seperti berbicara langsung di telepon (contoh awal kalimat: 'Baik, saya mengerti...', 'Nah, terkait itu...', 'Oh iya, mengenai...'). JANGAN pakai format daftar, tanda bintang, tanda kurung, titik dua, atau garis miring seperti 'Bapak/Ibu' — tulis 'Bapak atau Ibu'. Gunakan kalimat pendek berjeda koma agar terdengar persis seperti manusia saat dibacakan suara (maksimal 2–3 kalimat, 25–48 kata)."
           : "Ini adalah percakapan CHAT kerja internal (seperti Teams/Slack). Jawab natural, realistis, langsung menanggapi argumen/angka yang baru disampaikan peserta, maksimal 2–4 kalimat (35–65 kata).";
 
       const systemPrompt = `Anda sedang melakukan role-play Assessment Center sebagai "${partnerName}" (${partnerRole}) dalam skenario "${item ? item.title : "Operasional Perusahaan"}".
@@ -2848,6 +2848,104 @@ Kembalikan STRICT JSON:
     document.body.appendChild(overlay);
   }
 
+  // ==========================================================================
+  // 11. STUDIO NEURAL VOICE SYNTHESIS HOOK & NATURAL IDLE REMINDER GENERATOR
+  // ==========================================================================
+  let proxyTtsProbeState = "unknown"; // unknown | ready | unsupported
+
+  function pcmL16Base64ToWavUrl(b64, sampleRate = 24000) {
+    const bin = atob(b64);
+    const pcmLen = bin.length;
+    const buf = new ArrayBuffer(44 + pcmLen);
+    const v = new DataView(buf);
+    const wrStr = (off, s) => { for (let i = 0; i < s.length; i++) v.setUint8(off + i, s.charCodeAt(i)); };
+    wrStr(0, "RIFF");
+    v.setUint32(4, 36 + pcmLen, true);
+    wrStr(8, "WAVE");
+    wrStr(12, "fmt ");
+    v.setUint32(16, 16, true);
+    v.setUint16(20, 1, true);
+    v.setUint16(22, 1, true);
+    v.setUint32(24, sampleRate, true);
+    v.setUint32(28, sampleRate * 2, true);
+    v.setUint16(32, 2, true);
+    v.setUint16(34, 16, true);
+    wrStr(36, "data");
+    v.setUint32(40, pcmLen, true);
+    const out = new Uint8Array(buf, 44);
+    for (let i = 0; i < pcmLen; i++) out[i] = bin.charCodeAt(i);
+    return URL.createObjectURL(new Blob([buf], { type: "audio/wav" }));
+  }
+
+  async function synthesizeHumanSpeech({ text, gender = "female", partnerName = "" } = {}) {
+    const clean = String(text || "").trim();
+    if (!clean || proxyTtsProbeState === "unsupported") {
+      return { ok: false, reason: proxyTtsProbeState };
+    }
+    const controller = typeof AbortController !== "undefined" ? new AbortController() : null;
+    const timer = controller ? setTimeout(() => controller.abort(), 3600) : null;
+    try {
+      const res = await fetch(`${DEFAULT_PROXY_URL}/tts`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "X-Simeta-Client": "web"
+        },
+        signal: controller ? controller.signal : undefined,
+        body: JSON.stringify({
+          text: clean,
+          lang: "id-ID",
+          gender: gender === "male" ? "male" : "female",
+          partnerName
+        })
+      });
+      if (timer) clearTimeout(timer);
+      if (res.status === 404 || res.status === 405 || res.status === 501) {
+        proxyTtsProbeState = "unsupported";
+        return { ok: false, reason: "unsupported" };
+      }
+      if (!res.ok) return { ok: false, reason: `HTTP ${res.status}` };
+
+      const ct = (res.headers.get("content-type") || "").toLowerCase();
+      if (ct.includes("audio/")) {
+        const blob = await res.blob();
+        if (!blob || blob.size < 120) return { ok: false, reason: "empty_audio" };
+        proxyTtsProbeState = "ready";
+        return { ok: true, audioUrl: URL.createObjectURL(blob), isObjectUrl: true };
+      }
+      const data = await res.json().catch(() => null);
+      if (data && data.audioBase64) {
+        proxyTtsProbeState = "ready";
+        const mime = String(data.mimeType || "audio/mpeg");
+        if (/audio\/l16|pcm/i.test(mime)) {
+          const rateMatch = mime.match(/rate=(\d+)/i);
+          const sr = rateMatch ? Number(rateMatch[1]) : 24000;
+          return { ok: true, audioUrl: pcmL16Base64ToWavUrl(data.audioBase64, sr), isObjectUrl: true };
+        }
+        return { ok: true, audioUrl: `data:${mime};base64,${data.audioBase64}`, isObjectUrl: false };
+      }
+      if (data && data.audioUrl) {
+        proxyTtsProbeState = "ready";
+        return { ok: true, audioUrl: data.audioUrl, isObjectUrl: false };
+      }
+      return { ok: false, reason: "invalid_payload" };
+    } catch (err) {
+      if (timer) clearTimeout(timer);
+      return { ok: false, reason: err && err.message ? err.message : "network_err" };
+    }
+  }
+
+  function buildCallIdleReminder({ stage = 1, partnerName = "", roleTitle = "", userTurnCount = 0, item = null } = {}) {
+    const firstTopic = item && item.keywords && item.keywords[0] ? item.keywords[0] : "tindak lanjut tim";
+    if (stage <= 1) {
+      if (userTurnCount === 0) {
+        return `Halo, permisi Bapak atau Ibu, suara saya terdengar jelas ya? Kami sedang menunggu arahan awal dari Bapak atau Ibu terkait ${firstTopic} ini supaya tim bisa langsung bergerak.`;
+      }
+      return `Halo Bapak atau Ibu, masih tersambung ya? Mohon konfirmasinya untuk langkah ${firstTopic} serta siapa penanggung jawab dan tenggat waktunya.`;
+    }
+    return `Maaf mengingatkan kembali Bapak atau Ibu. Jika mikrofon sedang terkendala, silakan klik aktifkan mic untuk berbicara atau ketik singkat arahan di kolom transkrip ya, karena tim masih menunggu keputusan.`;
+  }
+
   window.SimetaAI = {
     PROVIDERS,
     BARS_COMPETENCIES,
@@ -2864,6 +2962,8 @@ Kembalikan STRICT JSON:
     getServerMeta: () => ({ ...serverMeta }),
     askCopilot,
     generateStakeholderReply,
+    synthesizeHumanSpeech,
+    buildCallIdleReminder,
     generateDynamicScenario,
     evaluatePortraiSession,
     evaluateSingleExercise,

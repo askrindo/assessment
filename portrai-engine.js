@@ -31,6 +31,9 @@
     let isPartnerSpeaking = false;
     let isCallMicMuted = false;
     let activeTtsAudio = null;
+    let activeTtsObjectUrl = null;
+    let callIdleReminderTimer = null;
+    let speechSessionSeq = 0;
     let liveFinalBuffer = "";
     let liveInterimBuffer = "";
     let silenceCommitTimer = null;
@@ -129,25 +132,30 @@
 
     function humanizeTextForSpeech(text) {
       return String(text || "")
+        .replace(/[*_`#]/g, "")
+        .replace(/\(([^)]+)\)/g, ", $1,")
+        .replace(/(\d+)\s*[:/]\s*(\d+)/g, "$1 banding $2")
+        .replace(/(\d+)\s*-\s*(\d+)/g, "$1 sampai $2")
         .replace(/Rp\s*(\d+[.,]?\d*)\s*Miliar/gi, "$1 miliar rupiah")
         .replace(/Rp\s*(\d+[.,]?\d*)\s*Juta/gi, "$1 juta rupiah")
         .replace(/Rp\s*(\d+[.,]?\d*)/gi, "$1 rupiah")
         .replace(/(\d)\.(\d{3})\b/g, "$1$2")
-        .replace(/\bPak\/Bu\b/gi, "Bapak Ibu")
-        .replace(/\bBapak\/Ibu\b/gi, "Bapak Ibu")
+        .replace(/\bPak\/Bu\b/gi, "Bapak atau Ibu")
+        .replace(/\bBapak\/Ibu\b/gi, "Bapak atau Ibu")
         .replace(/\s*&\s*/g, " dan ")
         .replace(/\s*\/\s*/g, " atau ")
         .replace(/%/g, " persen")
-        .replace(/\bSLA\b/g, "S L A")
-        .replace(/\bSOP\b/g, "S O P")
-        .replace(/\bOJK\b/g, "O J K")
-        .replace(/\bKUR\b/g, "K U R")
-        .replace(/\bRBC\b/g, "R B C")
-        .replace(/\bSLIK\b/g, "S L I K")
-        .replace(/\bPSAK\b/g, "P S A K")
-        .replace(/\bKPI\b/g, "K P I")
-        .replace(/\bPIC\b/g, "P I C")
-        .replace(/\bVIP\b/g, "V I P")
+        .replace(/\bSLA\b/g, "es el a")
+        .replace(/\bSOP\b/g, "es o pe")
+        .replace(/\bOJK\b/g, "o je ka")
+        .replace(/\bKPI\b/g, "ka pe i")
+        .replace(/\bPIC\b/g, "pi ai si")
+        .replace(/\bRBC\b/g, "er be ce")
+        .replace(/\bPSAK\b/g, "pe es a ka")
+        .replace(/\bVIP\b/g, "vi ai pi")
+        .replace(/\bKUR\b/g, "kur")
+        .replace(/\bSLIK\b/g, "slik")
+        .replace(/\s*[—–;]+\s*/g, ", ")
         .replace(/\s+/g, " ")
         .trim();
     }
@@ -200,17 +208,22 @@
       }
     }
 
+    function isTrueNeuralOsVoice(v) {
+      return Boolean(v && /natural|online/i.test(v.name) && !/andika/i.test(v.name));
+    }
+
     function getIndonesianVoices() {
       if (!("speechSynthesis" in window)) return [];
       const all = window.speechSynthesis.getVoices() || [];
-      const idVoices = all.filter((v) => /^id([-_]|$)/i.test(v.lang) || /indonesia|gadis|ardi/i.test(v.name));
+      const idVoices = all.filter((v) => /^id([-_]|$)/i.test(v.lang) || /indonesia|gadis|ardi|andika/i.test(v.name));
       return idVoices.sort((a, b) => {
         const score = (v) =>
-          (/natural/i.test(v.name) ? 60 : 0) +
-          (/online/i.test(v.name) ? 45 : 0) +
-          (/gadis|ardi/i.test(v.name) ? 35 : 0) +
-          (/google/i.test(v.name) ? 25 : 0) +
-          (!v.localService ? 15 : 0);
+          (/natural/i.test(v.name) ? 100 : 0) +
+          (/online/i.test(v.name) ? 75 : 0) +
+          (/gadis|ardi/i.test(v.name) ? 55 : 0) +
+          (!v.localService ? 15 : 0) +
+          (/google/i.test(v.name) ? 5 : 0) -
+          (/andika/i.test(v.name) ? 120 : 0);
         return score(b) - score(a);
       });
     }
@@ -219,40 +232,134 @@
       window.speechSynthesis.onvoiceschanged = () => getIndonesianVoices();
     }
 
+    function syncMicTrackEnabled() {
+      if (callAudioStream) {
+        try {
+          callAudioStream.getAudioTracks().forEach((tr) => {
+            tr.enabled = Boolean(ws.callStarted && !isCallMicMuted);
+          });
+        } catch {}
+      }
+    }
+
+    function clearCallIdleReminder() {
+      if (callIdleReminderTimer) {
+        clearTimeout(callIdleReminderTimer);
+        callIdleReminderTimer = null;
+      }
+    }
+
+    function scheduleCallIdleReminder(itemRef) {
+      clearCallIdleReminder();
+      const curItem = itemRef || pool[idx];
+      if (!ws.callStarted || ws.callEnded || isPartnerSpeaking || ws.callThinking || activeMod === "eval") return;
+      const nudgeCount = Number(ws.callIdleNudgeCount) || 0;
+      if (nudgeCount >= 2) return;
+
+      const delayMs = nudgeCount === 0 ? 12000 : 20000;
+      callIdleReminderTimer = setTimeout(() => {
+        callIdleReminderTimer = null;
+        if (!ws.callStarted || ws.callEnded || isPartnerSpeaking || ws.callThinking || activeMod === "eval") return;
+        const liveBuf = `${liveFinalBuffer} ${liveInterimBuffer}`.trim();
+        const box = document.getElementById("callRespInput");
+        const typedNow = box ? box.value.trim() : (ws.callResponse || "").trim();
+        if (liveBuf.length >= 3 || typedNow.length >= 3) {
+          scheduleCallIdleReminder(curItem);
+          return;
+        }
+
+        const persona = getCallPartnerPersona(curItem);
+        const stage = nudgeCount + 1;
+        ws.callIdleNudgeCount = stage;
+        const userTurnCount = ws.callTranscript.filter((t) => t.speaker === "Anda").length;
+        const reminderText =
+          window.SimetaAI && typeof window.SimetaAI.buildCallIdleReminder === "function"
+            ? window.SimetaAI.buildCallIdleReminder({
+                stage,
+                partnerName: persona.personName,
+                roleTitle: persona.roleTitle,
+                userTurnCount,
+                item: curItem
+              })
+            : stage <= 1
+            ? `Halo Bapak atau Ibu, apakah suara saya masih terdengar jelas? Tim sedang menunggu arahan Bapak atau Ibu untuk langkah selanjutnya.`
+            : `Mohon maaf mengingatkan kembali Bapak atau Ibu, silakan klik Mic ON untuk berbicara atau ketik arahan singkat di kolom transkrip ya.`;
+
+        ws.callTranscript.push({ speaker: persona.fullLabel, text: reminderText, isReminder: true });
+        if (activeMod === "call") draw();
+        speakIndonesian(reminderText, curItem);
+      }, delayMs);
+    }
+
     function updateCallListeningBadge() {
       const badge = document.getElementById("callAutoMicBadge");
       const partnerTile = document.getElementById("callPartnerTile");
       const selfTile = document.getElementById("callSelfTile");
+      const toggleBtn = document.getElementById("btnToggleAutoMic");
       if (partnerTile) {
         partnerTile.classList.toggle("speaking", Boolean(ws.callStarted && isPartnerSpeaking));
       }
       if (selfTile) {
         selfTile.classList.toggle("speaking", Boolean(ws.callStarted && !isPartnerSpeaking && !isCallMicMuted));
       }
+      const selfStatus = document.getElementById("callSelfStatus");
+      if (selfStatus) {
+        selfStatus.textContent = ws.callStarted
+          ? isCallMicMuted
+            ? "🔇 Mic OFF (Klik untuk bicara)"
+            : isPartnerSpeaking
+            ? "⏸️ Mic terjeda saat rekan berbicara"
+            : "🎙️ Mic ON — Mendengarkan suara Anda"
+          : "Peserta Assessment";
+      }
+      if (toggleBtn) {
+        if (!ws.callStarted) {
+          toggleBtn.className = "btn btn-outline btn-sm";
+          toggleBtn.innerHTML = "🎙️ Mic Siap";
+        } else if (isCallMicMuted) {
+          toggleBtn.className = "btn btn-danger btn-sm";
+          toggleBtn.innerHTML = "🔇 Mic OFF (Klik untuk Bicara)";
+        } else if (isPartnerSpeaking) {
+          toggleBtn.className = "btn btn-emerald btn-sm";
+          toggleBtn.innerHTML = "🎙️ Mic ON (Klik Potong Bicara)";
+        } else {
+          toggleBtn.className = "btn btn-emerald btn-sm";
+          toggleBtn.innerHTML = "🎙️ Mic ON (Klik Selesai / OFF)";
+        }
+      }
       if (!badge) return;
       if (!ws.callStarted) {
         badge.className = "call-live-status idle";
-        badge.innerHTML = `<span>📞 Klik <strong>Mulai Call</strong> untuk terhubung — mikrofon &amp; transkrip otomatis akan langsung aktif</span>`;
+        badge.innerHTML = `<span>📞 Klik <strong>Hubungkan Telepon</strong> untuk mulai — gunakan tombol <strong>Mic ON / Mic OFF</strong> saat ingin berbicara</span>`;
       } else if (isPartnerSpeaking) {
         badge.className = "call-live-status partner-talking";
-        badge.innerHTML = `<span class="pulse-dot"></span><span>🔊 Rekan kerja sedang berbicara... (Mikrofon otomatis siap setelah selesai)</span>`;
+        badge.innerHTML = `<span class="pulse-dot"></span><span>🔊 Rekan kerja sedang berbicara... (Mic terjeda anti-gema${!isCallMicMuted ? ", otomatis aktif setelah selesai" : ""})</span>`;
       } else if (isCallMicMuted) {
         badge.className = "call-live-status muted";
-        badge.innerHTML = `<span>🔇 Mikrofon di-mute • Klik tombol <strong>Aktifkan Mic</strong> atau ketik di bawah</span>`;
+        badge.innerHTML = `<span>🔇 <strong>Mic OFF (Hening)</strong> • Klik <strong>Mic ON</strong> untuk berbicara (otomatis kirim saat dimatikan) atau ketik di bawah</span>`;
       } else {
         badge.className = "call-live-status listening";
-        badge.innerHTML = `<span class="pulse-dot"></span><span>🎙️ <strong>Mendengarkan otomatis...</strong> Langsung bicara, suara Anda otomatis menjadi transkrip</span>`;
+        badge.innerHTML = `<span class="pulse-dot"></span><span>🎙️ <strong>Mic ON — Mendengarkan suara Anda...</strong> Klik <strong>Mic OFF</strong> jika selesai bicara, atau beri jeda 2 detik</span>`;
       }
     }
 
     function stopActiveSpeech() {
+      speechSessionSeq++;
       isPartnerSpeaking = false;
       if (activeTtsAudio) {
         try {
+          activeTtsAudio.onended = null;
+          activeTtsAudio.onerror = null;
           activeTtsAudio.pause();
           activeTtsAudio.src = "";
         } catch {}
         activeTtsAudio = null;
+      }
+      if (activeTtsObjectUrl) {
+        try {
+          URL.revokeObjectURL(activeTtsObjectUrl);
+        } catch {}
+        activeTtsObjectUrl = null;
       }
       if ("speechSynthesis" in window) {
         try {
@@ -263,55 +370,84 @@
     }
 
     function speakIndonesian(text, itemRef) {
+      clearCallIdleReminder();
       stopActiveSpeech();
+      const mySeq = speechSessionSeq;
       const curItem = itemRef || pool[idx];
       const persona = getCallPartnerPersona(curItem);
       const normalized = humanizeTextForSpeech(text);
       if (!normalized) return;
 
+      // Pause live mic capture cleanly while partner speaks so speaker sound does not echo into transcript
+      stopAutoCallListening(false);
       isPartnerSpeaking = true;
       updateCallListeningBadge();
 
       const finishSpeaking = () => {
+        if (mySeq !== speechSessionSeq) return;
         isPartnerSpeaking = false;
         updateCallListeningBadge();
+        if (ws.callStarted && !ws.callEnded && activeMod !== "eval") {
+          if (!isCallMicMuted && activeMod === "call") {
+            startAutoCallListening(curItem);
+          }
+          scheduleCallIdleReminder(curItem);
+        }
       };
 
       const speakWithWebSpeech = (voices) => {
-        if (!("speechSynthesis" in window)) {
+        if (mySeq !== speechSessionSeq || !("speechSynthesis" in window)) {
           finishSpeaking();
           return;
         }
         let chosen = null;
-        if (selectedVoiceName && selectedVoiceName !== "__cloud_neural__") {
+        if (selectedVoiceName && selectedVoiceName !== "__cloud_neural__" && selectedVoiceName !== "__studio_proxy__") {
           chosen = voices.find((v) => v.name === selectedVoiceName) || null;
         }
         if (!chosen && voices.length > 0) {
-          const genderMatch = voices.find((v) =>
-            persona.gender === "male" ? /ardi|male|pria/i.test(v.name) : /gadis|female|wanita|google/i.test(v.name)
+          const neuralList = voices.filter(isTrueNeuralOsVoice);
+          const candidatePool = neuralList.length > 0 ? neuralList : voices;
+          const genderMatch = candidatePool.find((v) =>
+            persona.gender === "male" ? /ardi|male|pria/i.test(v.name) : /gadis|female|wanita/i.test(v.name)
           );
-          chosen = genderMatch || voices[0];
+          chosen = genderMatch || candidatePool[0];
         }
-        const sentences = normalized.match(/[^.!?]+[.!?]*/g) || [normalized];
-        let remaining = sentences.filter((s) => s.trim()).length;
+
+        // Group adjacent short sentences up to ~220 chars to eliminate inter-utterance robotic pauses
+        const rawSentences = normalized.match(/[^.!?]+[.!?]*/g) || [normalized];
+        const grouped = [];
+        let gBuf = "";
+        rawSentences.forEach((s) => {
+          const clean = s.trim();
+          if (!clean) return;
+          if (gBuf && (gBuf + " " + clean).length > 220) {
+            grouped.push(gBuf);
+            gBuf = clean;
+          } else {
+            gBuf = gBuf ? gBuf + " " + clean : clean;
+          }
+        });
+        if (gBuf) grouped.push(gBuf);
+
+        let remaining = grouped.length;
         if (remaining === 0) {
           finishSpeaking();
           return;
         }
-        sentences.forEach((sentence) => {
-          const clean = sentence.trim();
-          if (!clean) return;
-          const utt = new SpeechSynthesisUtterance(clean);
+        const useNeuralProsody = isTrueNeuralOsVoice(chosen);
+        grouped.forEach((chunkText) => {
+          const utt = new SpeechSynthesisUtterance(chunkText);
           utt.lang = "id-ID";
           if (chosen) utt.voice = chosen;
-          // Natural human telephone prosody
-          utt.rate = 1.01;
-          utt.pitch = persona.gender === "male" ? 0.96 : 1.02;
+          utt.rate = useNeuralProsody ? 1.02 : 1.0;
+          utt.pitch = useNeuralProsody ? 1.0 : persona.gender === "male" ? 0.98 : 1.02;
           utt.onend = () => {
+            if (mySeq !== speechSessionSeq) return;
             remaining--;
             if (remaining <= 0) finishSpeaking();
           };
           utt.onerror = () => {
+            if (mySeq !== speechSessionSeq) return;
             remaining--;
             if (remaining <= 0) finishSpeaking();
           };
@@ -319,70 +455,136 @@
         });
       };
 
-      const trySpeak = () => {
-        const voices = getIndonesianVoices();
-        const hasNaturalVoice = voices.some((v) => /natural|online|gadis|ardi|google/i.test(v.name));
-        const forceCloud = selectedVoiceName === "__cloud_neural__";
-
-        if ((forceCloud || !hasNaturalVoice) && navigator.onLine) {
-          // Split into <= 175 char chunks for Cloud Neural Indonesian WaveNet TTS
-          const rawSentences = normalized.match(/[^.!?]+[.!?]*/g) || [normalized];
-          const chunks = [];
-          rawSentences.forEach((s) => {
-            const trimmed = s.trim();
-            if (!trimmed) return;
-            if (trimmed.length <= 175) {
-              chunks.push(trimmed);
-            } else {
-              const parts = trimmed.split(/,\s*/);
-              let buf = "";
-              parts.forEach((p) => {
-                if ((buf + ", " + p).length > 170 && buf) {
-                  chunks.push(buf);
-                  buf = p;
-                } else {
-                  buf = buf ? buf + ", " + p : p;
-                }
-              });
-              if (buf) chunks.push(buf);
-            }
-          });
-
-          let cIdx = 0;
-          const playNextChunk = () => {
-            if (!isPartnerSpeaking || cIdx >= chunks.length) {
-              finishSpeaking();
-              return;
-            }
-            const chunk = chunks[cIdx++];
-            const audio = new Audio();
-            audio.referrerPolicy = "no-referrer";
-            audio.src = `https://translate.google.com/translate_tts?ie=UTF-8&tl=id&client=tw-ob&q=${encodeURIComponent(chunk)}`;
-            audio.playbackRate = 1.03;
-            activeTtsAudio = audio;
-            audio.onended = () => playNextChunk();
-            audio.onerror = () => {
-              // Fallback seamlessly to Web Speech if blocked by network/CORS
-              activeTtsAudio = null;
-              speakWithWebSpeech(voices);
-            };
-            const playPromise = audio.play();
-            if (playPromise && typeof playPromise.catch === "function") {
-              playPromise.catch(() => {
-                activeTtsAudio = null;
-                speakWithWebSpeech(voices);
-              });
-            }
-          };
-          playNextChunk();
+      const playPrebufferedCloudWaveNet = (voices) => {
+        if (mySeq !== speechSessionSeq) return;
+        const rawSentences = normalized.match(/[^.!?]+[.!?]*/g) || [normalized];
+        const chunks = [];
+        rawSentences.forEach((s) => {
+          const trimmed = s.trim();
+          if (!trimmed) return;
+          if (trimmed.length <= 180) {
+            chunks.push(trimmed);
+          } else {
+            const parts = trimmed.split(/,\s*/);
+            let buf = "";
+            parts.forEach((p) => {
+              if ((buf + ", " + p).length > 175 && buf) {
+                chunks.push(buf);
+                buf = p;
+              } else {
+                buf = buf ? buf + ", " + p : p;
+              }
+            });
+            if (buf) chunks.push(buf);
+          }
+        });
+        if (!chunks.length) {
+          finishSpeaking();
           return;
         }
 
+        // Pre-allocate Audio objects so next sentence begins loading while previous sentence plays (zero choppy gap)
+        const preloaded = chunks.map((chunk, i) => {
+          const a = new Audio();
+          a.preload = i < 3 ? "auto" : "metadata";
+          a.referrerPolicy = "no-referrer";
+          a.src = `https://translate.google.com/translate_tts?ie=UTF-8&tl=id&client=tw-ob&q=${encodeURIComponent(chunk)}`;
+          a.playbackRate = 1.02;
+          if (i < 2) {
+            try { a.load(); } catch {}
+          }
+          return a;
+        });
+
+        let cIdx = 0;
+        const playNextChunk = () => {
+          if (mySeq !== speechSessionSeq || !isPartnerSpeaking || cIdx >= preloaded.length) {
+            finishSpeaking();
+            return;
+          }
+          const idxNow = cIdx++;
+          const audio = preloaded[idxNow];
+          if (preloaded[idxNow + 1]) {
+            preloaded[idxNow + 1].preload = "auto";
+            try { preloaded[idxNow + 1].load(); } catch {}
+          }
+          activeTtsAudio = audio;
+          audio.onended = () => {
+            if (mySeq !== speechSessionSeq) return;
+            playNextChunk();
+          };
+          audio.onerror = () => {
+            if (mySeq !== speechSessionSeq) return;
+            activeTtsAudio = null;
+            speakWithWebSpeech(voices);
+          };
+          const playPromise = audio.play();
+          if (playPromise && typeof playPromise.catch === "function") {
+            playPromise.catch(() => {
+              if (mySeq !== speechSessionSeq) return;
+              activeTtsAudio = null;
+              speakWithWebSpeech(voices);
+            });
+          }
+        };
+        playNextChunk();
+      };
+
+      const trySpeak = async () => {
+        if (mySeq !== speechSessionSeq) return;
+        const voices = getIndonesianVoices();
+        const hasTrueNeural = voices.some(isTrueNeuralOsVoice);
+        const manualOsSelected =
+          selectedVoiceName && selectedVoiceName !== "__cloud_neural__" && selectedVoiceName !== "__studio_proxy__";
+
+        // 1. Optional Studio Human Voice via Proxy /tts (when deployed on Cloudflare Worker)
+        if (!manualOsSelected && selectedVoiceName !== "__cloud_neural__" && navigator.onLine && window.SimetaAI && typeof window.SimetaAI.synthesizeHumanSpeech === "function") {
+          const studio = await window.SimetaAI.synthesizeHumanSpeech({
+            text: normalized,
+            gender: persona.gender,
+            partnerName: persona.personName
+          });
+          if (mySeq !== speechSessionSeq || !isPartnerSpeaking) return;
+          if (studio && studio.ok && studio.audioUrl) {
+            const audio = new Audio(studio.audioUrl);
+            if (studio.isObjectUrl) activeTtsObjectUrl = studio.audioUrl;
+            activeTtsAudio = audio;
+            audio.onended = () => finishSpeaking();
+            audio.onerror = () => {
+              activeTtsAudio = null;
+              if (hasTrueNeural) speakWithWebSpeech(voices);
+              else playPrebufferedCloudWaveNet(voices);
+            };
+            const p = audio.play();
+            if (p && typeof p.catch === "function") {
+              p.catch(() => {
+                activeTtsAudio = null;
+                if (hasTrueNeural) speakWithWebSpeech(voices);
+                else playPrebufferedCloudWaveNet(voices);
+              });
+            }
+            return;
+          }
+        }
+
+        // 2. Microsoft Edge True Online Neural Voices (Ardi / Gadis Natural) OR user-picked OS voice
+        if (manualOsSelected || (selectedVoiceName === "" && hasTrueNeural)) {
+          speakWithWebSpeech(voices);
+          return;
+        }
+
+        // 3. Zero-Gap Pre-Buffered Cloud Indonesian WaveNet TTS (default on Chrome where OS voices are robotic!)
+        if (navigator.onLine) {
+          playPrebufferedCloudWaveNet(voices);
+          return;
+        }
+
+        // 4. Offline fallback
         speakWithWebSpeech(voices);
       };
 
       if ("speechSynthesis" in window && (window.speechSynthesis.getVoices() || []).length === 0) {
-        setTimeout(trySpeak, 250);
+        setTimeout(trySpeak, 220);
       } else {
         trySpeak();
       }
@@ -401,6 +603,7 @@
           rec.stop();
         } catch {}
       }
+      syncMicTrackEnabled();
       if (finalizeAudio) {
         if (callAudioRecorder && callAudioRecorder.state !== "inactive") {
           try {
@@ -416,6 +619,9 @@
       const persona = getCallPartnerPersona(curItem);
       const txt = String(textToSend || "").trim();
       if (txt.length < 4) return false;
+
+      clearCallIdleReminder();
+      ws.callIdleNudgeCount = 0;
 
       if (silenceCommitTimer) {
         clearTimeout(silenceCommitTimer);
@@ -492,9 +698,9 @@
     async function startAutoCallListening(itemRef) {
       const curItem = itemRef || pool[idx];
 
-      // 1. Start continuous SpeechRecognition automatically (no button click needed)
+      // 1. Start continuous SpeechRecognition automatically when Mic ON and AI is not currently talking
       const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-      if (SR && !callSpeechRec && !isCallMicMuted) {
+      if (SR && !callSpeechRec && !isCallMicMuted && !isPartnerSpeaking && ws.callStarted) {
         try {
           const rec = new SR();
           rec.lang = "id-ID";
@@ -503,6 +709,9 @@
 
           rec.onresult = (ev) => {
             if (!ws.callStarted || isCallMicMuted || isPartnerSpeaking) return;
+            clearCallIdleReminder();
+            ws.callIdleNudgeCount = 0;
+
             let interim = "";
             for (let i = ev.resultIndex; i < ev.results.length; i++) {
               const seg = ev.results[i][0].transcript;
@@ -520,19 +729,18 @@
             if (currentSpoken.length >= 12) {
               silenceCommitTimer = setTimeout(() => {
                 const finalReady = `${liveFinalBuffer} ${liveInterimBuffer}`.replace(/\s+/g, " ").trim();
-                if (ws.callStarted && !isPartnerSpeaking && finalReady.length >= 12) {
+                if (ws.callStarted && !isPartnerSpeaking && !isCallMicMuted && finalReady.length >= 12) {
                   commitCallTurn(finalReady, curItem);
                 }
-              }, 2100);
+              }, 2200);
             }
           };
 
           rec.onerror = () => {};
           rec.onend = () => {
-            // Auto-restart continuous listening while call is active
-            if (callSpeechRec === rec && ws.callStarted && !isCallMicMuted && activeMod !== "eval") {
+            if (callSpeechRec === rec && ws.callStarted && !isCallMicMuted && !isPartnerSpeaking && activeMod !== "eval") {
               setTimeout(() => {
-                if (callSpeechRec === rec && ws.callStarted && !isCallMicMuted) {
+                if (callSpeechRec === rec && ws.callStarted && !isCallMicMuted && !isPartnerSpeaking) {
                   try {
                     rec.start();
                   } catch {}
@@ -546,7 +754,7 @@
         } catch {}
       }
 
-      // 2. Also start background call audio recording automatically if not running
+      // 2. Also maintain call audio recorder (muted when Mic OFF via track.enabled)
       if (!isRecordingCallAudio && navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
         try {
           const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
@@ -555,6 +763,7 @@
             return;
           }
           callAudioStream = stream;
+          syncMicTrackEnabled();
           const chunks = [];
           const opts =
             typeof MediaRecorder !== "undefined" && MediaRecorder.isTypeSupported("audio/webm;codecs=opus")
@@ -623,11 +832,12 @@
       );
       ws.callStarted = true;
       ws.callEnded = false;
+      ws.callIdleNudgeCount = 0;
       isCallMicMuted = false;
 
       let lineToSpeak = "";
       if (isReCall) {
-        lineToSpeak = `Halo ${persona.personName} di sini, sambungan telepon kita terhubung kembali. Silakan lanjutkan arahan atau tambahan informasi dari Bapak/Ibu.`;
+        lineToSpeak = `Halo ${persona.personName} di sini, sambungan telepon kita terhubung kembali. Silakan lanjutkan arahan atau tambahan informasi dari Bapak atau Ibu.`;
         ws.callTranscript.push({ speaker: persona.fullLabel, text: lineToSpeak });
       } else {
         lineToSpeak = (ws.callTranscript && ws.callTranscript[0] && ws.callTranscript[0].text) || buildHumanCallOpening(curItem);
@@ -635,12 +845,13 @@
 
       startCallElapsedTimer();
       draw();
-      startAutoCallListening(curItem);
       speakIndonesian(lineToSpeak, curItem);
+      startAutoCallListening(curItem);
     }
 
     function endLiveCallSession(itemRef) {
       const curItem = itemRef || pool[idx];
+      clearCallIdleReminder();
       // Commit any remaining uncommitted spoken words before hanging up
       const pending = `${liveFinalBuffer} ${liveInterimBuffer}`.replace(/\s+/g, " ").trim() || (ws.callResponse || "").trim();
       if (pending.length >= 6) {
@@ -664,6 +875,7 @@
     }
 
     function stopCallTimers() {
+      clearCallIdleReminder();
       if (callTriggerTimeout) {
         clearTimeout(callTriggerTimeout);
         callTriggerTimeout = null;
@@ -798,6 +1010,7 @@
         callEnded: false,
         callSeconds: 0,
         callResponse: "",
+        callIdleNudgeCount: 0,
         callTrust: 50,
         callMood: { code: "kritis", label: "🤔 Menunggu Arahan Lisan", color: "#d97706" },
         callThinking: false,
@@ -1672,27 +1885,31 @@
                         : `<div class="call-avatar" style="background:linear-gradient(135deg,#F37021,#FF8C38);">ANDA</div>`
                     }
                     <div style="font-weight:700;font-size:14px;">${state.currentUser ? state.currentUser.full_name : "Peserta"}</div>
-                    <div style="font-size:11.5px;color:#94a3b8;">${
+                    <div id="callSelfStatus" style="font-size:11.5px;color:#94a3b8;">${
                       ws.callStarted
                         ? isCallMicMuted
-                          ? "🔇 Mikrofon Nonaktif"
-                          : "🎙️ Mikrofon Aktif (Auto-Transcript)"
+                          ? "🔇 Mic OFF (Klik untuk bicara)"
+                          : isPartnerSpeaking
+                          ? "⏸️ Mic terjeda saat rekan berbicara"
+                          : "🎙️ Mic ON — Mendengarkan suara Anda"
                         : "Peserta Assessment"
                     }</div>
                   </div>
                 </div>
 
                 <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;">
-                  <button class="btn ${ws.callStarted && !isCallMicMuted ? "btn-emerald" : "btn-outline"} btn-sm" id="btnToggleAutoMic">
+                  <button class="btn ${!ws.callStarted ? "btn-outline" : isCallMicMuted ? "btn-danger" : "btn-emerald"} btn-sm" id="btnToggleAutoMic">
                     ${
                       !ws.callStarted
-                        ? "🎙️ Auto-Transkrip Siap"
+                        ? "🎙️ Mic Siap"
                         : isCallMicMuted
-                        ? "🔇 Mic Dimute (Klik Aktifkan)"
-                        : "🎙️ Auto-Transkrip: AKTIF"
+                        ? "🔇 Mic OFF (Klik untuk Bicara)"
+                        : isPartnerSpeaking
+                        ? "🎙️ Mic ON (Klik Potong Bicara)"
+                        : "🎙️ Mic ON (Klik Selesai / OFF)"
                     }
                   </button>
-                  <button class="btn btn-outline btn-sm" id="btnReplayVoice">🔊 Putar Ulang Suara Rekan</button>
+                  <button class="btn btn-outline btn-sm" id="btnReplayVoice">🔊 Putar Ulang Suara</button>
                   <button class="btn btn-outline btn-sm" id="btnToggleCallCam">${callCamStream ? "Matikan Kamera" : "📹 Kamera"}</button>
                 </div>
                 ${
@@ -1704,16 +1921,21 @@
                     : ""
                 }
                 <div style="margin-top:10px;text-align:center;">
-                  <select id="voiceSelect" class="select-input" style="min-width:220px;padding:5px 10px;font-size:11.5px;background:rgba(255,255,255,0.12);color:#e2e8f0;border-color:rgba(255,255,255,0.22);">
-                    <option value="" style="color:#0f172a;" ${selectedVoiceName === "" ? "selected" : ""}>Suara: Otomatis Natural (${persona.personName})</option>
-                    <option value="__cloud_neural__" style="color:#0f172a;" ${selectedVoiceName === "__cloud_neural__" ? "selected" : ""}>Suara: Manusia Natural (Cloud WaveNet ID)</option>
+                  <select id="voiceSelect" class="select-input" style="min-width:240px;padding:5px 10px;font-size:11.5px;background:rgba(255,255,255,0.12);color:#e2e8f0;border-color:rgba(255,255,255,0.22);">
+                    <option value="" style="color:#0f172a;" ${selectedVoiceName === "" ? "selected" : ""}>Suara: Otomatis Paling Natural (${persona.personName})</option>
+                    <option value="__cloud_neural__" style="color:#0f172a;" ${selectedVoiceName === "__cloud_neural__" ? "selected" : ""}>Suara: Cloud Neural Indonesia (WaveNet ID)</option>
                     ${voices
                       .map(
                         (v) =>
-                          `<option value="${v.name}" style="color:#0f172a;" ${selectedVoiceName === v.name ? "selected" : ""}>Suara: ${v.name}</option>`
+                          `<option value="${v.name}" style="color:#0f172a;" ${selectedVoiceName === v.name ? "selected" : ""}>${isTrueNeuralOsVoice(v) ? "✨ Neural: " : "Suara Perangkat: "}${v.name}</option>`
                       )
                       .join("")}
                   </select>
+                  ${
+                    !voices.some(isTrueNeuralOsVoice)
+                      ? `<div style="font-size:10.5px;color:#cbd5e1;margin-top:5px;line-height:1.35;">Menggunakan Cloud WaveNet ID. Untuk suara Pria/Wanita paling realistis, buka di <strong>Microsoft Edge</strong> (Ardi/Gadis Natural) atau aktifkan endpoint <code>/tts</code> di AI Proxy.</div>`
+                      : ""
+                  }
                 </div>
               </div>
             </div>
@@ -1722,7 +1944,7 @@
               <div class="card" style="padding:16px;margin-bottom:12px;">
                 <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;gap:8px;flex-wrap:wrap;">
                   <h4 style="color:var(--primary);margin:0;">Live Call Transcript</h4>
-                  <span style="font-size:11.5px;color:var(--text-muted);font-weight:600;">Otomatis mencatat saat Anda berbicara</span>
+                  <span style="font-size:11.5px;color:var(--text-muted);font-weight:600;">Kontrol Mic ON/OFF di kiri atau ketik langsung • Pengingat diam aktif otomatis</span>
                 </div>
 
                 <div id="callAutoMicBadge" class="call-live-status ${
@@ -1730,12 +1952,12 @@
                 }">
                   ${
                     !ws.callStarted
-                      ? `<span>📞 Klik <strong>Hubungkan Telepon</strong> — mikrofon &amp; transkrip otomatis akan langsung aktif</span>`
+                      ? `<span>📞 Klik <strong>Hubungkan Telepon</strong> untuk mulai — gunakan tombol <strong>Mic ON / Mic OFF</strong> saat ingin berbicara</span>`
                       : isPartnerSpeaking
-                      ? `<span class="pulse-dot"></span><span>🔊 Rekan kerja sedang berbicara... (Mikrofon otomatis siap setelah selesai)</span>`
+                      ? `<span class="pulse-dot"></span><span>🔊 Rekan kerja sedang berbicara... (Mic terjeda anti-gema${!isCallMicMuted ? ", otomatis aktif setelah selesai" : ""})</span>`
                       : isCallMicMuted
-                      ? `<span>🔇 Mikrofon di-mute • Klik tombol <strong>Mic Dimute</strong> untuk mengaktifkan kembali</span>`
-                      : `<span class="pulse-dot"></span><span>🎙️ <strong>Mendengarkan otomatis...</strong> Langsung bicara, suara Anda otomatis menjadi transkrip</span>`
+                      ? `<span>🔇 <strong>Mic OFF (Hening)</strong> • Klik <strong>Mic ON</strong> untuk berbicara (otomatis kirim saat dimatikan) atau ketik di bawah</span>`
+                      : `<span class="pulse-dot"></span><span>🎙️ <strong>Mic ON — Mendengarkan suara Anda...</strong> Klik <strong>Mic OFF</strong> jika selesai bicara, atau beri jeda 2 detik</span>`
                   }
                 </div>
 
@@ -1744,13 +1966,20 @@
                     .map(
                       (t) => `
                     <div style="padding:10px 12px;background:${
-                      t.speaker === "Anda" ? "linear-gradient(135deg,#eff6ff 0%,#dbeafe 100%)" : "#ffffff"
+                      t.speaker === "Anda"
+                        ? "linear-gradient(135deg,#eff6ff 0%,#dbeafe 100%)"
+                        : t.isReminder
+                        ? "#fffbeb"
+                        : "#ffffff"
                     };border-radius:10px;border:1px solid ${
-                      t.speaker === "Anda" ? "#93c5fd" : "var(--border)"
+                      t.speaker === "Anda" ? "#93c5fd" : t.isReminder ? "#fcd34d" : "var(--border)"
                     };font-size:13px;line-height:1.55;">
                       <div style="font-weight:800;color:${
-                        t.speaker === "Anda" ? "var(--accent)" : "var(--primary)"
-                      };margin-bottom:3px;font-size:11.5px;">${t.speaker}</div>
+                        t.speaker === "Anda" ? "var(--accent)" : t.isReminder ? "#b45309" : "var(--primary)"
+                      };margin-bottom:3px;font-size:11.5px;display:flex;justify-content:space-between;gap:8px;">
+                        <span>${t.speaker}</span>
+                        ${t.isReminder ? `<span style="font-size:10.5px;font-weight:700;">⏰ Menunggu Respon</span>` : ""}
+                      </div>
                       <div class="chat-msg-text">${t.text}</div>
                     </div>
                   `
@@ -1759,16 +1988,16 @@
                   <div id="callLiveSpeechBubble" style="display:${
                     liveFinalBuffer || liveInterimBuffer ? "block" : "none"
                   };padding:10px 12px;background:#fff7ed;border-radius:10px;border:1.5px dashed #fb923c;font-size:13px;line-height:1.55;">
-                    <div style="font-weight:800;color:#ea580c;margin-bottom:3px;font-size:11.5px;">🎙️ Anda (sedang berbicara — otomatis masuk transkrip saat jeda)...</div>
+                    <div style="font-weight:800;color:#ea580c;margin-bottom:3px;font-size:11.5px;">🎙️ Anda (sedang berbicara — klik Mic OFF atau beri jeda 2 detik untuk mengirim)...</div>
                     <div id="callLiveSpeechText" class="chat-msg-text" style="color:#0f172a;">${`${liveFinalBuffer} ${liveInterimBuffer}`.trim()}</div>
                   </div>
                 </div>
 
                 <div class="chat-composer compact" style="margin-top:10px;">
-                  <textarea class="chat-textarea" id="callRespInput" rows="2" placeholder="Suara Anda otomatis muncul di sini saat berbicara (atau ketik manual jika tanpa mikrofon)...">${ws.callResponse}</textarea>
+                  <textarea class="chat-textarea" id="callRespInput" rows="2" placeholder="Suara Anda otomatis muncul di sini saat Mic ON (atau ketik manual jika tanpa mikrofon)...">${ws.callResponse}</textarea>
                   <div class="chat-composer-foot">
-                    <span class="chat-composer-hint">Otomatis terkirim saat jeda bicara 2 detik • atau tekan Enter</span>
-                    <button class="btn btn-primary btn-sm" id="btnSendCallReply">Kirim ke Transkrip ➤</button>
+                    <span class="chat-composer-hint">Mic ON untuk bicara → klik Mic OFF saat selesai • atau jeda 2 detik / tekan Enter</span>
+                    <button class="btn btn-primary btn-sm" id="btnSendCallReply">Kirim Sekarang ➤</button>
                   </div>
                 </div>
               </div>
@@ -2041,7 +2270,7 @@
       const callTBox = document.getElementById("callTranscriptBox");
       if (callTBox) callTBox.scrollTop = callTBox.scrollHeight;
 
-      if (activeMod === "call" && ws.callStarted && !isCallMicMuted) {
+      if (activeMod === "call" && ws.callStarted && !isCallMicMuted && !isPartnerSpeaking) {
         startAutoCallListening(item);
       }
 
@@ -2097,10 +2326,23 @@
           isCallMicMuted = !isCallMicMuted;
           if (isCallMicMuted) {
             stopAutoCallListening(false);
+            const spokenPending = `${liveFinalBuffer} ${liveInterimBuffer}`.replace(/\s+/g, " ").trim() || (ws.callResponse || "").trim();
+            if (spokenPending.length >= 4) {
+              commitCallTurn(spokenPending, item);
+              return;
+            }
+            draw();
+            scheduleCallIdleReminder(item);
           } else {
+            if (isPartnerSpeaking) {
+              stopActiveSpeech();
+            }
+            clearCallIdleReminder();
+            ws.callIdleNudgeCount = 0;
+            syncMicTrackEnabled();
+            draw();
             startAutoCallListening(item);
           }
-          draw();
         });
       }
 
@@ -2113,7 +2355,7 @@
             icon: "mic",
             badge: "VALIDASI CALL",
             title: "Arahan Call Terlalu Singkat",
-            message: "Silakan langsung berbicara di mikrofon (otomatis menjadi transkrip) atau ketik arahan minimal 10 karakter.",
+            message: "Silakan aktifkan Mic ON untuk berbicara atau ketik arahan minimal 10 karakter.",
             confirmText: "Mengerti"
           });
           return;
@@ -2133,6 +2375,14 @@
 
       const callRespInp = document.getElementById("callRespInput");
       if (callRespInp) {
+        callRespInp.addEventListener("input", () => {
+          ws.callResponse = callRespInp.value;
+          if (callRespInp.value.trim().length > 0) {
+            clearCallIdleReminder();
+          } else if (ws.callStarted && !isPartnerSpeaking) {
+            scheduleCallIdleReminder(item);
+          }
+        });
         callRespInp.addEventListener("keydown", (e) => {
           if (e.key === "Enter" && !e.shiftKey) {
             e.preventDefault();
