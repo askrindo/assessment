@@ -685,23 +685,28 @@ ${ragContext}`;
 
   async function generateStakeholderReply({ channel, partnerName, partnerRole, item, history, userText, currentTrust = 50, gradeId = "BOD-3" }) {
     const t0 = performance.now();
-    const shift = evaluateStakeholderShift(userText, currentTrust);
+    const cleanedUserText = normalizeCorporateMixedTranscript(userText, item);
+    const langProfile = detectLanguageProfile(cleanedUserText);
+    const shift = evaluateStakeholderShift(cleanedUserText, currentTrust);
     const { nextTrust, delta, mood, psy } = shift;
     const turnCount = (history || []).filter((m) => m.role === "user" || m.speaker === "Anda").length;
 
     if (isLiveLlmReady()) {
-      const channelRule =
-        channel === "call"
-          ? "Ini adalah percakapan TELEPON LISAN sungguhan. Gunakan bahasa lisan percakapan kantor Indonesia yang hangat, akrab, dan natural seperti berbicara langsung di telepon (contoh awal kalimat: 'Baik, saya mengerti...', 'Nah, terkait itu...', 'Oh iya, mengenai...'). JANGAN pakai format daftar, tanda bintang, tanda kurung, titik dua, atau garis miring seperti 'Bapak/Ibu' — tulis 'Bapak atau Ibu'. Gunakan kalimat pendek berjeda koma agar terdengar persis seperti manusia saat dibacakan suara (maksimal 2–3 kalimat, 25–48 kata)."
+      const replyLangRule =
+        langProfile.code === "EN"
+          ? "Peserta berbicara dalam Bahasa Inggris penuh. Balaslah dalam Bahasa Inggris profesional yang hangat dan natural layaknya eksekutif di telepon/rapat (maksimal 2–3 kalimat, 25–48 kata, tanpa markdown)."
+          : channel === "call"
+          ? "Ini adalah percakapan TELEPON LISAN sungguhan. Gunakan bahasa lisan percakapan kantor Indonesia yang hangat, akrab, dan natural seperti berbicara langsung di telepon (boleh memakai istilah korporat rapat yang natural seperti PIC, timeline, SLA, follow up). JANGAN pakai format daftar, tanda bintang, tanda kurung, titik dua, atau garis miring seperti 'Bapak/Ibu' — tulis 'Bapak atau Ibu'. Gunakan kalimat pendek berjeda koma agar terdengar persis seperti manusia saat dibacakan suara (maksimal 2–3 kalimat, 25–48 kata)."
           : "Ini adalah percakapan CHAT kerja internal (seperti Teams/Slack). Jawab natural, realistis, langsung menanggapi argumen/angka yang baru disampaikan peserta, maksimal 2–4 kalimat (35–65 kata).";
 
       const systemPrompt = `Anda sedang melakukan role-play Assessment Center sebagai "${partnerName}" (${partnerRole}) dalam skenario "${item ? item.title : "Operasional Perusahaan"}".
-Level Peserta: ${gradeId}.
+Level Peserta: ${gradeId}. Bahasa terdeteksi dari peserta: ${langProfile.label}.
 Konteks Kasus: ${item && item.documents ? item.documents.brief : ""}
 Tensi & Kepercayaan Anda saat ini terhadap peserta: ${nextTrust}/100 (${mood.label}).
-${channelRule}
+${replyLangRule}
 INSTRUKSI ROLE-PLAY ASESMEN:
 - Tanggapilah SECARA SPESIFIK poin, syarat, angka, atau nada yang baru ditulis/diucapkan peserta.
+- Catatan Transkrip Suara: peserta sering memakai campuran Bahasa Indonesia, Bahasa Inggris, dan istilah korporat rapat (PIC, SLA, KPI, timeline, deadline, follow up, workload, feedback, launching, MoU, OJK). Jika ada kata hasil transkrip suara yang sedikit meleset ejaannya (mis. 'ps-nya' = PIC-nya, 'temlain' = timeline, 'upload tim' = workload tim), pahami maksud bisnis sebenarnya dari konteks.
 - Jika peserta belum menyebutkan PIC/target waktu, atau belum menyeimbangkan target bisnis vs kepatuhan SOP/risiko, ajukan pertanyaan penguji (probing) yang realistis layaknya rekan kerja/mitra sungguhan.
 - Jika peserta sudah memberikan solusi bersyarat, empati, kepatuhan, dan timeline jelas (kepercayaan >= 75 atau giliran >= 3), tunjukkan keselarasan dan konfirmasi komitmen eksekusi.
 - JANGAN pernah menyebut bahwa Anda adalah AI atau menjelaskan skor.`;
@@ -710,8 +715,8 @@ INSTRUKSI ROLE-PLAY ASESMEN:
         role: m.role === "user" || m.speaker === "Anda" ? "user" : "assistant",
         content: m.text
       }));
-      if (!llmMsgs.length || llmMsgs[llmMsgs.length - 1].content !== userText) {
-        llmMsgs.push({ role: "user", content: userText });
+      if (!llmMsgs.length || llmMsgs[llmMsgs.length - 1].content !== cleanedUserText) {
+        llmMsgs.push({ role: "user", content: cleanedUserText });
       }
 
       const res = await callLLM({
@@ -724,6 +729,8 @@ INSTRUKSI ROLE-PLAY ASESMEN:
       if (res.ok && res.text) {
         return {
           text: res.text.replace(/[*#`]/g, "").trim(),
+          cleanedUserText,
+          langProfile,
           trust: nextTrust,
           delta,
           mood,
@@ -774,6 +781,8 @@ INSTRUKSI ROLE-PLAY ASESMEN:
     recordTelemetry("hybrid", latency);
     return {
       text: reply,
+      cleanedUserText,
+      langProfile,
       trust: nextTrust,
       delta,
       mood,
@@ -1134,7 +1143,7 @@ Kembalikan STRICT JSON sesuai skema berikut (Bahasa Indonesia profesional):
     const chatContactsReplied = (ws.contacts || []).filter((c) => c.messages.some((m) => m.role === "user")).length;
 
     const callUserMsgs = (ws.callTranscript || []).filter((t) => t.speaker === "Anda").map((t) => t.text);
-    const callTxt = `${callUserMsgs.join(" ")} ${ws.callResponse || ""}`.trim();
+    const callTxt = normalizeCorporateMixedTranscript(`${callUserMsgs.join(" ")} ${ws.callResponse || ""}`, item);
     const callHandled = Boolean(ws.callStarted || ws.callEnded || callUserMsgs.length > 0);
 
     const secExec = (ws.docExecSummary || "").trim();
@@ -2946,6 +2955,292 @@ Kembalikan STRICT JSON:
     return `Maaf mengingatkan kembali Bapak atau Ibu. Jika mikrofon sedang terkendala, silakan klik aktifkan mic untuk berbicara atau ketik singkat arahan di kolom transkrip ya, karena tim masih menunggu keputusan.`;
   }
 
+  // ==========================================================================
+  // 12. BILINGUAL & CORPORATE MEETING SPEECH INTELLIGENCE (STT + TTS ROUTING)
+  // ==========================================================================
+  const CORPORATE_STT_RECOVERY_RULES = [
+    // PIC variants often misheard by Indonesian SpeechRecognition (e.g. "ps-nya", "pi ai si", "fisi")
+    [/\b(?:pi[\s-]*ai[\s-]*si|pi[\s-]*ay[\s-]*si|pi[\s-]*ei[\s-]*si|pi[\s-]*a[\s-]*i[\s-]*c|p[\s.]*i[\s.]*c|pisi|fisi|vic)\b(?=-?nya\b|\b)/gi, "PIC"],
+    [/\b(?:ps|p\.?s\.?)(?=\s*-?\s*nya\b)/gi, "PIC"],
+    [/\b(tugaskan|tunjuk|pegang|kawal|sebagai|menjadi|untuk)\s+(?:ps|fisi|p\.?s\.?)\b/gi, "$1 PIC"],
+    [/(kepala\s+tim\b[^.,;]{0,36}\bmenjadi\s+)VIP\b/gi, "$1PIC"],
+
+    // Timeline, Deadline, Schedule, Milestone
+    [/\b(?:taim[\s-]*lain|time[\s-]*line|tem[\s-]*lain|tam[\s-]*lain|taimlen|temline|tailen|timline)\b/gi, "timeline"],
+    [/\b(atur|buat|cek|sesuai|ikut|kejar|revisi|kirim|pantau|update|apdet|susun|target|ubah|molor|melewati|terkait|on)\s+tim\s+lain\b/gi, "$1 timeline"],
+    [/\btim\s+lain(?=\s+(?:nya|proyek|project|kerja|rilis|launching|peluncuran|eksekusi|minggu|bulan|tersebut)\b)/gi, "timeline"],
+    [/\b(?:ded[\s-]*lain|dead[\s-]*line|det[\s-]*lain|dedlen)\b/gi, "deadline"],
+    [/\b(?:ske[\s-]*jul|skedjul|sce[\s-]*dul)\b/gi, "schedule"],
+    [/\b(?:mail[\s-]*ston|mile[\s-]*stone)\b/gi, "milestone"],
+
+    // Corporate & Regulatory Acronyms
+    [/\b(?:es[\s-]*el[\s-]*(?:a|ei)|esela|esella|s\.l\.a)\b/gi, "SLA"],
+    [/\b(?:ka[\s-]*pe[\s-]*i|kepi[\s-]*ai|ke[\s-]*pi[\s-]*ai|k\.p\.i)\b/gi, "KPI"],
+    [/\b(?:es[\s-]*o[\s-]*pe|esope|s\.o\.p)\b/gi, "SOP"],
+    [/\b(?:o[\s-]*je[\s-]*ka|ojeka|o\.j\.k)\b/gi, "OJK"],
+    [/\b(?:er[\s-]*be[\s-]*ce|erbece|air[\s-]*bisi|r\.b\.c)\b/gi, "RBC"],
+    [/\b(?:en[\s-]*pi[\s-]*el|enpiel|n\.p\.l)\b/gi, "NPL"],
+    [/\b(?:ji[\s-]*si[\s-]*ji|g\.c\.g)\b/gi, "GCG"],
+    [/\b(?:em[\s-]*o[\s-]*(?:yu|u)|m\.o\.u)\b/gi, "MoU"],
+    [/\b(?:en[\s-]*di[\s-]*(?:ei|a)|n\.d\.a)\b/gi, "NDA"],
+    [/\b(?:ar[\s-]*o[\s-]*ai|r\.o\.i)\b/gi, "ROI"],
+    [/\b(?:bi[\s-]*o[\s-]*di|b\.o\.d)\b/gi, "BOD"],
+    [/\b(?:pe[\s-]*es[\s-]*a[\s-]*ka)\b/gi, "PSAK"],
+
+    // Common Corporate English Meeting & Insurance Terms
+    [/\b(?:mi[\s-]*ting)\b/gi, "meeting"],
+    [/\b(?:bri[\s-]*fing)\b/gi, "briefing"],
+    [/\b(?:folo[\s-]*ap|polo[\s-]*ap|follow[\s-]+up)\b/gi, "follow up"],
+    [/\b(?:fid[\s-]*bek|fit[\s-]*bek|feed[\s-]+back)\b/gi, "feedback"],
+    [/\b(?:ri[\s-]*(?:piu|vyu|viu))\b/gi, "review"],
+    [/\b(?:ko[\s-]*cing|co[\s-]*ching)\b/gi, "coaching"],
+    [/\b(?:stek[\s-]*holder|stik[\s-]*holder|stake[\s-]+holder)\b/gi, "stakeholder"],
+    [/\b(?:syer[\s-]*holder|share[\s-]+holder)\b/gi, "shareholder"],
+    [/\b(?:bek[\s-]*lok|bek[\s-]*log|back[\s-]+log)\b/gi, "backlog"],
+    [/\b(?:wok[\s-]*lod|work[\s-]+load)\b/gi, "workload"],
+    [/\bupload(?=\s+(?:kerja|tim|beban|harian|masing|dari\s+masing))/gi, "workload"],
+    [/\blonceng(?=\s+(?:produk|layanan|program|sistem|aplikasi|baru))/gi, "launching"],
+    [/\b(?:lon[\s-]*cing)\b/gi, "launching"],
+    [/\b(?:paip[\s-]*lain|pipe[\s-]+line)\b/gi, "pipeline"],
+    [/\bbajet\b/gi, "budget"],
+    [/\b(?:kes[\s-]*flo|cash[\s-]+flow)\b/gi, "cashflow"],
+    [/\bapdet\b/gi, "update"],
+    [/\b(?:apruval|epruval)\b/gi, "approval"],
+    [/\bkomplayens\b/gi, "compliance"],
+    [/\b(?:ek[\s-]*sy?en\s*plen|action[\s-]+plan)\b/gi, "action plan"],
+    [/\b(?:bre?in[\s-]*stor[\s-]*ming)\b/gi, "brainstorming"],
+    [/\b(?:an|un)der[\s-]*rai[\s-]*ting\b/gi, "underwriting"],
+    [/\blos[\s-]*(?:re|ra)s?io\b/gi, "loss ratio"],
+    [/\bpai[\s-]*lot\s*pro[\s-]*jek\b/gi, "pilot project"],
+    [/\bsering\s+(profit|fee|komisi|mitra|porsi|hasil)\b/gi, "sharing $1"],
+    [/\bkros[\s-]*cek\b/gi, "cross-check"],
+    [/\bkwik[\s-]*win\b/gi, "quick win"],
+    [/\bbenc[\s-]*mark\b/gi, "benchmark"],
+    [/\b(?:rod[\s-]*mep|road[\s-]+map)\b/gi, "roadmap"],
+    [/\b(?:for[\s-]*kes|fore[\s-]+cast)\b/gi, "forecast"]
+  ];
+
+  function normalizeCorporateMixedTranscript(rawText, item = null) {
+    let txt = String(rawText || "").trim();
+    if (!txt) return "";
+    CORPORATE_STT_RECOVERY_RULES.forEach(([pattern, replacement]) => {
+      txt = txt.replace(pattern, replacement);
+    });
+    // Also recover exact scenario-specific keyword casing when matched cleanly
+    if (item && Array.isArray(item.keywords)) {
+      item.keywords.forEach((kw) => {
+        const cleanKw = String(kw || "").trim();
+        if (cleanKw.length >= 2 && /^[A-Z0-9-]+$/.test(cleanKw)) {
+          const re = new RegExp(`\\b${cleanKw.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`, "gi");
+          txt = txt.replace(re, cleanKw);
+        }
+      });
+    }
+    return txt.replace(/\s+/g, " ").trim();
+  }
+
+  const ID_LANG_TOKENS = new Set([
+    "yang", "dan", "di", "ke", "dari", "untuk", "dengan", "kita", "kami", "saya", "anda", "bapak", "ibu",
+    "pak", "bu", "sudah", "belum", "akan", "bisa", "harus", "tidak", "jangan", "bukan", "ini", "itu",
+    "pada", "juga", "atau", "agar", "supaya", "kalau", "jika", "nanti", "hari", "besok", "minggu",
+    "segera", "mohon", "baik", "siap", "terima", "kasih", "tolong", "perlu", "masih", "ada", "karena",
+    "sehingga", "terkait", "mengenai", "terhadap", "masing", "secara", "bersama", "selamat", "pagi", "siang", "sore"
+  ]);
+
+  const EN_LANG_TOKENS = new Set([
+    "the", "is", "are", "was", "were", "we", "our", "you", "your", "will", "should", "must", "need",
+    "have", "has", "please", "make", "sure", "before", "after", "by", "for", "with", "this", "that",
+    "from", "about", "today", "tomorrow", "friday", "monday", "week", "team", "ensure", "confirm",
+    "timeline", "deadline", "meeting", "briefing", "follow", "feedback", "review", "update", "budget",
+    "workload", "backlog", "launching", "pipeline", "stakeholder", "shareholder", "milestone", "approval",
+    "schedule", "compliance", "governance", "action", "plan", "deliverables", "deliverable", "issue",
+    "report", "priority", "revenue", "margin", "profit", "cashflow", "underwriting", "claim",
+    "settlement", "ratio", "loss", "benchmark", "roadmap", "forecast", "brainstorming", "onboarding",
+    "coaching", "mentoring", "support", "handle", "alignment", "assessment", "sharing", "quick", "win",
+    "cross", "check", "mindset", "teamwork", "pilot", "project"
+  ]);
+
+  const CORP_ACRONYM_RE = /\b(?:PIC|SLA|SOP|KPI|OJK|RBC|PSAK|NPL|GCG|ROI|MoU|NDA|BOD|VIP|B2B|B2C|KUR|SLIK|HR|HRD|IT|AI|CEO|CFO|COO)\b/g;
+
+  function detectLanguageProfile(text) {
+    const raw = String(text || "").trim();
+    const tokens = raw.toLowerCase().match(/[a-z0-9]+/g) || [];
+    let idCount = 0;
+    let enCount = 0;
+    tokens.forEach((tok) => {
+      if (ID_LANG_TOKENS.has(tok)) idCount++;
+      if (EN_LANG_TOKENS.has(tok)) enCount++;
+    });
+    const corpMatches = raw.match(CORP_ACRONYM_RE) || [];
+    const corpCount = corpMatches.length;
+
+    if (enCount >= 2 && enCount > idCount * 1.4 && idCount <= 1) {
+      return { code: "EN", ttsLang: "en", label: "English", shortLabel: "EN", counts: { id: idCount, en: enCount, corp: corpCount } };
+    }
+    if (enCount >= 1 && corpCount >= 1 && (idCount >= 1 || tokens.length > enCount + corpCount)) {
+      return { code: "MIXED_CORP", ttsLang: "id", label: "Campuran ID–EN • Korporat Meeting", shortLabel: "ID+EN+Korporat", counts: { id: idCount, en: enCount, corp: corpCount } };
+    }
+    if (enCount >= 1 && (idCount >= 1 || tokens.length > enCount)) {
+      return { code: "MIXED", ttsLang: "id", label: "Campuran ID–EN", shortLabel: "ID+EN", counts: { id: idCount, en: enCount, corp: corpCount } };
+    }
+    if (corpCount >= 1) {
+      return { code: "CORP", ttsLang: "id", label: "Korporat Indonesia (Rapat)", shortLabel: "Korporat", counts: { id: idCount, en: enCount, corp: corpCount } };
+    }
+    return { code: "ID", ttsLang: "id", label: "Bahasa Indonesia", shortLabel: "ID", counts: { id: idCount, en: enCount, corp: corpCount } };
+  }
+
+  const ID_CORP_TTS_PHONETIC_RULES = [
+    [/\bexecutive\s+summary\b/gi, "eksekutif sameri"],
+    [/\baction\s+plan\b/gi, "eksen plen"],
+    [/\bpilot\s+project\b/gi, "pailot projek"],
+    [/\bloss\s+ratio\b/gi, "los resio"],
+    [/\bfollow[\s-]+up\b/gi, "folo ap"],
+    [/\bcross[\s-]+check\b/gi, "kros cek"],
+    [/\bquick\s+wins?\b/gi, "kwik win"],
+    [/\bcash\s*flow\b/gi, "kesflo"],
+    [/\btimeline\b/gi, "taimlain"],
+    [/\bdeadline\b/gi, "dedlain"],
+    [/\bfeedback\b/gi, "fitbek"],
+    [/\bworkload\b/gi, "woklod"],
+    [/\bbacklog\b/gi, "beklok"],
+    [/\bmeeting\b/gi, "miting"],
+    [/\bbriefing\b/gi, "brifing"],
+    [/\bcoaching\b/gi, "kocing"],
+    [/\breview\b/gi, "riviu"],
+    [/\bupdate\b/gi, "apdet"],
+    [/\bissue\b/gi, "isyu"],
+    [/\bbudget\b/gi, "bajet"],
+    [/\brevenue\b/gi, "refenyu"],
+    [/\bmargin\b/gi, "marjin"],
+    [/\bstakeholders?\b/gi, "stekholder"],
+    [/\bshareholders?\b/gi, "syerholder"],
+    [/\bmilestones?\b/gi, "mailston"],
+    [/\bpipeline\b/gi, "paiplain"],
+    [/\blaunching\b/gi, "loncing"],
+    [/\bbrainstorming\b/gi, "breinstorming"],
+    [/\bbrainstorm\b/gi, "breinstorm"],
+    [/\bcompliance\b/gi, "komplayens"],
+    [/\bgovernance\b/gi, "gavernens"],
+    [/\bunderwriting\b/gi, "anderraiting"],
+    [/\bsharing\b/gi, "syering"],
+    [/\bapproval\b/gi, "epruval"],
+    [/\bschedule\b/gi, "skejul"],
+    [/\bdeliverables?\b/gi, "diliverebel"],
+    [/\bsettlement\b/gi, "setelmen"],
+    [/\bonboarding\b/gi, "onbording"],
+    [/\breporting\b/gi, "riporting"],
+    [/\balignment\b/gi, "elainmen"],
+    [/\bassessment\b/gi, "esesmen"],
+    [/\badjuster\b/gi, "ajaster"],
+    [/\bchecklist\b/gi, "ceklis"],
+    [/\broadmap\b/gi, "rodmep"],
+    [/\bbenchmark\b/gi, "bencmark"],
+    [/\bforecast\b/gi, "forkes"],
+    [/\bmindset\b/gi, "maindset"],
+    [/\bteamwork\b/gi, "timwek"],
+    [/\bhighlight\b/gi, "hailait"],
+    [/\binsight\b/gi, "insait"],
+    [/\bhandle\b/gi, "hendel"],
+    [/\bsupport\b/gi, "suport"],
+    [/\bpriority\b/gi, "prai-oriti"],
+    [/\bclaim\b/gi, "klaim"],
+    [/\bdraft\b/gi, "draf"],
+    [/\bPIC\s*-?\s*nya\b/gi, "pi ai si nya"],
+    [/\bPIC\b/g, "pi ai si"],
+    [/\bSLA\b/g, "es el a"],
+    [/\bSOP\b/g, "es o pe"],
+    [/\bOJK\b/g, "o je ka"],
+    [/\bKPI\b/g, "ka pe i"],
+    [/\bRBC\b/g, "er be ce"],
+    [/\bPSAK\b/g, "pe es a ka"],
+    [/\bNPL\b/g, "en pe el"],
+    [/\bGCG\b/g, "ji si ji"],
+    [/\bROI\b/g, "ar o ai"],
+    [/\bMoU\b/gi, "em o yu"],
+    [/\bNDA\b/g, "en di ei"],
+    [/\bBOD\b/g, "bi o di"],
+    [/\bVIP\b/g, "vi ai pi"],
+    [/\bB2B\b/gi, "bi tu bi"],
+    [/\bB2C\b/gi, "bi tu si"],
+    [/\bHRD\b/g, "ha er de"],
+    [/\bHR\b/g, "ha er"],
+    [/\bIT\b/g, "ai ti"],
+    [/\bKUR\b/g, "kur"],
+    [/\bSLIK\b/g, "slik"]
+  ];
+
+  function humanizeBilingualTextForSpeech(text, targetLang = "id") {
+    let s = String(text || "")
+      .replace(/[*_`#]/g, "")
+      .replace(/\(([^)]+)\)/g, ", $1,")
+      .replace(/\s*[—–;]+\s*/g, ", ")
+      .replace(/\s+/g, " ")
+      .trim();
+    if (!s) return "";
+
+    if (targetLang === "en") {
+      return s
+        .replace(/\b(\d+)\s*[:/]\s*(\d+)\b/g, "$1 to $2")
+        .replace(/%/g, " percent")
+        .replace(/\s*&\s*/g, " and ")
+        .replace(/\bPIC\b/g, "P I C")
+        .replace(/\bSLA\b/g, "S L A")
+        .replace(/\bSOP\b/g, "S O P")
+        .replace(/\bKPI\b/g, "K P I")
+        .replace(/\s+/g, " ")
+        .trim();
+    }
+
+    s = s
+      .replace(/(\d+)\s*[:/]\s*(\d+)/g, "$1 banding $2")
+      .replace(/(\d+)\s*-\s*(\d+)/g, "$1 sampai $2")
+      .replace(/Rp\s*(\d+[.,]?\d*)\s*Miliar/gi, "$1 miliar rupiah")
+      .replace(/Rp\s*(\d+[.,]?\d*)\s*Juta/gi, "$1 juta rupiah")
+      .replace(/Rp\s*(\d+[.,]?\d*)/gi, "$1 rupiah")
+      .replace(/(\d)\.(\d{3})\b/g, "$1$2")
+      .replace(/\bPak\/Bu\b/gi, "Bapak atau Ibu")
+      .replace(/\bBapak\/Ibu\b/gi, "Bapak atau Ibu")
+      .replace(/\s*&\s*/g, " dan ")
+      .replace(/\s*\/\s*/g, " atau ")
+      .replace(/%/g, " persen");
+
+    ID_CORP_TTS_PHONETIC_RULES.forEach(([pattern, replacement]) => {
+      s = s.replace(pattern, replacement);
+    });
+    return s.replace(/\s+/g, " ").trim();
+  }
+
+  function prepareSpeechSegments(rawText) {
+    const clean = String(rawText || "").trim();
+    if (!clean) return [];
+    const sentences = clean.match(/[^.!?]+[.!?]*/g) || [clean];
+    const segments = [];
+    sentences.forEach((sent) => {
+      const trimmed = sent.trim();
+      if (!trimmed) return;
+      const profile = detectLanguageProfile(trimmed);
+      const lang = profile.ttsLang === "en" ? "en" : "id";
+      const spoken = humanizeBilingualTextForSpeech(trimmed, lang);
+      if (!spoken) return;
+      if (spoken.length <= 180) {
+        segments.push({ lang, raw: trimmed, spoken, profile });
+      } else {
+        const parts = spoken.split(/,\s*/);
+        let buf = "";
+        parts.forEach((p) => {
+          if ((buf + ", " + p).length > 175 && buf) {
+            segments.push({ lang, raw: trimmed, spoken: buf, profile });
+            buf = p;
+          } else {
+            buf = buf ? buf + ", " + p : p;
+          }
+        });
+        if (buf) segments.push({ lang, raw: trimmed, spoken: buf, profile });
+      }
+    });
+    return segments;
+  }
+
   window.SimetaAI = {
     PROVIDERS,
     BARS_COMPETENCIES,
@@ -2964,6 +3259,10 @@ Kembalikan STRICT JSON:
     generateStakeholderReply,
     synthesizeHumanSpeech,
     buildCallIdleReminder,
+    normalizeCorporateMixedTranscript,
+    detectLanguageProfile,
+    humanizeBilingualTextForSpeech,
+    prepareSpeechSegments,
     generateDynamicScenario,
     evaluatePortraiSession,
     evaluateSingleExercise,

@@ -38,6 +38,21 @@
     let liveInterimBuffer = "";
     let silenceCommitTimer = null;
     let selectedVoiceName = "";
+    let selectedSttLang = "id-ID"; // id-ID (Auto ID + Korporat/EN recovery) | en-US
+
+    function cleanSpeechText(rawText, itemRef) {
+      if (window.SimetaAI && typeof window.SimetaAI.normalizeCorporateMixedTranscript === "function") {
+        return window.SimetaAI.normalizeCorporateMixedTranscript(rawText, itemRef || pool[idx]);
+      }
+      return String(rawText || "").replace(/\s+/g, " ").trim();
+    }
+
+    function detectSpeechLang(rawText) {
+      if (window.SimetaAI && typeof window.SimetaAI.detectLanguageProfile === "function") {
+        return window.SimetaAI.detectLanguageProfile(rawText);
+      }
+      return { code: "ID", ttsLang: "id", label: "Bahasa Indonesia", shortLabel: "ID" };
+    }
 
     function getCallPartnerPersona(item) {
       const raw = ((item && item.call && item.call.partnerName) || "Rekan Kerja").replace(/\s*\((Virtual Call|AI Roleplay)\)\s*/gi, "").trim();
@@ -130,34 +145,11 @@
       return `Baik Pak/Bu, terima kasih atas arahannya. Kami segera tindak lanjuti bersama tim hari ini dan akan terus memperbarui laporan perkembangannya kepada Bapak/Ibu.`;
     }
 
-    function humanizeTextForSpeech(text) {
-      return String(text || "")
-        .replace(/[*_`#]/g, "")
-        .replace(/\(([^)]+)\)/g, ", $1,")
-        .replace(/(\d+)\s*[:/]\s*(\d+)/g, "$1 banding $2")
-        .replace(/(\d+)\s*-\s*(\d+)/g, "$1 sampai $2")
-        .replace(/Rp\s*(\d+[.,]?\d*)\s*Miliar/gi, "$1 miliar rupiah")
-        .replace(/Rp\s*(\d+[.,]?\d*)\s*Juta/gi, "$1 juta rupiah")
-        .replace(/Rp\s*(\d+[.,]?\d*)/gi, "$1 rupiah")
-        .replace(/(\d)\.(\d{3})\b/g, "$1$2")
-        .replace(/\bPak\/Bu\b/gi, "Bapak atau Ibu")
-        .replace(/\bBapak\/Ibu\b/gi, "Bapak atau Ibu")
-        .replace(/\s*&\s*/g, " dan ")
-        .replace(/\s*\/\s*/g, " atau ")
-        .replace(/%/g, " persen")
-        .replace(/\bSLA\b/g, "es el a")
-        .replace(/\bSOP\b/g, "es o pe")
-        .replace(/\bOJK\b/g, "o je ka")
-        .replace(/\bKPI\b/g, "ka pe i")
-        .replace(/\bPIC\b/g, "pi ai si")
-        .replace(/\bRBC\b/g, "er be ce")
-        .replace(/\bPSAK\b/g, "pe es a ka")
-        .replace(/\bVIP\b/g, "vi ai pi")
-        .replace(/\bKUR\b/g, "kur")
-        .replace(/\bSLIK\b/g, "slik")
-        .replace(/\s*[—–;]+\s*/g, ", ")
-        .replace(/\s+/g, " ")
-        .trim();
+    function humanizeTextForSpeech(text, lang = "id") {
+      if (window.SimetaAI && typeof window.SimetaAI.humanizeBilingualTextForSpeech === "function") {
+        return window.SimetaAI.humanizeBilingualTextForSpeech(text, lang);
+      }
+      return String(text || "").replace(/[*_`#]/g, "").replace(/\s+/g, " ").trim();
     }
 
     function startCallElapsedTimer() {
@@ -224,6 +216,20 @@
           (!v.localService ? 15 : 0) +
           (/google/i.test(v.name) ? 5 : 0) -
           (/andika/i.test(v.name) ? 120 : 0);
+        return score(b) - score(a);
+      });
+    }
+
+    function getEnglishVoices() {
+      if (!("speechSynthesis" in window)) return [];
+      const all = window.speechSynthesis.getVoices() || [];
+      const enVoices = all.filter((v) => /^en([-_]|$)/i.test(v.lang));
+      return enVoices.sort((a, b) => {
+        const score = (v) =>
+          (/natural/i.test(v.name) ? 100 : 0) +
+          (/online/i.test(v.name) ? 75 : 0) +
+          (/aria|jenny|guy|christopher|ryan|sonia/i.test(v.name) ? 45 : 0) +
+          (!v.localService ? 15 : 0);
         return score(b) - score(a);
       });
     }
@@ -375,8 +381,12 @@
       const mySeq = speechSessionSeq;
       const curItem = itemRef || pool[idx];
       const persona = getCallPartnerPersona(curItem);
-      const normalized = humanizeTextForSpeech(text);
-      if (!normalized) return;
+      const rawClean = String(text || "").replace(/[*_`#]/g, "").replace(/\s+/g, " ").trim();
+      const segments =
+        window.SimetaAI && typeof window.SimetaAI.prepareSpeechSegments === "function"
+          ? window.SimetaAI.prepareSpeechSegments(rawClean)
+          : [{ lang: "id", raw: rawClean, spoken: humanizeTextForSpeech(rawClean, "id") }];
+      if (!segments.length) return;
 
       // Pause live mic capture cleanly while partner speaks so speaker sound does not echo into transcript
       stopAutoCallListening(false);
@@ -400,45 +410,56 @@
           finishSpeaking();
           return;
         }
-        let chosen = null;
+        const enVoices = getEnglishVoices();
+        let chosenId = null;
         if (selectedVoiceName && selectedVoiceName !== "__cloud_neural__" && selectedVoiceName !== "__studio_proxy__") {
-          chosen = voices.find((v) => v.name === selectedVoiceName) || null;
+          chosenId = voices.find((v) => v.name === selectedVoiceName) || null;
         }
-        if (!chosen && voices.length > 0) {
+        if (!chosenId && voices.length > 0) {
           const neuralList = voices.filter(isTrueNeuralOsVoice);
           const candidatePool = neuralList.length > 0 ? neuralList : voices;
           const genderMatch = candidatePool.find((v) =>
             persona.gender === "male" ? /ardi|male|pria/i.test(v.name) : /gadis|female|wanita/i.test(v.name)
           );
-          chosen = genderMatch || candidatePool[0];
+          chosenId = genderMatch || candidatePool[0];
+        }
+        let chosenEn = null;
+        if (enVoices.length > 0) {
+          const neuralEn = enVoices.filter(isTrueNeuralOsVoice);
+          const enPool = neuralEn.length > 0 ? neuralEn : enVoices;
+          chosenEn =
+            enPool.find((v) =>
+              persona.gender === "male" ? /guy|christopher|ryan|andrew|eric|male/i.test(v.name) : /aria|jenny|sonia|ava|female/i.test(v.name)
+            ) || enPool[0];
         }
 
-        // Group adjacent short sentences up to ~220 chars to eliminate inter-utterance robotic pauses
-        const rawSentences = normalized.match(/[^.!?]+[.!?]*/g) || [normalized];
+        // Group adjacent same-language segments up to ~220 chars to prevent choppy pauses
         const grouped = [];
-        let gBuf = "";
-        rawSentences.forEach((s) => {
-          const clean = s.trim();
-          if (!clean) return;
-          if (gBuf && (gBuf + " " + clean).length > 220) {
-            grouped.push(gBuf);
-            gBuf = clean;
+        let curGrp = null;
+        segments.forEach((seg) => {
+          const txtSeg = (seg.spoken || "").trim();
+          if (!txtSeg) return;
+          if (curGrp && curGrp.lang === seg.lang && (curGrp.text + " " + txtSeg).length <= 220) {
+            curGrp.text += " " + txtSeg;
           } else {
-            gBuf = gBuf ? gBuf + " " + clean : clean;
+            if (curGrp) grouped.push(curGrp);
+            curGrp = { lang: seg.lang, text: txtSeg };
           }
         });
-        if (gBuf) grouped.push(gBuf);
+        if (curGrp) grouped.push(curGrp);
 
         let remaining = grouped.length;
         if (remaining === 0) {
           finishSpeaking();
           return;
         }
-        const useNeuralProsody = isTrueNeuralOsVoice(chosen);
-        grouped.forEach((chunkText) => {
-          const utt = new SpeechSynthesisUtterance(chunkText);
-          utt.lang = "id-ID";
-          if (chosen) utt.voice = chosen;
+        grouped.forEach((blk) => {
+          const utt = new SpeechSynthesisUtterance(blk.text);
+          const isEn = blk.lang === "en";
+          const voiceObj = isEn ? chosenEn || chosenId : chosenId;
+          utt.lang = isEn ? "en-US" : "id-ID";
+          if (voiceObj) utt.voice = voiceObj;
+          const useNeuralProsody = isTrueNeuralOsVoice(voiceObj);
           utt.rate = useNeuralProsody ? 1.02 : 1.0;
           utt.pitch = useNeuralProsody ? 1.0 : persona.gender === "male" ? 0.98 : 1.02;
           utt.onend = () => {
@@ -457,38 +478,14 @@
 
       const playPrebufferedCloudWaveNet = (voices) => {
         if (mySeq !== speechSessionSeq) return;
-        const rawSentences = normalized.match(/[^.!?]+[.!?]*/g) || [normalized];
-        const chunks = [];
-        rawSentences.forEach((s) => {
-          const trimmed = s.trim();
-          if (!trimmed) return;
-          if (trimmed.length <= 180) {
-            chunks.push(trimmed);
-          } else {
-            const parts = trimmed.split(/,\s*/);
-            let buf = "";
-            parts.forEach((p) => {
-              if ((buf + ", " + p).length > 175 && buf) {
-                chunks.push(buf);
-                buf = p;
-              } else {
-                buf = buf ? buf + ", " + p : p;
-              }
-            });
-            if (buf) chunks.push(buf);
-          }
-        });
-        if (!chunks.length) {
-          finishSpeaking();
-          return;
-        }
 
-        // Pre-allocate Audio objects so next sentence begins loading while previous sentence plays (zero choppy gap)
-        const preloaded = chunks.map((chunk, i) => {
+        // Pre-allocate Audio objects using per-segment detected language (id vs en)
+        const preloaded = segments.map((seg, i) => {
           const a = new Audio();
           a.preload = i < 3 ? "auto" : "metadata";
           a.referrerPolicy = "no-referrer";
-          a.src = `https://translate.google.com/translate_tts?ie=UTF-8&tl=id&client=tw-ob&q=${encodeURIComponent(chunk)}`;
+          const tl = seg.lang === "en" ? "en" : "id";
+          a.src = `https://translate.google.com/translate_tts?ie=UTF-8&tl=${tl}&client=tw-ob&q=${encodeURIComponent(seg.spoken)}`;
           a.playbackRate = 1.02;
           if (i < 2) {
             try { a.load(); } catch {}
@@ -537,10 +534,10 @@
         const manualOsSelected =
           selectedVoiceName && selectedVoiceName !== "__cloud_neural__" && selectedVoiceName !== "__studio_proxy__";
 
-        // 1. Optional Studio Human Voice via Proxy /tts (when deployed on Cloudflare Worker)
+        // 1. Optional Studio Human Voice via Proxy /tts (natively handles ID + EN + Corporate!)
         if (!manualOsSelected && selectedVoiceName !== "__cloud_neural__" && navigator.onLine && window.SimetaAI && typeof window.SimetaAI.synthesizeHumanSpeech === "function") {
           const studio = await window.SimetaAI.synthesizeHumanSpeech({
-            text: normalized,
+            text: rawClean,
             gender: persona.gender,
             partnerName: persona.personName
           });
@@ -567,13 +564,13 @@
           }
         }
 
-        // 2. Microsoft Edge True Online Neural Voices (Ardi / Gadis Natural) OR user-picked OS voice
+        // 2. Microsoft Edge True Online Neural Voices (Ardi / Gadis + Jenny/Guy) OR user-picked OS voice
         if (manualOsSelected || (selectedVoiceName === "" && hasTrueNeural)) {
           speakWithWebSpeech(voices);
           return;
         }
 
-        // 3. Zero-Gap Pre-Buffered Cloud Indonesian WaveNet TTS (default on Chrome where OS voices are robotic!)
+        // 3. Zero-Gap Pre-Buffered Bilingual Cloud WaveNet TTS (id vs en per sentence + corporate phonetics)
         if (navigator.onLine) {
           playPrebufferedCloudWaveNet(voices);
           return;
@@ -617,8 +614,10 @@
     async function commitCallTurn(textToSend, itemRef) {
       const curItem = itemRef || pool[idx];
       const persona = getCallPartnerPersona(curItem);
-      const txt = String(textToSend || "").trim();
+      const rawTxt = String(textToSend || "").trim();
+      const txt = cleanSpeechText(rawTxt, curItem);
       if (txt.length < 4) return false;
+      const userProfile = detectSpeechLang(txt);
 
       clearCallIdleReminder();
       ws.callIdleNudgeCount = 0;
@@ -631,7 +630,7 @@
       liveInterimBuffer = "";
       ws.callResponse = "";
 
-      ws.callTranscript.push({ speaker: "Anda", text: txt });
+      ws.callTranscript.push({ speaker: "Anda", text: txt, langLabel: userProfile.shortLabel });
       ws.callThinking = true;
       if (activeMod === "call") draw();
 
@@ -662,7 +661,8 @@
         ws.callThinking = false;
       }
 
-      ws.callTranscript.push({ speaker: persona.fullLabel, text: reply });
+      const replyProfile = detectSpeechLang(reply);
+      ws.callTranscript.push({ speaker: persona.fullLabel, text: reply, langLabel: replyProfile.shortLabel });
 
       if (activeMod === "call") {
         draw();
@@ -671,8 +671,9 @@
       return true;
     }
 
-    function renderLiveSpeechPreviewInDom() {
-      const combined = `${liveFinalBuffer} ${liveInterimBuffer}`.replace(/\s+/g, " ").trim();
+    function renderLiveSpeechPreviewInDom(itemRef) {
+      const combinedRaw = `${liveFinalBuffer} ${liveInterimBuffer}`.replace(/\s+/g, " ").trim();
+      const combined = cleanSpeechText(combinedRaw, itemRef);
       if (combined) {
         ws.callResponse = combined;
       }
@@ -682,9 +683,12 @@
       }
       const liveBubble = document.getElementById("callLiveSpeechBubble");
       const liveText = document.getElementById("callLiveSpeechText");
+      const liveLang = document.getElementById("callLiveLangTag");
       const tBox = document.getElementById("callTranscriptBox");
       if (liveBubble && liveText) {
         if (combined) {
+          const prof = detectSpeechLang(combined);
+          if (liveLang) liveLang.textContent = `🌐 ${prof.label}`;
           liveBubble.style.display = "block";
           liveText.textContent = combined + (liveInterimBuffer ? " ..." : "");
           if (tBox) tBox.scrollTop = tBox.scrollHeight;
@@ -703,7 +707,7 @@
       if (SR && !callSpeechRec && !isCallMicMuted && !isPartnerSpeaking && ws.callStarted) {
         try {
           const rec = new SR();
-          rec.lang = "id-ID";
+          rec.lang = selectedSttLang || "id-ID";
           rec.continuous = true;
           rec.interimResults = true;
 
@@ -716,19 +720,20 @@
             for (let i = ev.resultIndex; i < ev.results.length; i++) {
               const seg = ev.results[i][0].transcript;
               if (ev.results[i].isFinal) {
-                liveFinalBuffer = (liveFinalBuffer ? liveFinalBuffer + " " : "") + seg.trim();
+                const normalizedFinal = cleanSpeechText(seg, curItem);
+                liveFinalBuffer = cleanSpeechText(`${liveFinalBuffer} ${normalizedFinal}`, curItem);
               } else {
                 interim += seg;
               }
             }
-            liveInterimBuffer = interim.trim();
-            renderLiveSpeechPreviewInDom();
+            liveInterimBuffer = cleanSpeechText(interim, curItem);
+            renderLiveSpeechPreviewInDom(curItem);
 
             if (silenceCommitTimer) clearTimeout(silenceCommitTimer);
-            const currentSpoken = `${liveFinalBuffer} ${liveInterimBuffer}`.replace(/\s+/g, " ").trim();
+            const currentSpoken = cleanSpeechText(`${liveFinalBuffer} ${liveInterimBuffer}`, curItem);
             if (currentSpoken.length >= 12) {
               silenceCommitTimer = setTimeout(() => {
-                const finalReady = `${liveFinalBuffer} ${liveInterimBuffer}`.replace(/\s+/g, " ").trim();
+                const finalReady = cleanSpeechText(`${liveFinalBuffer} ${liveInterimBuffer}`, curItem);
                 if (ws.callStarted && !isPartnerSpeaking && !isCallMicMuted && finalReady.length >= 12) {
                   commitCallTurn(finalReady, curItem);
                 }
@@ -853,12 +858,15 @@
       const curItem = itemRef || pool[idx];
       clearCallIdleReminder();
       // Commit any remaining uncommitted spoken words before hanging up
-      const pending = `${liveFinalBuffer} ${liveInterimBuffer}`.replace(/\s+/g, " ").trim() || (ws.callResponse || "").trim();
+      const rawPending = `${liveFinalBuffer} ${liveInterimBuffer}`.replace(/\s+/g, " ").trim() || (ws.callResponse || "").trim();
+      const pending = cleanSpeechText(rawPending, curItem);
       if (pending.length >= 6) {
         const persona = getCallPartnerPersona(curItem);
-        ws.callTranscript.push({ speaker: "Anda", text: pending });
+        const pendingProf = detectSpeechLang(pending);
+        ws.callTranscript.push({ speaker: "Anda", text: pending, langLabel: pendingProf.shortLabel });
         const userTurnCount = ws.callTranscript.filter((t) => t.speaker === "Anda").length;
-        ws.callTranscript.push({ speaker: persona.fullLabel, text: buildHumanCallReply(curItem, pending, userTurnCount) });
+        const closeReply = buildHumanCallReply(curItem, pending, userTurnCount);
+        ws.callTranscript.push({ speaker: persona.fullLabel, text: closeReply, langLabel: detectSpeechLang(closeReply).shortLabel });
         liveFinalBuffer = "";
         liveInterimBuffer = "";
         ws.callResponse = "";
@@ -1920,10 +1928,10 @@
                        </div>`
                     : ""
                 }
-                <div style="margin-top:10px;text-align:center;">
-                  <select id="voiceSelect" class="select-input" style="min-width:240px;padding:5px 10px;font-size:11.5px;background:rgba(255,255,255,0.12);color:#e2e8f0;border-color:rgba(255,255,255,0.22);">
-                    <option value="" style="color:#0f172a;" ${selectedVoiceName === "" ? "selected" : ""}>Suara: Otomatis Paling Natural (${persona.personName})</option>
-                    <option value="__cloud_neural__" style="color:#0f172a;" ${selectedVoiceName === "__cloud_neural__" ? "selected" : ""}>Suara: Cloud Neural Indonesia (WaveNet ID)</option>
+                <div style="margin-top:10px;display:flex;gap:6px;justify-content:center;flex-wrap:wrap;">
+                  <select id="voiceSelect" class="select-input" style="min-width:225px;padding:5px 10px;font-size:11.5px;background:rgba(255,255,255,0.12);color:#e2e8f0;border-color:rgba(255,255,255,0.22);">
+                    <option value="" style="color:#0f172a;" ${selectedVoiceName === "" ? "selected" : ""}>Suara AI: Otomatis Dwibahasa (${persona.personName})</option>
+                    <option value="__cloud_neural__" style="color:#0f172a;" ${selectedVoiceName === "__cloud_neural__" ? "selected" : ""}>Suara AI: Cloud WaveNet (ID + EN)</option>
                     ${voices
                       .map(
                         (v) =>
@@ -1931,12 +1939,16 @@
                       )
                       .join("")}
                   </select>
-                  ${
-                    !voices.some(isTrueNeuralOsVoice)
-                      ? `<div style="font-size:10.5px;color:#cbd5e1;margin-top:5px;line-height:1.35;">Menggunakan Cloud WaveNet ID. Untuk suara Pria/Wanita paling realistis, buka di <strong>Microsoft Edge</strong> (Ardi/Gadis Natural) atau aktifkan endpoint <code>/tts</code> di AI Proxy.</div>`
-                      : ""
-                  }
+                  <select id="sttLangSelect" class="select-input" style="min-width:215px;padding:5px 10px;font-size:11.5px;background:rgba(255,255,255,0.12);color:#e2e8f0;border-color:rgba(255,255,255,0.22);" title="Bahasa pengenalan suara mikrofon">
+                    <option value="id-ID" style="color:#0f172a;" ${selectedSttLang === "id-ID" ? "selected" : ""}>🎙️ Dengar: Auto (ID + EN + Korporat)</option>
+                    <option value="en-US" style="color:#0f172a;" ${selectedSttLang === "en-US" ? "selected" : ""}>🎙️ Dengar: English Penuh (en-US)</option>
+                  </select>
                 </div>
+                ${
+                  !voices.some(isTrueNeuralOsVoice)
+                    ? `<div style="font-size:10.5px;color:#cbd5e1;margin-top:5px;line-height:1.35;text-align:center;">Deteksi bahasa aktif: <strong>Indonesia, English, Campuran &amp; Korporat (PIC/SLA/Timeline)</strong> • Suara neural Microsoft paling jernih di <strong>Edge</strong> atau Proxy <code>/tts</code>.</div>`
+                    : `<div style="font-size:10.5px;color:#86efac;margin-top:5px;line-height:1.35;text-align:center;">✨ Neural Dwibahasa Aktif (Indonesia + English + Istilah Rapat Korporat)</div>`
+                }
               </div>
             </div>
 
@@ -1944,7 +1956,7 @@
               <div class="card" style="padding:16px;margin-bottom:12px;">
                 <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;gap:8px;flex-wrap:wrap;">
                   <h4 style="color:var(--primary);margin:0;">Live Call Transcript</h4>
-                  <span style="font-size:11.5px;color:var(--text-muted);font-weight:600;">Kontrol Mic ON/OFF di kiri atau ketik langsung • Pengingat diam aktif otomatis</span>
+                  <span style="font-size:11.5px;color:var(--text-muted);font-weight:600;">Paham ID, English, Campuran &amp; Istilah Rapat • Pengingat diam aktif</span>
                 </div>
 
                 <div id="callAutoMicBadge" class="call-live-status ${
@@ -1963,8 +1975,9 @@
 
                 <div class="chat-box" id="callTranscriptBox" style="max-height:280px;background:#f8fafc;margin-top:10px;">
                   ${ws.callTranscript
-                    .map(
-                      (t) => `
+                    .map((t) => {
+                      const lbl = t.langLabel || (t.text ? detectSpeechLang(t.text).shortLabel : "");
+                      return `
                     <div style="padding:10px 12px;background:${
                       t.speaker === "Anda"
                         ? "linear-gradient(135deg,#eff6ff 0%,#dbeafe 100%)"
@@ -1976,20 +1989,26 @@
                     };font-size:13px;line-height:1.55;">
                       <div style="font-weight:800;color:${
                         t.speaker === "Anda" ? "var(--accent)" : t.isReminder ? "#b45309" : "var(--primary)"
-                      };margin-bottom:3px;font-size:11.5px;display:flex;justify-content:space-between;gap:8px;">
+                      };margin-bottom:3px;font-size:11.5px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;">
                         <span>${t.speaker}</span>
-                        ${t.isReminder ? `<span style="font-size:10.5px;font-weight:700;">⏰ Menunggu Respon</span>` : ""}
+                        <span style="display:inline-flex;gap:5px;align-items:center;">
+                          ${lbl ? `<span style="font-size:10px;padding:1px 6px;border-radius:999px;background:rgba(15,23,42,0.07);color:#334155;font-weight:700;">🌐 ${lbl}</span>` : ""}
+                          ${t.isReminder ? `<span style="font-size:10.5px;font-weight:700;">⏰ Menunggu Respon</span>` : ""}
+                        </span>
                       </div>
                       <div class="chat-msg-text">${t.text}</div>
                     </div>
-                  `
-                    )
+                  `;
+                    })
                     .join("")}
                   <div id="callLiveSpeechBubble" style="display:${
                     liveFinalBuffer || liveInterimBuffer ? "block" : "none"
                   };padding:10px 12px;background:#fff7ed;border-radius:10px;border:1.5px dashed #fb923c;font-size:13px;line-height:1.55;">
-                    <div style="font-weight:800;color:#ea580c;margin-bottom:3px;font-size:11.5px;">🎙️ Anda (sedang berbicara — klik Mic OFF atau beri jeda 2 detik untuk mengirim)...</div>
-                    <div id="callLiveSpeechText" class="chat-msg-text" style="color:#0f172a;">${`${liveFinalBuffer} ${liveInterimBuffer}`.trim()}</div>
+                    <div style="font-weight:800;color:#ea580c;margin-bottom:3px;font-size:11.5px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+                      <span>🎙️ Anda (sedang berbicara — klik Mic OFF atau jeda 2 dtk)...</span>
+                      <span id="callLiveLangTag" style="font-size:10px;padding:1px 6px;border-radius:999px;background:rgba(234,88,12,0.12);color:#c2410c;">🌐 ${(liveFinalBuffer || liveInterimBuffer) ? detectSpeechLang(`${liveFinalBuffer} ${liveInterimBuffer}`).label : "Auto ID/EN/Korporat"}</span>
+                    </div>
+                    <div id="callLiveSpeechText" class="chat-msg-text" style="color:#0f172a;">${cleanSpeechText(`${liveFinalBuffer} ${liveInterimBuffer}`, item)}</div>
                   </div>
                 </div>
 
@@ -2409,6 +2428,18 @@
           const lastPartnerText =
             partnerMsgs.length > 0 ? partnerMsgs[partnerMsgs.length - 1].text : buildHumanCallOpening(item);
           speakIndonesian(lastPartnerText, item);
+        });
+      }
+
+      const sttSel = document.getElementById("sttLangSelect");
+      if (sttSel) {
+        sttSel.addEventListener("change", (e) => {
+          selectedSttLang = e.target.value || "id-ID";
+          if (ws.callStarted && !isCallMicMuted && !isPartnerSpeaking) {
+            stopAutoCallListening(false);
+            startAutoCallListening(item);
+          }
+          draw();
         });
       }
 
