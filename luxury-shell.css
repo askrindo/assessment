@@ -402,10 +402,14 @@ html {
   align-items: center;
   gap: 8px;
   margin-bottom: 8px;
+  max-width: 100%;
+  min-width: 0;
+  overflow: hidden;
 }
 
 .ov-toc-carousel .ov-toc-strip {
   flex: 1;
+  min-width: 0;
   display: flex;
   align-items: center;
   gap: 8px;

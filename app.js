@@ -759,7 +759,7 @@
               `
                   : `
                 <div style="display:flex;flex-direction:column;gap:11px;">
-                  <div class="grid-2" style="gap:10px;grid-template-columns:1fr 1fr;">
+                  <div class="grid-2 ent-reg-grid" style="gap:10px;">
                     <div>
                       <label class="ent-field-label" for="regNip">NIP / NPP Pegawai</label>
                       <input type="text" id="regNip" name="simeta_reg_nip" class="select-input" style="width:100%;height:42px;min-width:0;" placeholder="Contoh: 19900123" autocomplete="off" readonly onfocus="this.removeAttribute('readonly')" />
@@ -769,7 +769,7 @@
                       <input type="text" id="regName" name="simeta_reg_fullname" class="select-input" style="width:100%;height:42px;min-width:0;" placeholder="Nama lengkap" autocomplete="off" readonly onfocus="this.removeAttribute('readonly')" />
                     </div>
                   </div>
-                  <div class="grid-2" style="gap:10px;grid-template-columns:1fr 1fr;">
+                  <div class="grid-2 ent-reg-grid" style="gap:10px;">
                     <div>
                       <label class="ent-field-label" for="regGrade">Level / Grade</label>
                       <select id="regGrade" class="select-input" style="width:100%;height:42px;min-width:0;">
@@ -1101,7 +1101,7 @@
       <section class="exec-config-ribbon">
         <div class="exec-config-left">
           <span class="exec-config-label">${ic("sliders", 15)} Konfigurasi Sesi:</span>
-          <select id="unitSelect" class="select-input" style="height:36px;font-size:12.5px;min-width:240px;">
+          <select id="unitSelect" class="select-input" style="height:36px;font-size:12.5px;min-width:0;width:100%;max-width:260px;">
             ${renderUnitOptions(state.unitFilter, true, isBod5Only)}
           </select>
           <div class="exec-seg-mode" role="group" aria-label="Mode Waktu">

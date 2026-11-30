@@ -1538,7 +1538,7 @@
               <span>Docs</span>
               <span class="rail-badge ${docDone ? "done" : ""}">${docDone ? "✓" : "4"}</span>
             </button>
-            <div style="margin-top:auto;padding-top:12px;border-top:1px solid rgba(255,255,255,0.12);display:flex;flex-direction:column;gap:8px;width:100%;">
+            <div class="portrai-rail-divider" style="margin-top:auto;padding-top:12px;border-top:1px solid rgba(255,255,255,0.12);display:flex;flex-direction:column;gap:8px;width:100%;">
               <button class="rail-btn" type="button" id="btnRailOverview" title="Buka Latar Belakang Perusahaan (${activeCo.name} & 3 Perusahaan Lainnya)">
                 <span class="rail-icon">📖</span>
                 <span>Profil</span>
@@ -1645,7 +1645,7 @@
             <h2 style="font-size:22px;color:var(--primary);font-weight:800;">Welcome, ${simRole}</h2>
           </div>
 
-          <div class="grid-2" style="grid-template-columns:1.25fr 0.85fr;align-items:start;">
+          <div class="grid-2 portrai-home-grid" style="align-items:start;">
             <div class="card" style="padding:0;overflow:hidden;margin-bottom:0;">
               <div style="background:linear-gradient(135deg,#002B49,#0A3D62);color:#fff;padding:12px 16px;font-weight:700;font-size:13.5px;display:flex;justify-content:space-between;">
                 <span>📌 Message from the Executives</span>
@@ -1850,7 +1850,7 @@
         const persona = getCallPartnerPersona(item);
         const voices = getIndonesianVoices();
         return `
-          <div class="grid-2" style="grid-template-columns:1.05fr 0.95fr;align-items:start;">
+          <div class="grid-2 portrai-call-grid" style="align-items:start;">
             <div>
               <div class="call-stage" style="margin-bottom:12px;">
                 <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;gap:8px;flex-wrap:wrap;">
@@ -1929,7 +1929,7 @@
                     : ""
                 }
                 <div style="margin-top:10px;display:flex;gap:6px;justify-content:center;flex-wrap:wrap;">
-                  <select id="voiceSelect" class="select-input" style="min-width:225px;padding:5px 10px;font-size:11.5px;background:rgba(255,255,255,0.12);color:#e2e8f0;border-color:rgba(255,255,255,0.22);">
+                  <select id="voiceSelect" class="select-input" style="width:100%;max-width:290px;min-width:0;padding:5px 10px;font-size:11.5px;background:rgba(255,255,255,0.12);color:#e2e8f0;border-color:rgba(255,255,255,0.22);">
                     <option value="" style="color:#0f172a;" ${selectedVoiceName === "" ? "selected" : ""}>Suara AI: Otomatis Dwibahasa (${persona.personName})</option>
                     <option value="__cloud_neural__" style="color:#0f172a;" ${selectedVoiceName === "__cloud_neural__" ? "selected" : ""}>Suara AI: Cloud WaveNet (ID + EN)</option>
                     ${voices
@@ -1939,7 +1939,7 @@
                       )
                       .join("")}
                   </select>
-                  <select id="sttLangSelect" class="select-input" style="min-width:215px;padding:5px 10px;font-size:11.5px;background:rgba(255,255,255,0.12);color:#e2e8f0;border-color:rgba(255,255,255,0.22);" title="Bahasa pengenalan suara mikrofon">
+                  <select id="sttLangSelect" class="select-input" style="width:100%;max-width:290px;min-width:0;padding:5px 10px;font-size:11.5px;background:rgba(255,255,255,0.12);color:#e2e8f0;border-color:rgba(255,255,255,0.22);" title="Bahasa pengenalan suara mikrofon">
                     <option value="id-ID" style="color:#0f172a;" ${selectedSttLang === "id-ID" ? "selected" : ""}>🎙️ Dengar: Auto (ID + EN + Korporat)</option>
                     <option value="en-US" style="color:#0f172a;" ${selectedSttLang === "en-US" ? "selected" : ""}>🎙️ Dengar: English Penuh (en-US)</option>
                   </select>
@@ -2052,13 +2052,14 @@
           ${
             ws.docView === "files"
               ? `
-            <div style="display:flex;gap:12px;margin-bottom:14px;flex-wrap:wrap;">
-              <div class="rubric-item" style="min-width:130px;text-align:center;">📁 <strong>Company_Overview</strong></div>
-              <div class="rubric-item" style="min-width:130px;text-align:center;">📁 <strong>Project_X</strong></div>
-              <div class="rubric-item" style="min-width:130px;text-align:center;">📁 <strong>Policy_Docs</strong></div>
-              <div class="rubric-item" style="min-width:130px;text-align:center;">📁 <strong>Reports</strong></div>
+            <div class="portrai-folders-grid">
+              <div class="rubric-item" style="text-align:center;">📁 <strong>Company_Overview</strong></div>
+              <div class="rubric-item" style="text-align:center;">📁 <strong>Project_X</strong></div>
+              <div class="rubric-item" style="text-align:center;">📁 <strong>Policy_Docs</strong></div>
+              <div class="rubric-item" style="text-align:center;">📁 <strong>Reports</strong></div>
             </div>
 
+            <div class="mobile-table-wrap">
             <table class="data-table">
               <thead><tr><th>File Name</th><th>Date Created</th><th>Owner</th><th>Location</th><th>Aksi</th></tr></thead>
               <tbody>
@@ -2084,6 +2085,7 @@
                   .join("")}
               </tbody>
             </table>
+            </div>
 
             <div id="docPreviewBox" class="memo-box" style="margin-top:14px;border-left-color:var(--emerald);background:#f0fdf4;">
               <h4>📄 Pratinjau Dokumen: ${opened.name}</h4>
@@ -3095,6 +3097,7 @@
                 <h4>🔬 Matriks Triangulasi Multi-Exercise &amp; STAR</h4>
                 <span style="font-size:11px;color:#64748b;">●● Kuat • ●○ Parsial • ○○ Gap</span>
               </div>
+              <div class="mobile-table-wrap">
               <table class="data-table ai-tri-table">
                 <thead>
                   <tr>
@@ -3128,6 +3131,7 @@
                     .join("")}
                 </tbody>
               </table>
+              </div>
 
               <div class="ai-star-summary">
                 <div style="font-size:12px;font-weight:800;color:#002B49;margin-bottom:8px;">📋 Ekstraksi Bukti STAR Keseluruhan</div>
