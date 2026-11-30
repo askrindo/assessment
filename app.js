@@ -606,6 +606,12 @@
         competencies: dossier.competencies,
         starEvidence: dossier.starEvidence,
         idp: dossier.idp,
+        channelAudit: dossier.channelAudit || [],
+        matchedKeywords: dossier.matchedKeywords || [],
+        missingKeywords: dossier.missingKeywords || [],
+        shortcomings: dossier.shortcomings || [],
+        concreteImprovements: dossier.concreteImprovements || [],
+        tipsAndTricks: dossier.tipsAndTricks || null,
         telemetry: dossier.telemetry,
         strengths: derivedStrengths,
         improvements: derivedImprovements,
@@ -2804,6 +2810,26 @@
     }
 
     startTimer(isFull ? 4500 : 3600, "capTimer", () => {
+      const hasAnyAnswer = drafts.some((d) => String(d || "").trim().length >= 15);
+      if (!hasAnyAnswer) {
+        if (window.SimetaDialog && typeof window.SimetaDialog.alert === "function") {
+          window.SimetaDialog.alert({
+            variant: "warning",
+            icon: "clock",
+            badge: "WAKTU SESI HABIS",
+            title: "Belum Ada Jawaban Tersimpan",
+            message: "Waktu sesi CAP berakhir sebelum ada jawaban yang diisikan. Sesi tidak dikunci dengan nilai 0 sehingga Anda dapat mengulang kembali dari awal.",
+            confirmText: "Kembali ke Lobby"
+          });
+        }
+        if (state.inPreLobby) {
+          state.preFlow.step = "lobby";
+          openPreAssessmentLobby(gradeId);
+        } else {
+          renderHome();
+        }
+        return;
+      }
       finalizeAllCapScores();
       finishedAll = true;
       draw();
@@ -4254,17 +4280,43 @@
 
     // === BANGUN FEEDBACK 100% DARI BUKTI AKTUAL PENGERJAAN PESERTA ===
     const realStrengths = [];
+    const realShortcomings = [];
+    const realConcreteImprovements = [];
+    const workBreakdown = [];
     const realImprovements = [];
     const scenariosCompleted = [];
+    let combinedTips = null;
+    const potraiAudits = [];
 
-    // 1. Analisis Aktual Simulasi PortrAI
+    // 1. Analisis Aktual Simulasi PortrAI / Virtual Office
     if (Array.isArray(res.potraiTelemetry) && res.potraiTelemetry.length > 0) {
       res.potraiTelemetry.filter(Boolean).forEach((t) => {
         if (t.scenarioTitle) {
           scenariosCompleted.push({ id: t.scenarioId || "", title: t.scenarioTitle });
           markThemeCompleted({ id: t.scenarioId || "", title: t.scenarioTitle });
         }
+        const pt = t.telemetry || {};
+        workBreakdown.push({
+          item: `Virtual Office — ${t.scenarioTitle || "Simulasi Kasus"}`,
+          score: typeof t.score === "number" ? t.score : null,
+          detail: `Email: ${pt.emailsSentCount ?? "-"}/2 • Chat: ${pt.chatContactsReplied ?? "-"}/${pt.chatTotalContacts ?? "-"} (Trust ${pt.overallTrust ?? "-"}%) • Call: ${pt.callHandled ? `${pt.callTurns || 1} giliran` : "Belum"} • Docs: ${pt.docParts ?? "-"}/3 bagian • ${pt.totalWords ?? 0} kata`,
+          status: t.compositeBars ? `BARS ${Number(t.compositeBars).toFixed(2)}/5.0` : "Selesai"
+        });
+        if (Array.isArray(t.channelAudit) && t.channelAudit.length) {
+          potraiAudits.push(t);
+        }
         (t.strengths || []).forEach((s) => realStrengths.push(`[Virtual Office] <strong>${s.area}:</strong> ${s.detail}`));
+        if (Array.isArray(t.shortcomings) && t.shortcomings.length) {
+          t.shortcomings.forEach((sc) => realShortcomings.push(`[Virtual Office] ${sc}`));
+        } else {
+          (t.improvements || []).forEach((im) => realShortcomings.push(`[Virtual Office] <strong>${im.area}:</strong> ${im.detail}`));
+        }
+        if (Array.isArray(t.concreteImprovements) && t.concreteImprovements.length) {
+          t.concreteImprovements.forEach((ci) => realConcreteImprovements.push(ci));
+        }
+        if (Array.isArray(t.tipsAndTricks)) {
+          combinedTips = t.tipsAndTricks;
+        }
         (t.improvements || []).forEach((im) => realImprovements.push(`[Virtual Office] <strong>${im.area}:</strong> ${im.detail}`));
       });
     }
@@ -4272,12 +4324,22 @@
     // 2. Analisis Aktual Career Achievement Portfolio (CAP)
     if (Array.isArray(res.capTelemetry) && res.capTelemetry.length > 0) {
       const capItems = res.capTelemetry.filter(Boolean);
-      const avgCapWords = Math.round(capItems.reduce((a, c) => a + c.words, 0) / capItems.length);
+      const avgCapWords = Math.round(capItems.reduce((a, c) => a + (c.words || 0), 0) / capItems.length);
       const fpOk = capItems.filter((c) => c.hasFirstPerson).length;
       const numOk = capItems.filter((c) => c.hasNumbers).length;
       const resOk = capItems.filter((c) => c.hasResultWord).length;
       const noNumComps = capItems.filter((c) => !c.hasNumbers).map((c) => c.competency);
       const noFpComps = capItems.filter((c) => !c.hasFirstPerson).map((c) => c.competency);
+      const noResComps = capItems.filter((c) => !c.hasResultWord).map((c) => c.competency);
+
+      capItems.forEach((c, idx) => {
+        workBreakdown.push({
+          item: `CAP Soal ${idx + 1}: ${c.competency}`,
+          score: typeof c.score === "number" ? c.score : 0,
+          detail: `${c.words || 0} kata • Peran 'Saya': ${c.hasFirstPerson ? "✓" : "✗"} • Angka/Metrik: ${c.hasNumbers ? "✓" : "✗"} • Dampak Hasil: ${c.hasResultWord ? "✓" : "✗"}`,
+          status: (c.score || 0) >= 80 ? "Kuat" : (c.score || 0) >= 70 ? "Memadai" : (c.score || 0) > 0 ? "Perlu Penguatan" : "Belum Terjawab"
+        });
+      });
 
       if (avgCapWords >= 60 && fpOk === capItems.length && numOk === capItems.length) {
         realStrengths.push(
@@ -4285,26 +4347,31 @@
         );
       } else {
         if (avgCapWords >= 50) {
-          realStrengths.push(`[CAP] <strong>Elaborasi Cerita Baik:</strong> Rata-rata panjang jawaban Anda ${avgCapWords} kata per pertanyaan.`);
+          realStrengths.push(`[CAP] <strong>Elaborasi Cerita Baik:</strong> Rata-rata panjang jawaban Anda ${avgCapWords} kata per pertanyaan${fpOk === capItems.length ? " dengan peran pribadi ('Saya') yang jelas." : "."}`);
         } else {
-          realImprovements.push(
-            `[CAP] <strong>Jawaban Terlalu Singkat (Rata-rata ${avgCapWords} kata):</strong> Perdalam alur Situasi → Peran → Langkah Nyata → Hasil (idealnya minimal 70–100 kata per kasus) agar bukti perilaku mudah dinilai asesor.`
-          );
+          const msg = `[CAP] <strong>Jawaban Terlalu Singkat (Rata-rata ${avgCapWords} kata):</strong> Perdalam alur Situasi → Peran → Langkah Nyata → Hasil (minimal 90–120 kata per soal) agar bukti BARS mudah diverifikasi asesor.`;
+          realShortcomings.push(msg);
+          realImprovements.push(msg);
         }
         if (fpOk < capItems.length) {
-          realImprovements.push(
-            `[CAP] <strong>Kepemilikan Tindakan ("Saya") Kurang Tegas (${fpOk}/${capItems.length}):</strong> Pada kompetensi <em>${noFpComps.join(", ")}</em>, perjelas kontribusi pribadi Anda dengan kata "Saya...", bukan hanya "Kami/Tim".`
-          );
+          const msg = `[CAP] <strong>Kepemilikan Tindakan ("Saya") Kurang Tegas (${fpOk}/${capItems.length}):</strong> Pada kompetensi <em>${noFpComps.join(", ")}</em>, masih dominan kata 'kami/tim' dibanding kontribusi keputusan pribadi ("Saya mengambil langkah...").`;
+          realShortcomings.push(msg);
+          realImprovements.push(msg);
         }
         if (numOk < capItems.length) {
-          realImprovements.push(
-            `[CAP] <strong>Angka Dampak Terukur Belum Lengkap (${numOk}/${capItems.length}):</strong> Pada kompetensi <em>${noNumComps.join(", ")}</em>, belum ada angka konkret (%, Rp, target hari SLA, jumlah proyek).`
-          );
+          const msg = `[CAP] <strong>Angka Dampak Terukur Belum Ada (${numOk}/${capItems.length}):</strong> Kompetensi <em>${noNumComps.join(", ")}</em> belum mencantumkan metrik kuantitatif (%, Rp, target hari SLA, atau jumlah proyek).`;
+          realShortcomings.push(msg);
+          realImprovements.push(msg);
+          realConcreteImprovements.push({
+            area: `CAP — Kuantifikasi Hasil (${noNumComps.slice(0, 2).join(", ")})`,
+            fix: "Tutup setiap cerita CAP dengan perbandingan Before → After dalam angka nyata (persentase penurunan/kenaikan, rupiah, atau durasi SLA).",
+            example: "Contoh Level 5: \"Hasilnya, proses verifikasi klaim turun dari 12 hari menjadi 4 hari (percepatan 67%), rasio tunggakan berkurang Rp 1,4 Miliar, dan skor kepuasan mitra naik menjadi 94%.\""
+          });
         }
         if (resOk < capItems.length) {
-          realImprovements.push(
-            `[CAP] <strong>Penegasan Hasil Akhir (Result):</strong> Pastikan setiap cerita ditutup dengan dampak nyata yang dicapai bagi unit/perusahaan.`
-          );
+          const msg = `[CAP] <strong>Penegasan Hasil Akhir (Result) Belum Eksplisit:</strong> Kompetensi <em>${noResComps.join(", ")}</em> belum menuliskan kalimat dampak bisnis di akhir cerita.`;
+          realShortcomings.push(msg);
+          realImprovements.push(msg);
         }
       }
     }
@@ -4317,34 +4384,61 @@
       const dimAdvice = {
         Openness: "Perkuat keberanian mengajukan inovasi proses, adaptasi teknologi digital, dan alternatif solusi di luar kebiasaan lama.",
         Conscientiousness: "Tingkatkan ketelitian terhadap detail SOP, struktur rencana kerja (PIC & timeline), serta disiplin evaluasi target.",
-        Extraversion: "Perbanyak inisiatif komunikasi proaktif, keberanian memimpin diskusi stakeholder, dan energi dalam menginspirasi tim.",
+        Extraversion: "Perbanyak inisiatif komunikasi proaktif, tampilkan sikap tegas di 15 detik awal panggilan/forum, dan energi dalam menggerakkan tim.",
         Agreeableness: "Perkuat empati saat merespon keluhan, bangun kesepakatan win-win lintas divisi, dan hindari nada terlalu konfrontatif.",
         "Emotional Stability": "Jaga ketenangan saat menerima interupsi/tekanan krisis (terutama saat Call & Chat mendesak) agar keputusan tetap objektif."
       };
+      dimEntries.forEach(([k, v]) => {
+        workBreakdown.push({
+          item: `SIMETA-5P (OCEAN) — ${k}`,
+          score: Number(v) || 0,
+          detail: v >= 78 ? "Modal kekuatan kepribadian kerja yang menonjol" : v >= 65 ? "Berada pada rentang adaptif/seimbang" : "Area fokus penguatan visibilitas perilaku",
+          status: v >= 78 ? "Kuat" : v >= 65 ? "Seimbang" : "Area Fokus"
+        });
+      });
       if (topDim) {
         realStrengths.push(
           `[Personality OCEAN] <strong>Dimensi Paling Menonjol — ${topDim[0]} (${topDim[1]}/100):</strong> Menjadi modal perilaku utama Anda dalam menjalankan peran ${state.selectedGrade}.`
         );
       }
       if (lowDim && lowDim[1] < 80) {
-        realImprovements.push(
-          `[Personality OCEAN] <strong>Area Prioritas Observasi — ${lowDim[0]} (${lowDim[1]}/100):</strong> ${dimAdvice[lowDim[0]] || "Selaraskan konsistensi perilaku dengan tuntutan kompetensi jabatan."}`
-        );
+        const msg = `[Personality OCEAN] <strong>Area Fokus — ${lowDim[0]} (${lowDim[1]}/100):</strong> ${dimAdvice[lowDim[0]] || "Selaraskan konsistensi perilaku dengan tuntutan kompetensi jabatan."}`;
+        realShortcomings.push(msg);
+        realImprovements.push(msg);
+        realConcreteImprovements.push({
+          area: `Keseimbangan Gaya Kepemimpinan — ${lowDim[0]} (${lowDim[1]}/100)`,
+          fix: dimAdvice[lowDim[0]] || "Latih perilaku yang tampak pada dimensi tersebut selama simulasi berlangsung.",
+          example:
+            lowDim[0] === "Extraversion"
+              ? "Saat Call/rapat: Buka pembicaraan dengan keputusan inti lebih dulu sebelum membahas detail teknis, dan akhiri dengan penunjukan PIC serta konfirmasi verbal eksplisit."
+              : "Tunjukkan dimensi ini dalam kalimat aksi Email, Chat, dan Live Call agar kekuatan internal Anda terbaca jelas oleh asesor."
+        });
       }
     }
 
     // 4. Analisis Aktual Case Study (BOD-5)
     if (Array.isArray(res.casestudyTelemetry) && res.casestudyTelemetry.length > 0) {
-      res.casestudyTelemetry.filter(Boolean).forEach((cs) => {
+      res.casestudyTelemetry.filter(Boolean).forEach((cs, idx) => {
+        workBreakdown.push({
+          item: `Case Study #${idx + 1}`,
+          score: typeof cs.score === "number" ? cs.score : null,
+          detail: `${cs.words || 0} kata • Konsep kunci terpenuhi: ${(cs.matchedKeywords || []).length}${(cs.hasVideo || cs.hasAudio) ? ` • Rekaman ${cs.hasVideo ? "Video" : "Audio"}` : ""}`,
+          status: (cs.score || 0) >= 80 ? "Tajam" : "Perlu Pendalaman"
+        });
         if (cs.writtenOnly) {
           if (cs.words >= 60 && cs.matchedKeywords.length >= 5) {
             realStrengths.push(
               `[Case Study] <strong>Analisis Tertulis Kuat (${cs.score}/100):</strong> ${cs.words} kata analisis mencakup ${cs.matchedKeywords.length} konsep kunci (${cs.matchedKeywords.slice(0, 5).join(", ")}).`
             );
           } else {
-            realImprovements.push(
-              `[Case Study] <strong>Kedalaman Analisis Tertulis (${cs.words} kata):</strong> Perdalam akar masalah berbasis data & solusi operasional; aspek yang belum tersentuh: ${(cs.missingKeywords || []).join(", ")}.`
-            );
+            const msg = `[Case Study] <strong>Kedalaman Analisis Tertulis (${cs.words} kata):</strong> Perdalam akar masalah berbasis data & solusi operasional; aspek yang belum tersentuh: ${(cs.missingKeywords || []).join(", ")}.`;
+            realShortcomings.push(msg);
+            realImprovements.push(msg);
+            realConcreteImprovements.push({
+              area: "Case Study — Struktur Analisa 4 Blok",
+              fix: `Lengkapi bagian solusi dengan poin yang belum terbahas: ${(cs.missingKeywords || []).slice(0, 4).join(", ") || "akar masalah, mitigasi risiko, PIC, KPI"}.`,
+              example: "Gunakan urutan: (1) Akar Masalah Berangka → (2) Opsi Keputusan & Trade-off → (3) Mitigasi Kepatuhan/Risiko → (4) PIC + SLA + KPI."
+            });
           }
         } else {
           if (cs.hasVideo || cs.hasAudio) {
@@ -4352,14 +4446,14 @@
               `[Case Study] <strong>Presentasi Asinkron Tercatat:</strong> Anda merekam ${cs.hasVideo ? "Video + Suara" : "Audio"} dengan total ${cs.words} kata analisis & ${cs.matchedKeywords.length} konsep kunci.`
             );
           } else {
-            realImprovements.push(
-              `[Case Study] <strong>Rekaman Presentasi Belum Dilakukan:</strong> Anda hanya mengisi teks (${cs.words} kata) tanpa rekaman video/audio.`
-            );
+            const msg = `[Case Study] <strong>Rekaman Presentasi Belum Dilakukan:</strong> Anda hanya mengisi teks (${cs.words} kata) tanpa rekaman video/audio.`;
+            realShortcomings.push(msg);
+            realImprovements.push(msg);
           }
           if (cs.missingKeywords && cs.missingKeywords.length > 0 && cs.matchedKeywords.length < 5) {
-            realImprovements.push(
-              `[Case Study] <strong>Aspek Analisis yang Belum Disentuh:</strong> Pertimbangkan membahas poin berikut: ${cs.missingKeywords.join(", ")}.`
-            );
+            const msg = `[Case Study] <strong>Aspek Analisis yang Belum Disentuh:</strong> Pertimbangkan membahas poin berikut: ${cs.missingKeywords.join(", ")}.`;
+            realShortcomings.push(msg);
+            realImprovements.push(msg);
           }
         }
       });
@@ -4368,26 +4462,43 @@
     // 5. Analisis Aktual Tes Penalaran Kognitif (SIMETA-Kog) — BOD-5
     if (typeof res.psychometric === "number") {
       const pt = res.psychometricTelemetry;
+      workBreakdown.push({
+        item: "Tes Penalaran Kognitif (SIMETA-Kog)",
+        score: Math.round(res.psychometric),
+        detail: pt ? `${pt.correctCount}/${pt.totalItems} jawaban benar${pt.missedAspects && pt.missedAspects.length ? ` • Keliru pada: ${[...new Set(pt.missedAspects)].join(", ")}` : ""}` : "Tes penalaran berwaktu",
+        status: res.psychometric >= 80 ? "Tinggi" : res.psychometric >= 70 ? "Memadai" : "Perlu Latihan"
+      });
       if (res.psychometric >= 80) {
         realStrengths.push(
           `[SIMETA-Kog] <strong>Ketepatan Kognitif Tinggi (${res.psychometric}/100${pt ? ` • ${pt.correctCount}/${pt.totalItems} benar` : ""}):</strong> Logika analitis, numerik efisiensi, dan ketelitian data sudah sangat siap.`
         );
       } else {
-        realImprovements.push(
-          `[SIMETA-Kog] <strong>Akurasi Kognitif Perlu Ditingkatkan (${res.psychometric}/100${pt ? ` • ${pt.correctCount}/${pt.totalItems} benar` : ""}):</strong>${pt && pt.missedAspects && pt.missedAspects.length ? ` Aspek yang masih keliru: <em>${[...new Set(pt.missedAspects)].join(", ")}</em>.` : " Latih ketelitian membaca angka, pola deret, dan manajemen waktu."}`
-        );
+        const msg = `[SIMETA-Kog] <strong>Akurasi Kognitif Perlu Ditingkatkan (${res.psychometric}/100${pt ? ` • ${pt.correctCount}/${pt.totalItems} benar` : ""}):</strong>${pt && pt.missedAspects && pt.missedAspects.length ? ` Aspek yang masih keliru: <em>${[...new Set(pt.missedAspects)].join(", ")}</em>.` : " Latih ketelitian membaca angka, pola deret, dan manajemen waktu."}`;
+        realShortcomings.push(msg);
+        realImprovements.push(msg);
+        realConcreteImprovements.push({
+          area: "Kecepatan & Ketelitian Penalaran Kognitif",
+          fix: "Gunakan batas maksimal 60 detik per soal; lewati sementara soal hitungan panjang dan amankan seluruh soal logika verbal lebih dulu.",
+          example: "Cek satuan angka (Juta vs Miliar, % YoY vs % QoQ) sebelum memilih opsi jawaban."
+        });
       }
     }
 
     // 6. Analisis Aktual Tes Motivasi & Nilai Kerja (SIMETA-MV) — BOD-5
     if (res.moveTelemetry) {
+      workBreakdown.push({
+        item: "Tes Motivasi & Nilai Kerja (SIMETA-MV)",
+        score: typeof res.move === "number" ? Math.round(res.move) : null,
+        detail: `Pendorong utama: ${res.moveTelemetry.topDriver}${res.moveTelemetry.lowDriver ? ` • Area penguatan: ${res.moveTelemetry.lowDriver}` : ""}`,
+        status: "Profil Terbentuk"
+      });
       realStrengths.push(
         `[SIMETA-MV] <strong>Pendorong Motivasi Utama:</strong> ${res.moveTelemetry.topDriver} — selaraskan peran kerja harian dengan nilai ini agar energi kerja tetap optimal.`
       );
       if (res.moveTelemetry.lowDriver) {
-        realImprovements.push(
-          `[SIMETA-MV] <strong>Area Penguatan Nilai Kerja:</strong> ${res.moveTelemetry.lowDriver} — bangun kebiasaan positif pada dimensi ini untuk menunjang 10 Kompetensi IFG BOD-5.`
-        );
+        const msg = `[SIMETA-MV] <strong>Area Penguatan Nilai Kerja:</strong> ${res.moveTelemetry.lowDriver} — bangun kebiasaan positif pada dimensi ini untuk menunjang 10 Kompetensi IFG BOD-5.`;
+        realShortcomings.push(msg);
+        realImprovements.push(msg);
       }
     }
 
@@ -4395,33 +4506,76 @@
     if (res.presentationTelemetry) {
       const pr = res.presentationTelemetry;
       const ai = pr.aiMetrics || {};
+      workBreakdown.push({
+        item: "Self-Presentation (Paparan Eksekutif)",
+        score: typeof pr.score === "number" ? Math.round(pr.score) : null,
+        detail: `${pr.hasVideo ? "Video + Suara" : pr.hasAudio ? "Audio Saja" : "Skrip Teks Saja"} • ${pr.words || 0} kata • Durasi ${ai.durationSec || 0} dtk${ai.eyeContactPct !== null && ai.eyeContactPct !== undefined ? ` • Kontak mata ${ai.eyeContactPct}%` : ""}${ai.wpm ? ` • Tempo ${ai.wpm} WPM` : ""}`,
+        status: pr.hasVideo || pr.hasAudio ? "Terekam" : "Tanpa Media"
+      });
       if (pr.hasVideo || pr.hasAudio) {
         realStrengths.push(
           `[Self-Presentation] <strong>Rekaman Presentasi Mandiri (${pr.score}/100):</strong> Anda merekam ${pr.hasVideo ? "Video Kamera + Suara" : "Audio"} (${pr.words} kata, ${ai.durationSec || 0} dtk)${pr.hasStruct ? " dengan alur pembukaan–solusi–penutup yang runtut" : ""}.`
         );
       } else {
-        realImprovements.push(
-          `[Self-Presentation] <strong>Belum Merekam Kamera/Suara (${pr.words} kata skrip):</strong> Pada asesmen resmi BOD-5, artikulasi suara, kontak mata kamera, dan gestur presentasi dinilai langsung oleh asesor.`
-        );
+        const msg = `[Self-Presentation] <strong>Belum Merekam Kamera/Suara (${pr.words} kata skrip):</strong> Pada asesmen resmi BOD-5, artikulasi suara, kontak mata kamera, dan gestur presentasi dinilai langsung oleh asesor.`;
+        realShortcomings.push(msg);
+        realImprovements.push(msg);
       }
       if (ai.eyeContactPct !== null && ai.eyeContactPct !== undefined) {
         if (ai.eyeContactPct >= 70) {
           realStrengths.push(`[AI Video Analyzer] <strong>Kontak Mata &amp; Framing Baik (${ai.eyeContactPct}%):</strong> Wajah Anda konsisten menghadap kamera dengan ekspresi dominan <em>${ai.dominantExpr}</em> (${ai.confidentPct}% tenang/positif) dan postur <em>${ai.stabilityLabel}</em>.`);
         } else {
-          realImprovements.push(`[AI Video Analyzer] <strong>Kontak Mata &amp; Posisi Wajah Perlu Ditingkatkan (${ai.eyeContactPct}%):</strong> Pertahankan pandangan ke lensa kamera dan posisi wajah di tengah frame (ekspresi terdeteksi: ${ai.dominantExpr}, postur: ${ai.stabilityLabel}).`);
+          const msg = `[AI Video Analyzer] <strong>Kontak Mata &amp; Posisi Wajah Perlu Ditingkatkan (${ai.eyeContactPct}%):</strong> Pertahankan pandangan ke lensa kamera dan posisi wajah di tengah frame (ekspresi terdeteksi: ${ai.dominantExpr}, postur: ${ai.stabilityLabel}).`;
+          realShortcomings.push(msg);
+          realImprovements.push(msg);
         }
       }
       if (ai.wpm && (ai.wpm > 160 || ai.wpm < 95)) {
-        realImprovements.push(`[AI Delivery Tempo] <strong>Kecepatan Bicara (${ai.wpmLabel}):</strong> Usahakan berbicara pada tempo ideal 105–155 kata/menit agar artikulasi tetap jernih dan meyakinkan.`);
+        const msg = `[AI Delivery Tempo] <strong>Kecepatan Bicara (${ai.wpmLabel}):</strong> Usahakan berbicara pada tempo ideal 105–155 kata/menit agar artikulasi tetap jernih dan meyakinkan.`;
+        realShortcomings.push(msg);
+        realImprovements.push(msg);
       } else if (ai.wpm) {
         realStrengths.push(`[AI Delivery Tempo] <strong>Tempo Bicara Ideal (${ai.wpmLabel}):</strong> Ritme penyampaian Anda nyaman disimak dan mudah dipahami asesor.`);
       }
       if (!pr.hasNumbers) {
-        realImprovements.push(
-          `[Self-Presentation] <strong>Tambahkan Metrik/Target dalam Paparan:</strong> Sebutkan angka target KPI, persentase efisiensi, atau batas waktu implementasi agar presentasi lebih meyakinkan.`
-        );
+        const msg = `[Self-Presentation] <strong>Belum Mencantumkan Metrik/Target Angka:</strong> Paparan belum menyebut angka target KPI, persentase dampak, atau tenggat waktu implementasi.`;
+        realShortcomings.push(msg);
+        realImprovements.push(msg);
+        realConcreteImprovements.push({
+          area: "Self-Presentation — Penguatan Bukti Kuantitatif",
+          fix: "Masukkan minimal 2 angka pencapaian masa lalu dan 1 target KPI terukur untuk posisi BOD-5.",
+          example: "Contoh 15 detik penutup: \"Dalam 90 hari pertama, saya menargetkan percepatan proses verifikasi 30% serta menjaga rasio SLA ≥ 95%.\""
+        });
       }
     }
+
+    const aiHelper = window.SimetaAI || null;
+    const channelAuditsHtml = potraiAudits
+      .map((t) =>
+        aiHelper && typeof aiHelper.renderChannelAuditHtml === "function"
+          ? aiHelper.renderChannelAuditHtml(t.channelAudit, t.matchedKeywords || [], t.missingKeywords || [])
+          : ""
+      )
+      .join("");
+    const workBreakdownHtml =
+      aiHelper && typeof aiHelper.renderWorkBreakdownHtml === "function"
+        ? aiHelper.renderWorkBreakdownHtml(workBreakdown)
+        : "";
+    const gapAndImproveHtml =
+      aiHelper && typeof aiHelper.renderGapAndImproveHtml === "function"
+        ? aiHelper.renderGapAndImproveHtml({
+            strengths: realStrengths.length
+              ? realStrengths
+              : ["Belum cukup bukti pengerjaan yang tuntas pada sesi ini. Selesaikan seluruh modul agar kekuatan perilaku Anda terpetakan."],
+            shortcomings: realShortcomings,
+            concreteImprovements: realConcreteImprovements,
+            legacyImprovements: realImprovements
+          })
+        : "";
+    const tipsHtml =
+      aiHelper && typeof aiHelper.renderTipsAndTricksHtml === "function"
+        ? aiHelper.renderTipsAndTricksHtml(state.selectedGrade, combinedTips)
+        : "";
 
     root.innerHTML = `
       <div class="card">
@@ -4438,7 +4592,7 @@
           </div>
         </div>
 
-        <div class="grid-2">
+        <div class="grid-2" style="margin-bottom:14px;">
           <div>
             <h3 style="font-size:16px;color:var(--primary);margin-bottom:10px;">Rincian Skor Metode</h3>
             <ul class="method-list">
@@ -4453,28 +4607,6 @@
                 )
                 .join("")}
             </ul>
-
-            <div class="feedback-box info" style="margin-top:12px;">
-              <strong>✅ Kekuatan Nyata dari Pengerjaan Anda:</strong>
-              <ul style="margin-left:18px;margin-top:8px;font-size:13px;line-height:1.65;">
-                ${
-                  realStrengths.length > 0
-                    ? realStrengths.map((item) => `<li>${item}</li>`).join("")
-                    : `<li>Belum cukup bukti pengerjaan yang tuntas pada sesi ini. Selesaikan seluruh modul agar kekuatan perilaku Anda dapat terpetakan.</li>`
-                }
-              </ul>
-            </div>
-
-            <div class="feedback-box warn" style="margin-top:12px;">
-              <strong>🛠️ Perbaikan Spesifik Berdasarkan Aktivitas &amp; Jawaban Anda:</strong>
-              <ul style="margin-left:18px;margin-top:8px;font-size:13px;line-height:1.65;">
-                ${
-                  realImprovements.length > 0
-                    ? realImprovements.map((item) => `<li>${item}</li>`).join("")
-                    : `<li>Luar biasa! Seluruh indikator utama pada modul yang Anda kerjakan sudah terpenuhi secara lengkap, cepat, dan terukur.</li>`
-                }
-              </ul>
-            </div>
           </div>
 
           ${
@@ -4488,77 +4620,16 @@
               : `
             <div class="memo-box">
               <h4>Catatan Asesor</h4>
-              <p>Jalankan <strong>Simulasi Lengkap (${state.selectedGrade})</strong> untuk melihat profil gabungan seluruh 3 metode asesmen.</p>
+              <p>Jalankan <strong>Simulasi Lengkap (${state.selectedGrade})</strong> untuk melihat profil gabungan seluruh metode asesmen sesuai level jabatan Anda.</p>
             </div>
           `
           }
         </div>
 
-        <div class="memo-box" style="margin-top:22px;border-left-color:var(--accent);background:linear-gradient(135deg,#fffbf5 0%,#f8fafc 100%);">
-          <h3 style="font-size:16px;color:var(--primary);margin-bottom:6px;display:flex;align-items:center;gap:8px;">${ic("target", 18)} Tips &amp; Trik Strategi Pengerjaan Asesmen yang Benar (${state.selectedGrade})</h3>
-          <p style="font-size:12.5px;color:var(--text-muted);margin-bottom:14px;">
-            Panduan praktis berikut merangkum pola perilaku yang dinilai tinggi oleh asesor pada Assessment Center (SIMETA × IFG):
-          </p>
-          <div class="grid-2" style="gap:12px;">
-            <div style="background:#fff;border:1px solid var(--border);border-radius:12px;padding:12px 14px;">
-              <div style="font-weight:800;font-size:13.5px;color:var(--primary);margin-bottom:6px;display:flex;align-items:center;gap:8px;"><span class="tip-icon-badge">${ic("chat", 15)}</span> 1. Chat (Pesan Singkat) — Cepat &amp; To the Point</div>
-              <ul style="margin-left:16px;font-size:12.5px;color:var(--text);line-height:1.6;">
-                <li><strong>Jangan dibiarkan lama tanpa balasan</strong> saat notifikasi chat masuk — respon cepat menunjukkan <em>Customer Orientation</em> &amp; <em>Driving for Results</em>.</li>
-                <li><strong>Jangan menulis terlalu panjang seperti email.</strong> Balas ringkas (2–4 kalimat), hangat, langsung sebutkan langkah tindak lanjut &amp; jam targetnya.</li>
-                <li><em>Contoh baik:</em> "Baik Bu, terima kasih infonya. Saya segera koordinasikan dengan tim Operasional sekarang dan kirim opsi penyelesaiannya via email maksimal pukul 15.00 hari ini."</li>
-              </ul>
-            </div>
-
-            <div style="background:#fff;border:1px solid var(--border);border-radius:12px;padding:12px 14px;">
-              <div style="font-weight:800;font-size:13.5px;color:var(--primary);margin-bottom:6px;display:flex;align-items:center;gap:8px;"><span class="tip-icon-badge">${ic("mail", 15)}</span> 2. Email (Inbox) — Tuntas, Terstruktur &amp; Berbasis Data</div>
-              <ul style="margin-left:16px;font-size:12.5px;color:var(--text);line-height:1.6;">
-                <li><strong>Wajib balas seluruh email masuk</strong> sebelum waktu habis — setiap email memetakan kompetensi berbeda (bahkan yang terlihat rutin).</li>
-                <li>Prioritaskan email krisis/eskalasi terlebih dahulu, lalu gunakan struktur: <strong>Sikap/Keputusan → Dasar Data → Langkah Aksi → PIC &amp; Deadline</strong>.</li>
-                <li>Hindari membalas hanya <em>"Baik, akan saya pelajari"</em> tanpa arah solusi atau keputusan konkret.</li>
-              </ul>
-            </div>
-
-            <div style="background:#fff;border:1px solid var(--border);border-radius:12px;padding:12px 14px;">
-              <div style="font-weight:800;font-size:13.5px;color:var(--primary);margin-bottom:6px;display:flex;align-items:center;gap:8px;"><span class="tip-icon-badge">${ic("phone", 15)}</span> 3. Telepon Masuk (Call) — Tenang &amp; Solutif</div>
-              <ul style="margin-left:16px;font-size:12.5px;color:var(--text);line-height:1.6;">
-                <li><strong>Segera angkat panggilan masuk</strong> (jangan diabaikan/ditolak) agar tidak kehilangan poin kompetensi kepemimpinan saat krisis.</li>
-                <li>Tetap tenang meski lawan bicara panik/mendesak: <strong>akui urgensi → tanyakan 1–2 fakta kunci → beri arahan sementara + komitmen follow-up</strong>.</li>
-                <li>Jangan menyalahkan divisi lain atau membuat janji di luar kewenangan jabatan Anda.</li>
-              </ul>
-            </div>
-
-            <div style="background:#fff;border:1px solid var(--border);border-radius:12px;padding:12px 14px;">
-              <div style="font-weight:800;font-size:13.5px;color:var(--primary);margin-bottom:6px;display:flex;align-items:center;gap:8px;"><span class="tip-icon-badge">${ic("file", 15)}</span> 4. Dokumen Analisa &amp; AI Assistant</div>
-              <ul style="margin-left:16px;font-size:12.5px;color:var(--text);line-height:1.6;">
-                <li>Susun memo/laporan eksekutif dengan pola: <strong>Ringkasan Masalah → Akar Penyebab (Angka) → Rekomendasi &amp; Mitigasi Risiko → PIC &amp; Timeline</strong>.</li>
-                <li>Gunakan <em>AI Assistant</em> untuk membantu merangkum data atau mengecek kerangka, <strong>jangan copy-paste mentah</strong> tanpa menyesuaikan angka &amp; konteks jabatan Anda.</li>
-                <li>Cek folder <em>Documents</em> sejak awal agar keputusan Anda di Email/Chat konsisten dengan data perusahaan.</li>
-              </ul>
-            </div>
-
-            <div style="background:#fff;border:1px solid var(--border);border-radius:12px;padding:12px 14px;">
-              <div style="font-weight:800;font-size:13.5px;color:var(--primary);margin-bottom:6px;display:flex;align-items:center;gap:8px;"><span class="tip-icon-badge">${ic("brain", 15)}</span> 5. Personality Test &amp; CAP (Pre-Assessment)</div>
-              <ul style="margin-left:16px;font-size:12.5px;color:var(--text);line-height:1.6;">
-                <li><strong>Personality Test:</strong> Jawab spontan, jujur, dan konsisten sesuai kebiasaan kerja nyata. Jangan memanipulasi agar terlihat "sempurna" (<em>faking good</em>) karena terdeteksi oleh cek konsistensi.</li>
-                <li><strong>CAP:</strong> Gunakan pola <strong>STAR</strong> (<em>Situation–Task–Action–Result</em>) dari pengalaman nyata 2 tahun terakhir, perbanyak kata <strong>"Saya..."</strong> (bukan hanya "Kami"), dan wajib cantumkan <strong>angka dampak terukur</strong> (%, Rp, SLA).</li>
-              </ul>
-            </div>
-
-            <div style="background:#fff;border:1px solid var(--border);border-radius:12px;padding:12px 14px;">
-              <div style="font-weight:800;font-size:13.5px;color:var(--primary);margin-bottom:6px;display:flex;align-items:center;gap:8px;"><span class="tip-icon-badge">${ic("clock", 15)}</span> 6. Manajemen Waktu &amp; Peran Jabatan</div>
-              <ul style="margin-left:16px;font-size:12.5px;color:var(--text);line-height:1.6;">
-                <li><strong>Selalu berpikir sesuai level jabatan (${state.selectedGrade}):</strong> ${
-                  state.selectedGrade === "BOD-3"
-                    ? "fokus pada arah strategis lintas divisi, dampak bisnis jangka panjang, tata kelola, dan coaching pimpinan unit."
-                    : state.selectedGrade === "BOD-4"
-                    ? "fokus pada eksekusi taktis, koordinasi lintas tim, kontrol SLA/KPI, dan pembinaan anggota tim secara langsung."
-                    : "fokus pada akurasi analisis masalah, solusi operasional yang realistis, dan presentasi kamera yang terstruktur (30 dtk ringkasan, 90 dtk solusi, 60 dtk timeline)."
-                }</li>
-                <li>Sisakan <strong>10–15 menit terakhir</strong> untuk memastikan tidak ada email draft yang belum terkirim atau chat penting yang terlewat.</li>
-              </ul>
-            </div>
-          </div>
-        </div>
+        ${workBreakdownHtml}
+        ${channelAuditsHtml}
+        ${gapAndImproveHtml}
+        ${tipsHtml}
 
         <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:20px;flex-wrap:wrap;">
           <button class="btn btn-outline-dark" id="btnPrintReport">Cetak / Simpan PDF</button>
@@ -4570,7 +4641,7 @@
     document.getElementById("btnBackHome").addEventListener("click", renderHome);
     document.getElementById("btnPrintReport").addEventListener("click", () => window.print());
 
-    // Simpan Hasil + Feedback Lengkap (Strengths, Improvements, Skenario, & Dossier) ke Lokal & Supabase
+    // Simpan Hasil + Feedback Lengkap (Rincian Pekerjaan, Kekuatan, Kekurangan, Perbaikan Konkret, Tips, & Telemetri) ke Lokal & Supabase
     const alreadySavedOnlyPortrai =
       scores.length === 1 &&
       scores[0].label === "PotrAI Simulation" &&
@@ -4597,9 +4668,19 @@
           type: "full_report",
           scenarioTitle: primaryTitle,
           scores,
+          workBreakdown,
           strengths: realStrengths,
+          shortcomings: realShortcomings,
+          concreteImprovements: realConcreteImprovements,
           improvements: realImprovements,
+          tipsAndTricks: combinedTips,
           scenariosCompleted,
+          capTelemetry: res.capTelemetry || null,
+          oceanDimensions: (res.personality && res.personality.dimensions) || null,
+          psychometricTelemetry: res.psychometricTelemetry || null,
+          moveTelemetry: res.moveTelemetry || null,
+          casestudyTelemetry: res.casestudyTelemetry || null,
+          presentationTelemetry: res.presentationTelemetry || null,
           potraiTelemetry: (res.potraiTelemetry || []).filter(Boolean)
         }
       };

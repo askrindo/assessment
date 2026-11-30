@@ -1293,6 +1293,156 @@ Kembalikan STRICT JSON sesuai skema berikut (Bahasa Indonesia profesional):
     const top2 = sorted.slice(0, 2);
     const bottom2 = sorted.slice(-2).reverse();
 
+    const missingKeywords = (item.keywords || []).filter((k) => !allTxt.toLowerCase().includes(k.toLowerCase()));
+    const openedRefs = ws.openedFilesSet ? Object.keys(ws.openedFilesSet).length : 0;
+    const totalRefs = Array.isArray(item.referenceFiles) ? item.referenceFiles.length : 0;
+
+    const channelAudit = [
+      {
+        channel: "Email Masuk (Executive Decision)",
+        icon: "📧",
+        status: emailsSentCount === 2 && emailPsy.wordCount >= 40 ? "strong" : emailsSentCount > 0 ? "developing" : "gap",
+        metric: `${emailsSentCount}/2 terkirim • ${emailPsy.wordCount} kata`,
+        summary:
+          emailsSentCount > 0
+            ? `Menyertakan ${emailPsy.entities.metrics.length} angka/metrik, ${emailPsy.signals.decisiveness} sinyal ketegasan keputusan, dan ${emailPsy.signals.governance} sinyal kepatuhan/risiko.`
+            : "Belum ada balasan Email yang dikirim.",
+        missed:
+          emailsSentCount < 2
+            ? `Masih ada ${2 - emailsSentCount} email masuk yang belum dibalas.`
+            : emailPsy.wordCount < 55
+            ? `Panjang jawaban (${emailPsy.wordCount} kata) masih terlalu ringkas; lengkapi alasan bisnis, PIC, SOP/risiko, dan SLA jam/tanggal.`
+            : !emailPsy.entities.metrics.length
+            ? "Belum memasukkan angka kuantitatif (Rp, %, SLA hari) pada email keputusan."
+            : "Sudah memadai; pertajam alternatif skenario (Plan B) bila target meleset."
+      },
+      {
+        channel: "Chat Stakeholder (Alignment)",
+        icon: "💬",
+        status: chatContactsReplied >= (ws.contacts || []).length && chatContactsReplied > 0 && avgTrust >= 65 ? "strong" : chatContactsReplied > 0 ? "developing" : "gap",
+        metric: `${chatContactsReplied}/${(ws.contacts || []).length} kontak • ${userChatMsgs.length} pesan • Trust ${avgTrust}%`,
+        summary:
+          chatContactsReplied > 0
+            ? `${ws.chatFirstReplySec !== null && ws.chatFirstReplySec !== undefined ? `Respon pertama ${ws.chatFirstReplySec} dtk. ` : ""}Gaya komunikasi mencatat ${chatPsy.signals.empathy} sinyal empati/kolaborasi & ${chatPsy.signals.execution} sinyal eksekusi.`
+            : "Belum merespons chat stakeholder internal maupun eksternal.",
+        missed:
+          chatContactsReplied < (ws.contacts || []).length
+            ? `${(ws.contacts || []).length - chatContactsReplied} kontak chat belum ditanggapi.`
+            : avgTrust < 68
+            ? `Trust Chat masih ${avgTrust}% (<70%) — stakeholder masih membutuhkan kepastian solusi atau nada kolaboratif yang lebih empatik.`
+            : ws.chatFirstReplySec !== null && ws.chatFirstReplySec > 180
+            ? `Respon pertama (${ws.chatFirstReplySec} dtk) melampaui target ideal ≤ 180 dtk.`
+            : "Koordinasi chat baik; pastikan kesepakatan chat sinkron dengan Dokumen Analisa."
+      },
+      {
+        channel: "Telepon Masuk (Live Crisis Call)",
+        icon: "📞",
+        status: callHandled && callUserMsgs.length >= 2 && callPsy.wordCount >= 25 ? "strong" : callHandled ? "developing" : "gap",
+        metric: callHandled
+          ? `${callUserMsgs.length} giliran bicara • ${callPsy.wordCount} kata${ws.callPickupDelaySec !== null && ws.callPickupDelaySec !== undefined ? ` • Angkat ${ws.callPickupDelaySec} dtk` : ""}`
+          : "Panggilan belum ditangani",
+        summary: callHandled
+          ? `Kepercayaan pasca-panggilan ${callTrust}%. Sinyal coaching: ${callPsy.signals.coaching}, ketegasan: ${callPsy.signals.decisiveness}.`
+          : "Panggilan darurat belum dijawab/diselesaikan.",
+        missed: !callHandled
+          ? "Live Call belum dijawab — kehilangan bukti utama kompetensi Coaching, Negosiasi Lisan, dan Crisis Leadership."
+          : callUserMsgs.length < 2 || callPsy.wordCount < 30
+          ? "Dialog telepon terlalu singkat (<2 giliran / <30 kata) sehingga belum menggali akar masalah atau mengunci tindak lanjut."
+          : !callPsy.entities.deadlines.length
+          ? "Di telepon belum menyebut tenggat waktu spesifik dan jadwal evaluasi lanjutan."
+          : "Kontrol panggilan baik; pertahankan teknik rekap komitmen 4-W di akhir percakapan."
+      },
+      {
+        channel: "Dokumen Analisa & Data Referensi",
+        icon: "📄",
+        status: docParts >= 3 && docPsy.wordCount >= 60 ? "strong" : docParts > 0 ? "developing" : "gap",
+        metric: `${docParts}/3 bagian terisi • ${docPsy.wordCount} kata • Ref dibuka ${openedRefs}/${totalRefs}`,
+        summary: `Executive Summary (${secExec.length} kar), Analisa & Risiko (${secAnal.length} kar), Action Plan (${secPlan.length} kar).`,
+        missed:
+          docParts < 3
+            ? `Bagian dokumen yang masih kosong/terlalu pendek: ${[
+                secExec.length < 15 ? "Executive Summary" : "",
+                secAnal.length < 15 ? "Analisa Akar Masalah & Risiko" : "",
+                secPlan.length < 15 ? "Rencana Aksi (PIC, KPI, Timeline)" : ""
+              ]
+                .filter(Boolean)
+                .join(", ")}.`
+            : totalRefs > 0 && openedRefs < totalRefs
+            ? `Baru membuka ${openedRefs} dari ${totalRefs} dokumen referensi — ada data/ketentuan kasus yang berisiko terlewat.`
+            : "Ketiga struktur dokumen terisi lengkap."
+      }
+    ];
+
+    const shortcomings = [];
+    if (emailsSentCount < 2) {
+      shortcomings.push(`<strong>Email belum tuntas (${emailsSentCount}/2):</strong> Masih ada email penting yang belum dibalas sehingga keputusan manajerial Anda tidak tercatat lengkap.`);
+    }
+    if (chatContactsReplied < (ws.contacts || []).length) {
+      shortcomings.push(`<strong>Stakeholder Chat terlewat (${chatContactsReplied}/${(ws.contacts || []).length}):</strong> Mengabaikan salah satu kontak menurunkan skor Partnerships & Trust.`);
+    }
+    if (!callHandled) {
+      shortcomings.push(`<strong>Live Call tidak dijawab:</strong> Kompetensi Coaching & Crisis Communication gagal mendapatkan bukti lisan.`);
+    } else if (callUserMsgs.length < 2 || callPsy.wordCount < 35) {
+      shortcomings.push(`<strong>Pendalaman Live Call kurang mendalam (${callUserMsgs.length} giliran, ${callPsy.wordCount} kata):</strong> Perlu menggali akar masalah penelepon, menyepakati PIC, dan mengunci SLA.`);
+    }
+    if (docParts < 3) {
+      shortcomings.push(`<strong>Dokumen Analisa Bisnis tidak lengkap (${docParts}/3 bagian):</strong> Strategi eksekutif tampak terputus antara keputusan email dan rencana kerja terstruktur.`);
+    }
+    if (totalRefs > 0 && openedRefs < 2) {
+      shortcomings.push(`<strong>Minim verifikasi Dokumen Referensi (${openedRefs}/${totalRefs} file dibuka):</strong> Keputusan berisiko kurang berbasis angka/ketentuan aktual pada berkas pendukung.`);
+    }
+    if (allPsy.entities.metrics.length < 2) {
+      shortcomings.push(`<strong>Minim bukti kuantitatif (${allPsy.entities.metrics.length} angka terdeteksi):</strong> Level ${gradeId} menuntut argumen berbasis angka nominal (Rp), persentase (%), atau target SLA yang terukur.`);
+    }
+    if (allPsy.entities.deadlines.length === 0) {
+      shortcomings.push(`<strong>Belum ada batas waktu (deadline) spesifik:</strong> Tidak ditemukan penyebutan tanggal, jam, atau SLA pengikat dalam instruksi.`);
+    }
+    if (allPsy.entities.pics.length === 0) {
+      shortcomings.push(`<strong>Pembagian PIC belum eksplisit:</strong> Perlu menyebut unit/jabatan penanggung jawab spesifik agar akuntabilitas tidak kabur.`);
+    }
+    if (allPsy.signals.governance === 0) {
+      shortcomings.push(`<strong>Pagar Tata Kelola & Mitigasi Risiko belum tampak:</strong> Belum mengaitkan keputusan dengan kepatuhan SOP/OJK, kontrol fraud, atau skema mitigasi kerugian.`);
+    }
+    if (missingKeywords.length > 0) {
+      shortcomings.push(`<strong>Konsep/isu kunci skenario yang belum tersentuh:</strong> ${missingKeywords.slice(0, 6).join(", ")}.`);
+    }
+    if (allPsy.isSpam) {
+      shortcomings.push(`<strong>Pola teks repetitif/terlalu pendek:</strong> Kualitas diksi terdeteksi berulang atau tidak substantif sehingga membatasi skor maksimum BARS.`);
+    }
+    bottom2.forEach((c) => {
+      if (c.score < targetBench) {
+        shortcomings.push(`<strong>Kompetensi di bawah patokan ${gradeId} (${targetBench.toFixed(1)}):</strong> <em>${c.name}</em> mencatat ${c.score.toFixed(1)}/5.0 (gap ${(targetBench - c.score).toFixed(1)} poin).`);
+      }
+    });
+    if (!shortcomings.length) {
+      shortcomings.push("Seluruh kanal terpenuhi dengan baik; peluang naik ke BARS 5.0 ada pada kedalaman skenario mitigasi risiko alternatif (Plan B) & perhitungan ROI finansial.");
+    }
+
+    const kwHint = missingKeywords.slice(0, 3).join(", ") || (matchedKw.slice(0, 2).join(", ") || "target SLA & kepatuhan");
+    const concreteImprovements = [
+      {
+        area: `Prioritas #1 — ${bottom2[0].name} (Saat ini ${bottom2[0].score.toFixed(1)}/5.0 → Target ≥ ${targetBench.toFixed(1)})`,
+        fix: `Tingkatkan kualitas bukti perilaku di kanal ${bottom2[0].id === "coaching_leadership" ? "Live Call" : bottom2[0].id === "partnerships" ? "Chat Stakeholder" : bottom2[0].id === "business_acumen" || bottom2[0].id === "driving_execution" ? "Dokumen Analisa & Email" : "Email & Dokumen"} dengan menyertakan akar masalah berbasis data, opsi mitigasi (${kwHint}), serta target terukur.`,
+        example: `Contoh Level 5 (${item.unit}): "Berdasarkan data referensi, eksposur risiko perlu ditekan maksimal 15% per kuartal. Saya instruksikan Kepala Unit Terkait menyelesaikan audit awal sebelum Jumat 15.00 WIB dengan KPI akurasi ≥ 98% dan eskalasi wajib ke saya tiap Senin pagi."`
+      },
+      {
+        area: `Prioritas #2 — ${bottom2[1].name} (Saat ini ${bottom2[1].score.toFixed(1)}/5.0 → Target ≥ ${targetBench.toFixed(1)})`,
+        fix: allPsy.entities.metrics.length < 2 || !allPsy.entities.deadlines.length
+          ? "Pastikan setiap instruksi selalu ditutup dengan 4-W: What (keputusan inti), Who (PIC unit), When (tanggal/jam deadline), dan How to Measure (angka % / Rp / SLA)."
+          : `Bangun keterhubungan antarkanal: apa yang diputuskan di Email dan Chat harus muncul konsisten pada Rencana Aksi Dokumen dan ditekankan kembali saat Live Call.`,
+        example: `"Agar ${kwHint} terkendali tanpa mengorbankan SLA layanan ≤ 3 hari kerja, tim Operasional memverifikasi 100% dokumen prioritas sementara tim Pemasaran menyepakati porsi pembagian risiko tertulis bersama mitra hari ini pukul 16.00 WIB."`
+      }
+    ];
+    if (emailsSentCount < 2 || chatContactsReplied < (ws.contacts || []).length || !callHandled || docParts < 3) {
+      concreteImprovements.push({
+        area: "Kelengkapan 4 Kanal Simulasi Virtual Office",
+        fix: `Selesaikan seluruh modul sebelum finalisasi: Email (${emailsSentCount}/2), Chat (${chatContactsReplied}/${(ws.contacts || []).length}), Call (${callHandled ? "Sudah" : "Belum"}), dan Dokumen (${docParts}/3 bagian).`,
+        example: "Gunakan kerangka BLUF (Bottom Line Up Front) di Email: Paragraf 1 Keputusan Inti, Paragraf 2 Data & Risiko + Referensi File, Paragraf 3 PIC + Deadline + Jadwal Review."
+      });
+    }
+
+    const tipsAndTricks = getGradeTipsData(gradeId, { item, missingKeywords });
+
     const idp = {
       focusCompetencies: bottom2.map((c) => `${c.name} (Skor ${c.score.toFixed(1)}/5.0)`),
       day30: `Fondasi & Quick Wins (Hari 1–30): Terapkan kerangka terstruktur "Keputusan → Angka Data → Mitigasi SOP → PIC & SLA" pada setiap email dan rapat operasional untuk mengangkat ${bottom2[0].name}.`,
@@ -1322,6 +1472,12 @@ Kembalikan STRICT JSON sesuai skema berikut (Bahasa Indonesia profesional):
       competencies,
       starEvidence,
       idp,
+      channelAudit,
+      matchedKeywords: matchedKw,
+      missingKeywords,
+      shortcomings,
+      concreteImprovements,
+      tipsAndTricks,
       executiveSummary: `Peserta mencapai skor komposit BARS ${compositeBars.toFixed(2)}/5.00 (${overallScore100}/100) untuk target level ${gradeId}. Kekuatan paling menonjol terlihat pada ${top2[0].name} (${top2[0].score.toFixed(1)}) dan ${top2[1].name} (${top2[1].score.toFixed(1)}). Prioritas pengembangan utama disarankan pada ${bottom2[0].name} (${bottom2[0].score.toFixed(1)}) serta ${bottom2[1].name} (${bottom2[1].score.toFixed(1)}).`,
       telemetry: {
         metricsCount: allPsy.entities.metrics.length,
@@ -1339,6 +1495,8 @@ Kembalikan STRICT JSON sesuai skema berikut (Bahasa Indonesia profesional):
         callHandled,
         callTurns: callUserMsgs.length,
         docParts,
+        openedRefs,
+        totalRefs,
         chatFirstReplySec: ws.chatFirstReplySec,
         callPickupDelaySec: ws.callPickupDelaySec,
         elapsedSec: Math.max(1, Math.round((Date.now() - (ws.startedAt || Date.now())) / 1000))
@@ -1398,6 +1556,16 @@ Kembalikan STRICT JSON (Bahasa Indonesia eksekutif):
       "rationale": "Justifikasi objektif mengapa perilaku kandidat cocok dengan level BARS tersebut."
     }
   ],
+  "shortcomings": [
+    "3 sampai 5 kekurangan konkret berdasarkan teks peserta (kanal terlewat, tanpa angka/PIC/deadline, atau kurang mitigasi risiko)"
+  ],
+  "concreteImprovements": [
+    {
+      "area": "Kompetensi / Kanal prioritas yang harus diperbaiki",
+      "fix": "Langkah perbaikan operasional yang spesifik dan dapat langsung diterapkan",
+      "example": "Contoh kalimat/tindakan konkret standar BARS Level 5 sesuai konteks skenario ini"
+    }
+  ],
   "starEvidence": {
     "situation": "...",
     "task": "...",
@@ -1416,7 +1584,7 @@ Kembalikan STRICT JSON (Bahasa Indonesia eksekutif):
       userPrompt: candidateTranscript,
       jsonMode: true,
       temperature: 0.35,
-      maxTokens: 1800
+      maxTokens: 2400
     });
 
     if (res.ok && res.data && Array.isArray(res.data.competencies)) {
@@ -1448,6 +1616,17 @@ Kembalikan STRICT JSON (Bahasa Indonesia eksekutif):
           ? { label: "Ready with Targeted Development (6–12 Bulan)", color: "#d97706", badge: "DEVELOPING" }
           : { label: "Intensive Development Required", color: "#dc2626", badge: "SIGNIFICANT GAP" };
 
+      const llmShortcomings = Array.isArray(res.data.shortcomings) && res.data.shortcomings.length
+        ? res.data.shortcomings.map((s) => String(s))
+        : baseline.shortcomings;
+      const llmImprovements = Array.isArray(res.data.concreteImprovements) && res.data.concreteImprovements.length
+        ? res.data.concreteImprovements.map((im) => ({
+            area: im.area || "Perbaikan Prioritas",
+            fix: im.fix || String(im),
+            example: im.example || ""
+          }))
+        : baseline.concreteImprovements;
+
       return {
         ...baseline,
         mode: "llm",
@@ -1458,6 +1637,8 @@ Kembalikan STRICT JSON (Bahasa Indonesia eksekutif):
         competencies: mergedComps,
         executiveSummary: res.data.executiveSummary || baseline.executiveSummary,
         starEvidence: res.data.starEvidence || baseline.starEvidence,
+        shortcomings: llmShortcomings,
+        concreteImprovements: llmImprovements,
         idp: {
           ...baseline.idp,
           ...(res.data.idp || {})
@@ -2160,8 +2341,259 @@ Kembalikan STRICT JSON:
   }
 
   // ==========================================================================
-  // 10. SAVED FEEDBACK & EXECUTIVE DOSSIER VIEWER MODAL (From Riwayat Skor)
+  // 10. SHARED DETAILED FEEDBACK HELPERS & SAVED FEEDBACK MODAL
   // ==========================================================================
+  function safeRichHtml(raw) {
+    return String(raw || "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/&lt;(\/?(?:strong|em|code|br\s*\/?))&gt;/gi, "<$1>");
+  }
+
+  function getGradeTipsData(gradeId, ctx = {}) {
+    const isBod5 = String(gradeId || "").toUpperCase() === "BOD-5";
+    const missingKw = Array.isArray(ctx.missingKeywords) ? ctx.missingKeywords : [];
+
+    if (isBod5) {
+      return {
+        gradeLabel: "BOD-5 (Officer / Analyst / Supervisor)",
+        rules: [
+          {
+            title: "1. CAP Interview (STAR) — Gunakan Porsi 15% S • 15% T • 50% A ('Saya') • 20% R (Angka)",
+            badExample: "“Kami di tim pemasaran bekerja keras memperbaiki layanan sehingga mitra senang.” (Terlalu 'kami', tanpa aksi teknis pribadi & tanpa angka).",
+            goodExample: "“Saya memetakan 12 akun bermasalah, memimpin kunjungan negosiasi ke 6 mitra utama, dan menyusun SOP SLA 3 hari. Hasilnya NPL turun dari 4,4% ke 2,3% dan premi naik +18% (Rp 4,2 M) dalam 1 kuartal.”",
+            tip: "Selalu sebut angka Before → After dan jangan biarkan timer 60 menit habis dalam kondisi idle."
+          },
+          {
+            title: "2. Tes Kognitif & MOVE SJT — Prioritaskan Keputusan Etis, Cepat & Kolaboratif",
+            badExample: "Langsung melempar masalah ke atasan tanpa analisis awal, atau melanggar SOP demi target jangka pendek.",
+            goodExample: "Validasi fakta/data dalam batas kewenangan, koordinasikan dengan unit terkait secara konstruktif, dan tetapkan mitigasi sesuai tata kelola (GCG/OJK).",
+            tip: "Pada tes kognitif berwaktu, kerjakan soal cepat lebih dulu dan pakai metode eliminasi agar tidak kehabisan waktu."
+          },
+          {
+            title: "3. Analisa Kasus Bisnis — Wajib 4 Blok Terstruktur",
+            badExample: "Menulis 1 paragraf opini umum seperti 'perlu efisiensi dan koordinasi lebih baik'.",
+            goodExample: "Blok 1: Akar masalah + angka; Blok 2: Opsi solusi & trade-off biaya-risiko; Blok 3: Mitigasi kepatuhan; Blok 4: PIC + Target KPI + Deadline pasti.",
+            tip: "Sertakan minimal 2 angka dari soal dan 1 rencana cadangan (Plan B) bila asumsi bisnis meleset."
+          },
+          {
+            title: "4. SIMETA-5P (OCEAN) & Presentasi Video 60–120 Detik",
+            badExample: "Berbicara berputar-putar di video tanpa struktur atau menekan suara terlalu pelan.",
+            goodExample: "Struktur Video: 15 detik pembuka (peran & proposisi nilai) → 45 detik 2–3 bukti pencapaian berangka → 20 detik visi kontribusi BOD-5. Pastikan kamera jelas & suara tegas.",
+            tip: "Pada OCEAN, jawab konsisten mencerminkan perilaku kerja nyata; jadikan dimensi terendah sebagai pengingat agar lebih aktif terlihat saat simulasi."
+          }
+        ]
+      };
+    }
+
+    const contextualTip = missingKw.length
+      ? [
+          {
+            title: "5. Sisipkan Isu Kunci Skenario yang Sempat Terlewat",
+            badExample: "Hanya menjawab normatif tanpa menyinggung terminologi & data spesifik dari brief/referensi kasus.",
+            goodExample: `Integrasikan konsep kunci seperti ${missingKw.slice(0, 4).join(", ")} ke dalam keputusan Email, negosiasi Call, dan Action Plan Dokumen.`,
+            tip: "Gunakan daftar kata kunci pada Dokumen Referensi & Booklet sebelum mengirim respons resmi."
+          }
+        ]
+      : [];
+
+    return {
+      gradeLabel: `${gradeId || "BOD-3 / BOD-4"} (Executive Virtual Office)`,
+      rules: [
+        {
+          title: "1. Menit 1–4: Gali Angka dari Dokumen Referensi & Company Booklet",
+          badExample: "Langsung membalas Email tanpa membuka berkas PDF/referensi pendukung.",
+          goodExample: "Catat 3–5 angka penting (NPL, RBC, batas anggaran, KPI target, SLA) lalu kutip langsung saat membalas Email, Chat, Call, dan Dokumen Analisa.",
+          tip: "Sistem menilai apakah keputusan Anda berbasis bukti faktual kasus."
+        },
+        {
+          title: "2. Email Masuk: Gunakan Pola BLUF (Bottom Line Up Front)",
+          badExample: "Menulis 2 kalimat singkat: 'Baik saya setujui, silakan tim koordinasi dan lapor ke saya.'",
+          goodExample: "Paragraf 1: Keputusan inti + angka batasan; Paragraf 2: Analisa risiko/SOP & mitigasi; Paragraf 3: Penunjukan PIC per unit + deadline hari & jam + jadwal review mingguan.",
+          tip: "Wajib balas kedua Email (masing-masing ≥ 60 kata) agar BARS Decision Making & Driving Execution maksimal."
+        },
+        {
+          title: "3. Chat & Live Call: Kunci Komitmen 4-W & Jaga Trust ≥ 75%",
+          badExample: "Menyalahkan staf secara defensif atau hanya memberi 1 jawaban pendek lalu menutup telepon.",
+          goodExample: "Angkat telepon ≤ 10 detik, bangun 3+ putaran dialog (empati → gali kendala → arahkan opsi komersial & SOP → rekap 4-W: What, Who, When, Measure).",
+          tip: "Jangan biarkan salah satu kontak Chat tidak dibalas."
+        },
+        {
+          title: "4. Dokumen Analisa 3 Bagian & Wajib Finalisasi Hingga Selesai",
+          badExample: "Hanya menjawab telepon lalu menutup browser tanpa mengisi Dokumen atau menekan 'Selesaikan Assessment'.",
+          goodExample: "Isi lengkap Executive Summary, Analisa Akar Masalah & Risiko, dan Action Plan (PIC/KPI/Timeline) secara sinkron, lalu tekan tombol 'Selesaikan Assessment' hingga Dossier 6-BARS muncul.",
+          tip: "Tanpa menekan tombol Finalisasi, Cloud hanya menyimpan rekaman suara parsial bukan Dossier utuh."
+        },
+        ...contextualTip
+      ]
+    };
+  }
+
+  function renderChannelAuditHtml(channelAudit, matchedKw = [], missingKw = []) {
+    if (!Array.isArray(channelAudit) || !channelAudit.length) return "";
+    const esc = (s) => String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    const statusLabel = (st) =>
+      st === "strong" ? "Kuat" : st === "developing" ? "Cukup / Perlu Pendalaman" : "Kosong / Gap";
+    const statusCls = (st) =>
+      st === "strong" ? "strong" : st === "developing" ? "developing" : "gap";
+
+    return `
+      <div class="ai-panel-card" style="margin-top:14px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
+          <h4 style="color:#002B49;margin:0;">📋 Rincian Hasil yang Sudah Dikerjakan (Audit 4 Kanal Simulasi)</h4>
+          <span style="font-size:11.5px;color:#64748b;">Dihitung langsung dari jawaban aktual Email, Chat, Call &amp; Docs Anda</span>
+        </div>
+        <div class="ai-audit-grid">
+          ${channelAudit
+            .map(
+              (c) => `
+            <div class="ai-audit-card ${statusCls(c.status)}">
+              <div class="ai-audit-head">
+                <div class="ai-audit-title">${esc(c.icon || "📌")} ${esc(c.channel)}</div>
+                <span class="ai-audit-badge ${statusCls(c.status)}">${statusLabel(c.status)}</span>
+              </div>
+              <div class="ai-audit-metric">${esc(c.metric)}</div>
+              <div class="ai-audit-summary">${esc(c.summary)}</div>
+              <div class="ai-audit-missed"><strong>Celah / Catatan:</strong> ${esc(c.missed)}</div>
+            </div>
+          `
+            )
+            .join("")}
+        </div>
+        ${
+          matchedKw.length || missingKw.length
+            ? `<div class="ai-kw-strip">
+                 ${matchedKw.length ? `<div><strong>✓ Kata Kunci Skenario Terpenuhi:</strong> ${matchedKw.slice(0, 8).map((k) => `<span class="ai-kw-chip ok">${esc(k)}</span>`).join("")}</div>` : ""}
+                 ${missingKw.length ? `<div style="margin-top:6px;"><strong>⚠ Belum Tersentuh dalam Jawaban:</strong> ${missingKw.slice(0, 8).map((k) => `<span class="ai-kw-chip miss">${esc(k)}</span>`).join("")}</div>` : ""}
+               </div>`
+            : ""
+        }
+      </div>
+    `;
+  }
+
+  function renderWorkBreakdownHtml(items) {
+    if (!Array.isArray(items) || !items.length) return "";
+    const esc = (s) => String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    return `
+      <div class="ai-panel-card" style="margin-bottom:14px;">
+        <h4 style="color:#002B49;margin-bottom:10px;">📋 Rincian Detail Hasil yang Sudah Dikerjakan</h4>
+        <div class="ai-work-list">
+          ${items
+            .map((w) => {
+              const sc = typeof w.score === "number" ? w.score : null;
+              const pillCls = sc === null ? "pill-blue" : sc >= 80 ? "pill-green" : sc >= 65 ? "pill-amber" : "pill-red";
+              return `
+                <div class="ai-work-row">
+                  <div class="ai-work-main">
+                    <div class="ai-work-title">${esc(w.item)}</div>
+                    <div class="ai-work-detail">${esc(w.detail)}</div>
+                  </div>
+                  <div class="ai-work-meta">
+                    ${sc !== null ? `<span class="pill ${pillCls}">${sc}/100</span>` : ""}
+                    ${w.status ? `<span class="ai-work-status">${esc(w.status)}</span>` : ""}
+                  </div>
+                </div>
+              `;
+            })
+            .join("")}
+        </div>
+      </div>
+    `;
+  }
+
+  function renderGapAndImproveHtml({ strengths = [], shortcomings = [], concreteImprovements = [], legacyImprovements = [] }) {
+    const normalizeImprove = concreteImprovements.length
+      ? concreteImprovements
+      : legacyImprovements.map((im) => (typeof im === "string" ? { area: "Langkah Perbaikan", fix: im, example: "" } : im));
+
+    return `
+      <div class="ai-gap-grid" style="margin-top:14px;">
+        ${
+          strengths && strengths.length
+            ? `<div class="ai-panel-card ai-card-strength">
+                 <h4 style="color:#047857;margin-bottom:8px;">✅ Kekuatan Nyata yang Tercatat</h4>
+                 <ul class="ai-bullet-list">${strengths.map((s) => `<li>${safeRichHtml(s)}</li>`).join("")}</ul>
+               </div>`
+            : ""
+        }
+        <div class="ai-panel-card ai-card-shortcoming">
+          <h4 style="color:#b45309;margin-bottom:8px;">⚠️ Kekurangan Spesifik yang Ditemukan (Gap)</h4>
+          <ul class="ai-bullet-list">
+            ${
+              shortcomings.length
+                ? shortcomings.map((s) => `<li>${safeRichHtml(s)}</li>`).join("")
+                : `<li>Tidak ditemukan kekurangan struktural besar; tingkatkan ketajaman metrik finansial &amp; mitigasi cadangan.</li>`
+            }
+          </ul>
+        </div>
+      </div>
+      <div class="ai-panel-card" style="margin-top:14px;">
+        <h4 style="color:#1e40af;margin-bottom:10px;">🛠️ Yang Harus Di-Improve + Contoh Penerapan Standar Tinggi</h4>
+        <div class="ai-improve-stack">
+          ${
+            normalizeImprove.length
+              ? normalizeImprove
+                  .map(
+                    (im) => `
+                <div class="ai-improve-item">
+                  <div class="ai-improve-area">${safeRichHtml(im.area || "Perbaikan Prioritas")}</div>
+                  <div class="ai-improve-fix">${safeRichHtml(im.fix || im)}</div>
+                  ${im.example ? `<div class="ai-improve-example">💡 ${safeRichHtml(im.example)}</div>` : ""}
+                </div>
+              `
+                  )
+                  .join("")
+              : `<div class="ai-improve-item"><div class="ai-improve-fix">Pertahankan penggunaan data kuantitatif (%, Rp, SLA), PIC spesifik, dan jadwal evaluasi berkala pada seluruh modul.</div></div>`
+          }
+        </div>
+      </div>
+    `;
+  }
+
+  function renderTipsAndTricksHtml(gradeId, extraTips = null) {
+    const esc = (s) => String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    const data = getGradeTipsData(gradeId);
+    const customList = Array.isArray(extraTips) ? extraTips : [];
+
+    return `
+      <div class="ai-panel-card ai-tips-panel" style="margin-top:14px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
+          <h4 style="color:#002B49;margin:0;">🎯 Tips &amp; Trik Cara Mengerjakan yang Benar</h4>
+          <span class="pill pill-blue">${esc(data.gradeLabel)}</span>
+        </div>
+        ${
+          customList.length
+            ? `<div class="ai-custom-tips">
+                 ${customList
+                   .map(
+                     (t) => `<div class="ai-tip-banner"><strong>${esc(t.title)}:</strong> ${esc(t.tip)}</div>`
+                   )
+                   .join("")}
+               </div>`
+            : ""
+        }
+        <div class="ai-tips-grid">
+          ${data.rules
+            .map(
+              (r) => `
+            <div class="ai-tip-card">
+              <div class="ai-tip-title">${esc(r.title)}</div>
+              <div class="ai-compare-pair">
+                <div class="ai-compare-bad"><strong>❌ Hindari:</strong> ${esc(r.badExample)}</div>
+                <div class="ai-compare-good"><strong>✅ Standar Skor Tinggi:</strong> ${esc(r.goodExample)}</div>
+              </div>
+              <div class="ai-tip-note">🔑 <strong>Kunci:</strong> ${esc(r.tip)}</div>
+            </div>
+          `
+            )
+            .join("")}
+        </div>
+      </div>
+    `;
+  }
+
   function openSavedFeedbackModal(entry) {
     const existing = document.getElementById("simetaSavedFeedbackOverlay");
     if (existing) existing.remove();
@@ -2173,6 +2605,61 @@ Kembalikan STRICT JSON:
     let bodyHtml = "";
     if (d && Array.isArray(d.competencies) && d.competencies.length > 0) {
       const radarSvg = renderBarsRadarSvg(d.competencies, d.targetBench || 3.6);
+      const t = d.telemetry || {};
+      const fallbackAudit = Array.isArray(d.channelAudit) && d.channelAudit.length
+        ? d.channelAudit
+        : t && typeof t.totalWords === "number"
+        ? [
+            {
+              channel: "Email Masuk",
+              icon: "📧",
+              status: (t.emailsSentCount || 0) >= 2 ? "strong" : (t.emailsSentCount || 0) > 0 ? "developing" : "gap",
+              metric: `${t.emailsSentCount || 0}/2 terkirim`,
+              summary: `Terekam ${(t.metricsCount || 0)} metrik & ${t.deadlinesCount || 0} deadline di seluruh sesi.`,
+              missed: (t.emailsSentCount || 0) < 2 ? "Ada email belum terbalas." : "Terkirim semua."
+            },
+            {
+              channel: "Chat Stakeholder",
+              icon: "💬",
+              status: (t.chatContactsReplied || 0) >= (t.chatTotalContacts || 1) ? "strong" : (t.chatContactsReplied || 0) > 0 ? "developing" : "gap",
+              metric: `${t.chatContactsReplied || 0}/${t.chatTotalContacts || "-"} kontak • Trust ${t.overallTrust || "-"}%`,
+              summary: `Kepercayaan stakeholder akhir ${t.overallTrust || "-"}%.`,
+              missed: (t.chatContactsReplied || 0) < (t.chatTotalContacts || 0) ? "Ada kontak chat terlewat." : "Kontak direspons."
+            },
+            {
+              channel: "Telepon Masuk (Call)",
+              icon: "📞",
+              status: t.callHandled && (t.callTurns || 0) >= 2 ? "strong" : t.callHandled ? "developing" : "gap",
+              metric: t.callHandled ? `${t.callTurns || 1} giliran bicara` : "Belum ditangani",
+              summary: t.callPickupDelaySec !== null && t.callPickupDelaySec !== undefined ? `Diangkat dalam ${t.callPickupDelaySec} dtk.` : "Rekaman interaksi panggilan.",
+              missed: !t.callHandled ? "Panggilan belum ditangani." : "Pertahankan rekap PIC & tenggat di akhir panggilan."
+            },
+            {
+              channel: "Dokumen Analisa Bisnis",
+              icon: "📄",
+              status: (t.docParts || 0) >= 3 ? "strong" : (t.docParts || 0) > 0 ? "developing" : "gap",
+              metric: `${t.docParts || 0}/3 bagian terisi • ${t.totalWords || 0} kata total`,
+              summary: `Diversitas diksi ${t.lexicalDiversity || 0}% (${t.authenticityStatus || "-"})`,
+              missed: (t.docParts || 0) < 3 ? "Ada bagian dokumen yang masih kosong." : "3 bagian dokumen terisi."
+            }
+          ]
+        : [];
+
+      const derivedShortcomings = Array.isArray(d.shortcomings) && d.shortcomings.length
+        ? d.shortcomings
+        : d.competencies
+            .filter((c) => c.score < (d.targetBench || 3.6))
+            .map((c) => `<strong>${c.name} (${Number(c.score).toFixed(1)}/5.0):</strong> Berada di bawah benchmark ${(d.targetBench || 3.6).toFixed(1)} — ${c.rationale || ""}`);
+
+      const derivedImproves = Array.isArray(d.concreteImprovements) && d.concreteImprovements.length
+        ? d.concreteImprovements
+        : d.idp
+        ? [
+            { area: "Prioritas 30 Hari Pertama", fix: d.idp.day30, example: "" },
+            { area: "Praktik & Simulasi 60 Hari", fix: d.idp.day60, example: "" }
+          ]
+        : [];
+
       bodyHtml = `
         <div class="ai-dossier-hero" style="margin-bottom:14px;">
           <div>
@@ -2195,7 +2682,9 @@ Kembalikan STRICT JSON:
           </div>
         </div>
 
-        <div class="ai-analytics-grid" style="margin-top:0;">
+        ${renderChannelAuditHtml(fallbackAudit, d.matchedKeywords || [], d.missingKeywords || [])}
+
+        <div class="ai-analytics-grid" style="margin-top:14px;">
           <div class="ai-panel-card">
             <h4 style="color:#002B49;margin-bottom:8px;">🕸️ Peta Kompetensi BARS</h4>
             ${radarSvg}
@@ -2225,6 +2714,11 @@ Kembalikan STRICT JSON:
           </div>
         </div>
 
+        ${renderGapAndImproveHtml({
+          shortcomings: derivedShortcomings,
+          concreteImprovements: derivedImproves
+        })}
+
         <div class="ai-panel-card" style="margin-top:14px;">
           <h4 style="color:#002B49;margin-bottom:10px;">🔍 Detail Bukti Perilaku &amp; Feedback per Kompetensi</h4>
           <div class="ai-evidence-grid">
@@ -2247,11 +2741,26 @@ Kembalikan STRICT JSON:
               .join("")}
           </div>
         </div>
+
+        ${renderTipsAndTricksHtml(entry.grade, d.tipsAndTricks)}
       `;
     } else {
-      const strengths = (d && Array.isArray(d.strengths) ? d.strengths : []);
-      const improvements = (d && Array.isArray(d.improvements) ? d.improvements : []);
-      const scenarios = (d && Array.isArray(d.scenariosCompleted) ? d.scenariosCompleted : []);
+      const strengths = d && Array.isArray(d.strengths) ? d.strengths : [];
+      const shortcomings = d && Array.isArray(d.shortcomings) ? d.shortcomings : [];
+      const improvements = d && Array.isArray(d.improvements) ? d.improvements : [];
+      const concreteImprovements = d && Array.isArray(d.concreteImprovements) ? d.concreteImprovements : [];
+      const scenarios = d && Array.isArray(d.scenariosCompleted) ? d.scenariosCompleted : [];
+
+      let workItems = d && Array.isArray(d.workBreakdown) ? d.workBreakdown : [];
+      if (!workItems.length && d && Array.isArray(d.capTelemetry) && d.capTelemetry.length) {
+        workItems = d.capTelemetry.map((c, idx) => ({
+          item: `Soal ${idx + 1}: ${c.competency}`,
+          score: c.score,
+          detail: `${c.words || 0} kata • Kepemilikan 'Saya': ${c.hasFirstPerson ? "Ya" : "Tidak"} • Angka/Metrik: ${c.hasNumbers ? "Ya" : "Tidak"} • Dampak: ${c.hasResultWord ? "Ya" : "Tidak"}`,
+          status: (c.score || 0) >= 80 ? "Kuat" : "Perlu Penguatan"
+        }));
+      }
+
       bodyHtml = `
         <div class="ai-dossier-hero" style="margin-bottom:14px;">
           <div>
@@ -2264,6 +2773,7 @@ Kembalikan STRICT JSON:
             <div style="font-size:12px;font-weight:700;color:#0077B6;">${esc(entry.status)}</div>
           </div>
         </div>
+        ${renderWorkBreakdownHtml(workItems)}
         ${
           d && d.oceanDimensions && typeof d.oceanDimensions === "object"
             ? `<div class="ai-panel-card" style="margin-bottom:12px;">
@@ -2298,27 +2808,20 @@ Kembalikan STRICT JSON:
             : ""
         }
         ${
-          legacyScores.length > 0 && !(d && d.oceanDimensions)
+          legacyScores.length > 0 && !(d && d.oceanDimensions) && !workItems.length
             ? `<div class="ai-panel-card" style="margin-bottom:12px;">
                  <h4 style="color:#002B49;margin-bottom:8px;">Rincian Skor Instrumen</h4>
                  <ul class="method-list">${legacyScores.map((s) => `<li><strong>${esc(s.label)}</strong><span class="pill pill-green">${s.score}/100</span></li>`).join("")}</ul>
                </div>`
             : ""
         }
-        <div class="grid-2">
-          <div class="feedback-box info" style="margin-top:0;">
-            <strong>✅ Kekuatan Tersimpan:</strong>
-            <ul style="margin-left:18px;margin-top:6px;font-size:13px;line-height:1.6;">
-              ${strengths.length ? strengths.map((s) => `<li>${s}</li>`).join("") : `<li>Sesi ini tersimpan sebelum pembaruan pencatatan feedback lengkap. Sesi baru mulai sekarang otomatis menyimpan seluruh feedback BARS, STAR, &amp; IDP.</li>`}
-            </ul>
-          </div>
-          <div class="feedback-box warn" style="margin-top:0;">
-            <strong>🛠️ Area Perbaikan Tersimpan:</strong>
-            <ul style="margin-left:18px;margin-top:6px;font-size:13px;line-height:1.6;">
-              ${improvements.length ? improvements.map((im) => `<li>${im}</li>`).join("") : `<li>Belum ada catatan perbaikan terpisah pada entri lama ini.</li>`}
-            </ul>
-          </div>
-        </div>
+        ${renderGapAndImproveHtml({
+          strengths: strengths.length ? strengths : ["Sesi ini telah tersimpan di basis data asesmen."],
+          shortcomings: shortcomings.length ? shortcomings : improvements,
+          concreteImprovements,
+          legacyImprovements: improvements
+        })}
+        ${renderTipsAndTricksHtml(entry.grade, d && d.tipsAndTricks)}
       `;
     }
 
@@ -2326,7 +2829,7 @@ Kembalikan STRICT JSON:
     overlay.id = "simetaSavedFeedbackOverlay";
     overlay.className = "pb-modal-overlay";
     overlay.innerHTML = `
-      <div class="pb-modal-dialog" style="max-width:1040px;">
+      <div class="pb-modal-dialog" style="max-width:1080px;">
         <div class="pb-modal-top-tabs">
           <div style="color:#ffffff;font-weight:800;font-size:15px;">📋 Arsip Hasil &amp; Feedback Asesmen Tersimpan</div>
           <div style="display:flex;gap:8px;">
@@ -2366,6 +2869,11 @@ Kembalikan STRICT JSON:
     evaluateSingleExercise,
     askAssessorDebrief,
     renderBarsRadarSvg,
+    getGradeTipsData,
+    renderChannelAuditHtml,
+    renderWorkBreakdownHtml,
+    renderGapAndImproveHtml,
+    renderTipsAndTricksHtml,
     updateTopbarAiBadge,
     renderAdminAiSettingsPanel,
     openAiControlCenter,

@@ -2703,6 +2703,12 @@
         competencies: dossier.competencies,
         starEvidence: dossier.starEvidence,
         idp: dossier.idp,
+        channelAudit: dossier.channelAudit || [],
+        matchedKeywords: dossier.matchedKeywords || [],
+        missingKeywords: dossier.missingKeywords || [],
+        shortcomings: dossier.shortcomings || [],
+        concreteImprovements: dossier.concreteImprovements || [],
+        tipsAndTricks: dossier.tipsAndTricks || null,
         strengths: derivedStrengths,
         improvements: derivedImprovements,
         telemetry: dossier.telemetry,
@@ -2900,6 +2906,30 @@
               </div>
             </div>
           </div>
+
+          ${
+            window.SimetaAI && typeof window.SimetaAI.renderChannelAuditHtml === "function"
+              ? window.SimetaAI.renderChannelAuditHtml(
+                  dossier.channelAudit || [],
+                  dossier.matchedKeywords || [],
+                  dossier.missingKeywords || []
+                )
+              : ""
+          }
+          ${
+            window.SimetaAI && typeof window.SimetaAI.renderGapAndImproveHtml === "function"
+              ? window.SimetaAI.renderGapAndImproveHtml({
+                  strengths: derivedStrengths.map((s) => `<strong>${escHtml(s.area)}:</strong> ${escHtml(s.detail)}`),
+                  shortcomings: dossier.shortcomings || [],
+                  concreteImprovements: dossier.concreteImprovements || []
+                })
+              : ""
+          }
+          ${
+            window.SimetaAI && typeof window.SimetaAI.renderTipsAndTricksHtml === "function"
+              ? window.SimetaAI.renderTipsAndTricksHtml(gradeId, dossier.tipsAndTricks)
+              : ""
+          }
 
           <!-- Interactive AI Assessor Coaching Debrief -->
           <div class="ai-panel-card ai-debrief-box" style="margin-top:16px;">

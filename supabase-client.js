@@ -396,14 +396,83 @@
             const tel = Array.isArray(fr.capTelemetry) ? fr.capTelemetry : [];
             const capTitle = "CAP — Career Achievement Portfolio (STAR)";
             if (!formalTitles.has(`${row.participant_nip}|${capTitle.toLowerCase()}`)) {
-              const strengths = tel
-                .filter((t) => (t.score || 0) >= 75)
-                .map((t) => `[${t.competency} — ${t.score}/100] Narasi reflektif kuat (${t.words || 0} kata)${t.hasFirstPerson ? ", peran pribadi ('Saya') jelas" : ""}${t.hasResultWord ? ", serta memuat dampak hasil konkret." : "."}`);
-              const improvements = tel
-                .filter((t) => !t.hasNumbers || !t.hasResultWord)
-                .map((t) => `[${t.competency}] Perkuat kuantifikasi hasil (angka %, Rp, atau SLA) agar menembus BARS Level 4.5–5.0.`);
-              if (!strengths.length) strengths.push(`Menyelesaikan instrumen CAP STAR dengan skor baik (${capScore}/100).`);
-              if (!improvements.length) improvements.push("Pertahankan struktur STAR yang konsisten dengan metrik dampak bisnis terukur.");
+              const strengths = [];
+              const shortcomings = [];
+              const concreteImprovements = [];
+              const workBreakdown = [];
+
+              tel.forEach((t, idx) => {
+                const sc = Number(t.score) || 0;
+                const words = Number(t.words) || 0;
+                const comp = t.competency || `Kompetensi #${idx + 1}`;
+                const sTag = words >= 35 ? "✓ Ada" : "✗ Kurang dalam";
+                const aTag = t.hasFirstPerson ? "✓ Peran 'Saya' jelas" : "✗ Masih 'kami'/pasif";
+                const rTag = t.hasResultWord ? "✓ Dampak disebut" : "✗ Dampak belum eksplisit";
+                const nTag = t.hasNumbers ? "✓ Ada metrik angka" : "✗ Tanpa angka/%, Rp, SLA";
+
+                workBreakdown.push({
+                  item: `Soal ${idx + 1}: ${comp}`,
+                  score: sc,
+                  detail: `${words} kata • Kepemilikan: ${aTag} • Angka: ${nTag} • Dampak: ${rTag}`,
+                  status: sc >= 80 ? "Kuat" : sc >= 70 ? "Memadai" : "Perlu Penguatan"
+                });
+
+                if (sc >= 75) {
+                  strengths.push(
+                    `<strong>[${comp} — ${sc}/100]</strong> Narasi reflektif terstruktur (${words} kata)${t.hasFirstPerson ? ", kepemilikan aksi pribadi ('Saya') tegas" : ""}${t.hasResultWord ? ", dan hasil/dampak perubahan tersampaikan." : "."}`
+                  );
+                } else {
+                  shortcomings.push(
+                    `<strong>[${comp} — ${sc}/100]</strong> Skor masih di bawah patokan BARS kuat (≥80) karena panjang/kedalaman bukti (${words} kata) atau kelengkapan komponen STAR belum optimal.`
+                  );
+                }
+
+                const gaps = [];
+                if (!t.hasNumbers) gaps.push("belum mencantumkan angka dampak terukur (%, Rp, waktu SLA, atau jumlah kasus)");
+                if (!t.hasResultWord) gaps.push("bagian Result/dampak akhir belum ditulis secara eksplisit");
+                if (!t.hasFirstPerson) gaps.push("peran pribadi ('Saya memutuskan / Saya memimpin / Saya merancang') masih kalah dominan dibanding kata 'kami/tim'");
+                if (words < 75) gaps.push(`uraian masih tergolong ringkas (${words} kata; target ideal ≥ 110 kata)`);
+
+                if (gaps.length) {
+                  shortcomings.push(`<strong>[${comp} — ${sc}/100]</strong> Kekurangan terdeteksi: ${gaps.join("; ")}.`);
+                }
+
+                if (!t.hasNumbers || !t.hasResultWord) {
+                  const isCoach = /coach|valu|mentor|kembang|difference|tim/i.test(comp);
+                  const isCust = /cust|mitra|partner|pelanggan|stakeholder/i.test(comp);
+                  const sampleExample = isCoach
+                    ? `"Dampaknya, anggota tim yang dibina meningkat produktivitasnya 35%, tingkat kesalahan proses turun dari 8% ke < 1,5% dalam 2 bulan, dan 2 staf siap naik peran."`
+                    : isCust
+                    ? `"Dampaknya, SLA respons mitra dipercepat dari 5 hari menjadi 36 jam, tingkat retensi/kepuasan mitra mencapai 95%, dan kontribusi premi meningkat +18% (Rp 2,4 Miliar)."`
+                    : `"Dampaknya, SLA penyelesaian turun dari 10 hari menjadi 4 hari (percepatan 60%), risiko tertunda berkurang Rp 1,8 Miliar dalam 2 kuartal, dan SOP baru diadopsi lintas unit."`;
+                  concreteImprovements.push(
+                    `<strong>[${comp}]</strong> Tambahkan 1–2 kalimat penutup bertipe Result terukur. <em>Contoh BARS 4.5–5.0:</em> ${sampleExample}`
+                  );
+                } else if (!t.hasFirstPerson || words < 95) {
+                  concreteImprovements.push(
+                    `<strong>[${comp}]</strong> Pertajam porsi Action pribadi dengan kata kerja aktif ('Saya memetakan...', 'Saya menegosiasikan...') dan jelaskan 1 hambatan terberat serta cara mengatasinya.`
+                  );
+                }
+              });
+
+              if (!strengths.length) strengths.push(`Menyelesaikan ${tel.length || "seluruh"} butir instrumen CAP STAR dengan skor ${capScore}/100.`);
+              if (!shortcomings.length) shortcomings.push("Tidak ada kelemahan struktural mayor; tantangan berikutnya adalah menjaga konsistensi bukti kuantitatif di level strategis lintas unit.");
+              if (!concreteImprovements.length) concreteImprovements.push("Pertahankan pola STAR lengkap (Situation 15%, Task 15%, Action pribadi 50%, Result berangka 20%) untuk setiap kompetensi.");
+
+              const tipsAndTricks = [
+                {
+                  title: "Gunakan Formula Porsi 15-15-50-20 pada Setiap Soal CAP",
+                  tip: "Alokasikan ~15% untuk konteks/krisis (Situation), ~15% target tanggung jawab Anda (Task), ~50% langkah taktis pribadi ('Saya melakukan...') beserta alasan keputusan (Action), dan ~20% hasil terukur before-after (Result)."
+                },
+                {
+                  title: "Wajib Sertakan Angka Konkret (Before → After)",
+                  tip: "Asesor DDI menilai bukti bukan niat. Hindari kalimat umum seperti 'kinerja tim meningkat pesat'. Ganti menjadi angka: 'tunggakan turun 42% dari Rp 4,5M ke Rp 2,6M dalam 6 minggu'."
+                },
+                {
+                  title: "Hindari Efek 'Kami-isme' & Kelola Timer",
+                  tip: "Jangan biarkan timer 60 menit habis dalam kondisi idle (yang berisiko menyimpan skor 0). Tulis poin STAR utama terlebih dahulu di awal, lalu perhalus detail angka di akhir."
+                }
+              ];
 
               unified.push({
                 id: `pre-cap-${row.id}`,
@@ -424,8 +493,12 @@
                   compositeBars: +(capScore / 20).toFixed(2),
                   scores: tel.map((t) => ({ label: t.competency, score: t.score })),
                   capTelemetry: tel,
+                  workBreakdown,
                   strengths,
-                  improvements
+                  shortcomings,
+                  concreteImprovements,
+                  improvements: concreteImprovements,
+                  tipsAndTricks
                 },
                 recordOrigin: "pre_assessment"
               });
@@ -439,12 +512,70 @@
             const persTitle = "Tes Kepribadian 5-Dimensi — SIMETA-5P (OCEAN)";
             if (!formalTitles.has(`${row.participant_nip}|${persTitle.toLowerCase()}`)) {
               const sortedDims = Object.entries(dims).sort((a, b) => b[1] - a[1]);
-              const topDims = sortedDims.slice(0, 2).map(([k, v]) => `<strong>${k} (${v}/100)</strong> — menjadi modal kekuatan utama dalam gaya kepemimpinan & kolaborasi.`);
+              const dimDescriptions = {
+                Openness: "Keterbukaan pada ide baru, pemikiran strategis, dan adaptabilitas inovasi",
+                Conscientiousness: "Ketelitian eksekusi, kedisiplinan terhadap target, tata kelola, dan keandalan",
+                Extraversion: "Inisiatif komunikasi asertif, energi menggerakkan orang lain, dan visibilitas kepemimpinan",
+                Agreeableness: "Empati, kolaborasi lintas fungsi, serta pengelolaan harmoni pemangku kepentingan",
+                "Emotional Stability": "Ketenangan menghadapi tekanan krisis, regulasi emosi, dan konsistensi keputusan"
+              };
+
+              const workBreakdown = Object.entries(dims).map(([k, v]) => {
+                const num = Number(v) || 0;
+                return {
+                  item: k,
+                  score: num,
+                  detail: dimDescriptions[k] || "Dimensi kepribadian kerja eksekutif",
+                  status: num >= 78 ? "Modal Kekuatan" : num >= 65 ? "Seimbang" : "Area Fokus"
+                };
+              });
+
+              const topDims = sortedDims.slice(0, 2).map(
+                ([k, v]) => `<strong>${k} (${v}/100)</strong> — menjadi modal utama dalam gaya kerja (${dimDescriptions[k] || "kompetensi perilaku"}).`
+              );
               const lowDim = sortedDims.length ? sortedDims[sortedDims.length - 1] : null;
+              const topDim = sortedDims.length ? sortedDims[0] : null;
               const focusLabel = pre.focusArea || (lowDim ? lowDim[0] : "");
-              const improvements = focusLabel
-                ? [`<strong>Area Fokus: ${focusLabel}${lowDim ? ` (${lowDim[1]}/100)` : ""}</strong> — latih inisiatif komunikasi asertif, visibilitas di forum lintas unit, dan penyampaian argumen secara proaktif dalam simulasi.`]
-                : ["Jaga keseimbangan 5 dimensi kepribadian kerja dalam skenario tekanan tinggi."];
+
+              const shortcomings = [];
+              if (lowDim) {
+                shortcomings.push(
+                  `<strong>Dimensi Terendah: ${lowDim[0]} (${lowDim[1]}/100)</strong> — di bawah dimensi lainnya; dalam simulasi tekanan tinggi, ini berisiko membuat perilaku positif Anda kurang terlihat atau terasa ragu-ragu bagi asesor/stakeholder.`
+                );
+              }
+              if (topDim && lowDim && topDim[1] - lowDim[1] >= 20) {
+                shortcomings.push(
+                  `<strong>Ketimpangan Gaya Kerja (Gap ${topDim[1] - lowDim[1]} poin):</strong> ${topDim[0]} sangat tinggi (${topDim[1]}) sementara ${lowDim[0]} lebih rendah (${lowDim[1]}) — risiko <em>blind spot</em>: cenderung kuat di analisis/perencanaan pribadi namun kurang ekspresif memengaruhi audiens atau mendelegasikan secara verbal.`
+                );
+              }
+              if (!shortcomings.length) {
+                shortcomings.push("Profil cenderung merata; tetap waspadai skenario konflik di mana dimensi terendah diuji secara ekstrem.");
+              }
+
+              const concreteImprovements = [];
+              if (focusLabel === "Extraversion" || (lowDim && lowDim[0] === "Extraversion")) {
+                concreteImprovements.push(
+                  "<strong>Konkret pada Live Call & Chat Virtual Office:</strong> Jangan menunggu dipancing stakeholder. Buka panggilan dalam 10 detik pertama dengan 3 poin sikap tegas ('Saya putuskan langkah A, target B, PIC C'), lalu ajukan pertanyaan penutup untuk mengunci komitmen lawan bicara."
+                );
+              } else if (focusLabel) {
+                concreteImprovements.push(
+                  `<strong>Konkret pada Area Fokus ${focusLabel}:</strong> Terjemahkan dimensi ${focusLabel} ke perilaku yang bisa diamati asesor dalam tulisan Email/Docs dan nada bicara Live Call (bukan hanya niat internal).`
+                );
+              }
+              concreteImprovements.push(
+                "Saat merespons krisis di Virtual Office, seimbangkan ketelitian analitis (Conscientiousness) dengan komunikasi persuasif yang eksplisit menyebutkan alasan bisnis dan ajakan kolaborasi."
+              );
+
+              const tipsAndTricks = [
+                {
+                  title: "Jawab Konsisten Berbasis Perilaku Kerja Nyata",
+                  tip: "Tes OCEAN bukan mencari skor 100 di semua dimensi, melainkan konsistensi profil kepemimpinan. Hindari menjawab ekstrem secara acak karena indikator konsistensi membaca pola antar butir."
+                },
+                {
+                  title: "Waspadai Over-Strength (Kelebihan yang Berlebihan)",
+                  tip: "Skor Openness & Conscientiousness yang sangat tinggi (≥85) adalah aset besar bila diimbangi Extraversion aktif — dalam simulasi, pastikan gagasan brilian Anda selalu dikomunikasikan dengan struktur eksekutif yang ringkas."
+                }
+              ];
 
               unified.push({
                 id: `pre-ocean-${row.id}`,
@@ -466,8 +597,12 @@
                   oceanDimensions: dims,
                   focusArea: focusLabel,
                   scores: Object.entries(dims).map(([k, v]) => ({ label: k, score: v })),
+                  workBreakdown,
                   strengths: topDims.length ? topDims : [`Profil kepribadian kerja terbentuk dengan skor komposit ${pScore}/100.`],
-                  improvements
+                  shortcomings,
+                  concreteImprovements,
+                  improvements: concreteImprovements,
+                  tipsAndTricks
                 },
                 recordOrigin: "pre_assessment"
               });
@@ -495,7 +630,15 @@
                 type: "pre_psychometric",
                 scenarioTitle: psyTitle,
                 scores: [{ label: "Skor Kognitif / Psikometri", score: psyScore }],
+                workBreakdown: [{
+                  item: "Tes Kognitif & Penalaran Eksekutif",
+                  score: psyScore,
+                  detail: `Capaian akurasi dan kecepatan penalaran analitis di bawah batas waktu (${psyScore}/100).`,
+                  status: psyScore >= 75 ? "Memenuhi Standar" : "Perlu Penguatan"
+                }],
                 strengths: [`Menyelesaikan tes kognitif dengan capaian ${psyScore}/100.`],
+                shortcomings: [psyScore < 75 ? "Kecepatan & akurasi penalaran numerik/logika di bawah tekanan waktu masih di bawah patokan ≥ 75." : "Perlu menjaga ketelitian pada soal pengecoh data multi-variabel."],
+                concreteImprovements: ["Latih teknik eliminasi cepat pada soal deret numerik/silogisme dan dahulukan soal berpoin jelas saat waktu tersisa < 3 menit."],
                 improvements: ["Terus latih kecepatan penalaran numerik & verbal berbasis batas waktu."]
               },
               recordOrigin: "pre_assessment"
@@ -503,13 +646,13 @@
           }
         });
 
-        // 3. Recover archived PortrAI Call / Presentation sessions from MEDIA_RECORDING
+        // 3. Recover archived PortrAI / Virtual Office Call sessions from MEDIA_RECORDING
         // Deduplicate progressive snapshots by (nip + activity + calendar day), keeping longest/latest
         const mediaSessionMap = new Map();
         (medRows || []).forEach((row) => {
           const d = row && row.details && typeof row.details === "object" ? row.details : {};
-          const rawAct = String(d.activity || "Simulasi PortrAI").trim();
-          const cleanTitle = rawAct.replace(/^PortrAI\s+Call\s*[—–-]\s*/i, "").trim();
+          const rawAct = String(d.activity || "Simulasi Virtual Office").trim();
+          const cleanTitle = rawAct.replace(/^(?:PortrAI|Virtual\s+Office)\s+Call\s*[—–-]\s*/i, "").trim();
           const dayKey = String(row.created_at || "").slice(0, 10);
           const mKey = `${row.participant_nip}|${cleanTitle.toLowerCase()}|${dayKey}`;
           const prev = mediaSessionMap.get(mKey);
@@ -527,27 +670,118 @@
           const transcript = String(d.transcript || "").trim();
           const durSec = Number(d.durationSec) || 0;
           const pickup = ai.pickupDelaySec !== undefined ? Number(ai.pickupDelaySec) : null;
-          const turns = ai.turns !== undefined ? Number(ai.turns) : 1;
           const words = transcript ? transcript.split(/\s+/).filter(Boolean).length : 0;
+          const turns = Number(ai.turns) > 0 ? Number(ai.turns) : (words > 0 ? 1 : 0);
 
-          // Compute objective score if row.score was 0 in legacy recording
+          // Dynamic substance analysis from ACTUAL transcript (no hardcoded scenario text)
+          const numMatches = (transcript.match(/\b\d+(?:[.,]\d+)?\s*(?:%|persen|kota|cabang|orang|tim|hari|minggu|bulan|juta|miliar|ribu|jam|poin)?\b/gi) || [])
+            .map((x) => x.trim())
+            .filter((x, i, a) => x && a.indexOf(x) === i)
+            .slice(0, 6);
+          const hasSharingOrBudget = /anggaran|biaya|budget|efisien|sharing|komisi|porsi|bagi\s*hasil|mitra|negosiasi|margin|revenue|profit/i.test(transcript);
+          const hasPicOrDelegation = /pic|kepala|manajer|tim\s+\w+|delegasi|tunjuk|penanggung\s*jawab|koordinasi|atasan|direksi|pemasaran|operasional|klaim|underwriting/i.test(transcript);
+          const hasGovernanceOrEval = /evaluasi|monitoring|mingguan|bulanan|kpi|target|sla|sop|risiko|mitigasi|audit|laporan|laporkan|kepatuhan|regulasi/i.test(transcript);
+          const hasDataOrPriority = /data|historis|analisis|prioritas|fokus|pilot|uji\s*coba|bertahap|tahap|segment|kota|cabang|beban\s*kerja|workload/i.test(transcript);
+          const hasEmpathyOrComms = /terima kasih|mohon|kendala|masukan|apresiasi|semangat|dukungan|bersama|keseimbangan|burnout|sepakat|baik/i.test(transcript);
+          const hasConcreteDeadline = /hari ini|besok|pekan ini|minggu depan|kuartal|q[1-4]|jam\s*\d|pukul\s*\d|tanggal\s*\d|\b\d+\s*(?:hari|jam)\s*(?:kerja|ke depan)?\b/i.test(transcript);
+
+          // Compute objective score if row.score was 0 in legacy/in-progress recording
           let derivedScore = Number(row.score) || 0;
           if (derivedScore <= 0) {
-            let s = 68;
+            let s = 64;
             if (pickup !== null && pickup <= 8) s += 6;
-            if (words >= 35) s += 6;
-            if (/data|historis|beban kerja|workload|timpang tindih|evaluasi|prioritas|ukur/i.test(transcript)) s += 5;
-            if (turns >= 2) s += 3;
-            derivedScore = Math.min(88, s);
+            else if (pickup !== null && pickup <= 15) s += 3;
+            if (words >= 80) s += 7;
+            else if (words >= 35) s += 4;
+            if (turns >= 3) s += 4;
+            else if (turns >= 2) s += 2;
+            if (numMatches.length) s += 4;
+            if (hasPicOrDelegation) s += 4;
+            if (hasGovernanceOrEval) s += 4;
+            if (hasSharingOrBudget || hasDataOrPriority) s += 3;
+            derivedScore = Math.min(89, s);
           }
 
-          const strengths = [
-            pickup !== null ? `Responsif mengangkat panggilan krisis dalam <strong>${pickup} detik</strong> (standar respons eksekutif ≤ 10 detik).` : "Aktif berpartisipasi dalam koordinasi lisan simulasi.",
-            `Menyampaikan arahan penataan ulang beban kerja berbasis <strong>data historis</strong> dan komitmen memastikan tidak ada beban kerja yang tumpang tindih (durasi ${durSec} detik, ${turns} putaran interaksi).`
+          const workBreakdown = [
+            {
+              item: "Kanal Telepon Masuk (Live Call)",
+              score: pickup !== null && pickup <= 8 ? 86 : 74,
+              detail: `Durasi ${durSec} detik • ${turns} putaran bicara • ${words} kata terekam${pickup !== null ? ` • Angkat panggilan ${pickup} detik` : ""}`,
+              status: turns >= 3 && words >= 60 ? "Aktif & Terjaga" : "Perlu Pendalaman"
+            },
+            {
+              item: "Substansi & Arahan Keputusan Lisan",
+              score: derivedScore,
+              detail: `Angka/parameter: ${numMatches.length ? numMatches.join(", ") : "Tidak terdeteksi"} • PIC/Delegasi: ${hasPicOrDelegation ? "Ada" : "Belum"} • Evaluasi/KPI: ${hasGovernanceOrEval ? "Ada" : "Belum"}`,
+              status: derivedScore >= 80 ? "Cukup Baik" : "Belum Lengkap"
+            },
+            {
+              item: "Kanal Tertulis (Email, Chat, Docs) & Finalisasi Dossier",
+              score: 0,
+              detail: "Arsip ini hanya berasal dari rekaman panggilan suara (MEDIA_RECORDING); sesi belum difinalisasi hingga tahap 'Selesaikan Assessment & Lihat Laporan' sehingga bukti Email/Chat/Dokumen tidak ikut terkirim.",
+              status: "Belum Difinalisasi"
+            }
           ];
-          const improvements = [
-            "Tambahkan pembagian PIC spesifik, batas waktu (SLA/deadline) konkret, serta jadwal evaluasi tindak lanjut agar arahan coaching mencapai BARS Level 4.5–5.0.",
-            "Sesi ini tersimpan dari arsip panggilan PortrAI sebelum fitur auto-dossier aktif; sesi baru mulai sekarang otomatis menghasilkan Dossier 6-Dimensi BARS lengkap."
+
+          const strengths = [
+            pickup !== null
+              ? `Responsif mengangkat panggilan masuk dalam <strong>${pickup} detik</strong> (memenuhi standar tanggap eksekutif ≤ 10 detik).`
+              : "Aktif berpartisipasi dalam koordinasi lisan selama simulasi berlangsung.",
+            `Menjaga interaksi lisan selama <strong>${durSec} detik</strong> (${turns} putaran dialog, ${words} kata tercatat) pada skenario <em>${cleanTitle}</em>.`
+          ];
+          if (numMatches.length) {
+            strengths.push(`Menyebutkan parameter/kuantitas konkret dalam arahan lisan: <strong>${numMatches.join(", ")}</strong>.`);
+          }
+          if (hasDataOrPriority) {
+            strengths.push("Menunjukkan penentuan prioritas / pendekatan bertahap berbasis konteks bisnis agar eksekusi lebih terfokus.");
+          }
+          if (hasPicOrDelegation) {
+            strengths.push("Melakukan penunjukan peran/PIC atau jalur eskalasi & koordinasi pimpinan dalam percakapan.");
+          }
+          if (hasGovernanceOrEval) {
+            strengths.push("Memasukkan unsur evaluasi berkala / pelaporan agar pelaksanaan tetap terkendali.");
+          }
+          if (hasSharingOrBudget) {
+            strengths.push("Mempertimbangkan aspek komersial, efisiensi anggaran, atau skema pembagian porsi dengan pemangku kepentingan/mitra.");
+          }
+
+          const shortcomings = [];
+          if (!hasConcreteDeadline) {
+            shortcomings.push("<strong>Belum ada tenggat waktu (SLA/deadline) kalender yang mengikat</strong> (mis. tanggal/pukul pasti pengiriman revisi atau kesepakatan) sehingga akuntabilitas waktu berisiko longgar.");
+          }
+          if (!hasPicOrDelegation) {
+            shortcomings.push("<strong>Penunjukan PIC dan batas wewenang lintas fungsi belum eksplisit</strong> dalam percakapan.");
+          }
+          if (!hasGovernanceOrEval) {
+            shortcomings.push("<strong>Mitigasi risiko, SOP/kepatuhan, dan KPI terukur</strong> belum dijabarkan sebagai pagar pengaman eksekusi.");
+          }
+          if (!numMatches.length) {
+            shortcomings.push("<strong>Kurang dukungan angka kuantitatif</strong> (target pendapatan, batas biaya Rp, rasio, atau tenggat hari) di dalam argumen lisan.");
+          }
+          if (words < 65) {
+            shortcomings.push(`<strong>Kedalaman eksplanasi lisan masih ringkas (${words} kata)</strong> — risiko kehilangan poin probing pada alasan bisnis dan antisipasi keberatan lawan bicara.`);
+          }
+          shortcomings.push(
+            "<strong>Sesi Virtual Office Belum Difinalisasi Penuh:</strong> Catatan ini terekam dari arsip suara Live Call saja, sementara output Email resmi, Chat koordinasi, Dokumen Analisa Bisnis 3-bagian, serta tombol <em>'Selesaikan Assessment'</em> belum tersimpan menjadi Dossier BARS 6-Kompetensi utuh."
+          );
+
+          const concreteImprovements = [
+            "<strong>Kunci Format 4-W dalam Call (What – Who – When – Measure):</strong> Tutup setiap panggilan dengan rangkuman 15 detik berisi: keputusan inti, PIC pelaksana per unit, tenggat hari & jam pasti, serta angka KPI evaluasi.",
+            !hasGovernanceOrEval
+              ? "<strong>Tambahkan Pagar Risiko & Kepatuhan:</strong> Selain target bisnis, selalu sebut minimal 1 klausul proteksi risiko/compliance sebelum menyetujui skema mitra atau anggaran."
+              : "<strong>Perkuat Angka Proteksi & Alternatif Skenario (Plan B):</strong> Lengkapi rencana evaluasi dengan ambang batas (threshold) KPI — jika target tidak tercapai pada evaluasi mingguan, apa intervensinya.",
+            "<strong>Selesaikan Seluruh 4 Kanal hingga Klik 'Selesaikan Assessment':</strong> Pastikan membalas seluruh Email (≥60 kata terstruktur), Chat (konfirmasi tim + eksternal), Telepon (≥3 giliran bicara lengkap), dan mengisi semua 3 kolom Dokumen Analisa sebelum menekan tombol selesai."
+          ];
+
+          const tipsAndTricks = [
+            {
+              title: "Jangan Biarkan Hanya Call yang Terekam — Wajib Klik Finalisasi",
+              tip: "Skor utuh Virtual Office menggabungkan Email, Chat, Call, dan Dokumen Analisa Bisnis menjadi 6 kompetensi BARS. Membuka tab saja tanpa mengirim respons tertulis dan menekan 'Selesaikan Assessment' membuat sistem hanya menyimpan jejak rekaman panggilan."
+            },
+            {
+              title: "Gunakan Struktur Keputusan 30 Detik Pertama saat Telepon",
+              tip: "Begitu panggilan tersambung: (1) Validasi kendala penelepon dengan empati, (2) Berikan arahan strategis berbasis data dari Booklet/Dokumen Referensi, (3) Kunci PIC, deadline spesifik, dan jadwal eskalasi."
+            }
           ];
 
           unified.push({
@@ -562,7 +796,7 @@
             scenarioTitle: cleanTitle,
             compositeBars: +(derivedScore / 20).toFixed(2),
             score: derivedScore,
-            status: "Arsip Simulasi PortrAI",
+            status: "Arsip Panggilan (Belum Finalisasi Penuh)",
             details: {
               type: "archived_portrai_call",
               scenarioId: cleanTitle.toLowerCase().includes("burnout") ? "gen4-p2" : "",
@@ -575,11 +809,15 @@
               mediaUrl: d.mediaUrl || null,
               mediaType: d.mediaType || "audio",
               scores: [
-                { label: "Responsivitas & Pengendalian Panggilan", score: pickup !== null && pickup <= 8 ? 86 : 76 },
-                { label: "Kualitas Arahan & Penataan Beban Kerja", score: derivedScore }
+                { label: "Responsivitas & Pengendalian Panggilan", score: pickup !== null && pickup <= 8 ? 86 : 74 },
+                { label: "Ketajaman Keputusan & Substansi Lisan", score: derivedScore }
               ],
+              workBreakdown,
               strengths,
-              improvements,
+              shortcomings,
+              concreteImprovements,
+              improvements: concreteImprovements,
+              tipsAndTricks,
               scenariosCompleted: [{ id: cleanTitle.toLowerCase().includes("burnout") ? "gen4-p2" : "", title: cleanTitle }]
             },
             recordOrigin: "media_archive"
