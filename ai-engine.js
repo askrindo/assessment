@@ -3011,7 +3011,8 @@ Kembalikan STRICT JSON:
       return { ok: false, reason: proxyTtsProbeState };
     }
     const controller = typeof AbortController !== "undefined" ? new AbortController() : null;
-    const timer = controller ? setTimeout(() => controller.abort(), 3600) : null;
+    const timeoutMs = force ? 14000 : 9500;
+    const timer = controller ? setTimeout(() => controller.abort(new Error("Timeout /tts (> " + (timeoutMs / 1000) + "s)")), timeoutMs) : null;
     try {
       const res = await fetch(`${DEFAULT_PROXY_URL}/tts`, {
         method: "POST",
