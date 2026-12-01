@@ -39,6 +39,284 @@
     let silenceCommitTimer = null;
     let selectedVoiceName = "";
     let selectedSttLang = "id-ID"; // id-ID (Auto ID + Korporat/EN recovery) | en-US
+    let micAudioCtx = null;
+    let micAnalyser = null;
+    let micMeterSource = null;
+    let micMeterRaf = null;
+    let micMeterLastDraw = 0;
+    let draftPersistTimer = null;
+    let lastSecondsLeft = null;
+    let criticalDismissLevel = 0;
+
+    function getVoDraftKey(itemRef) {
+      const it = itemRef || pool[idx];
+      const nip = (state.currentUser && state.currentUser.nip) || "guest";
+      return `simeta_vo_draft_${nip}_${gradeId}_${(it && it.id) || idx}`;
+    }
+
+    function persistVoDraft(itemRef) {
+      if (!startedAssessment || activeMod === "eval") return;
+      const it = itemRef || pool[idx];
+      if (!it) return;
+      try {
+        const payload = {
+          savedAt: new Date().toISOString(),
+          gradeId,
+          scenarioId: it.id || "",
+          scenarioTitle: it.title || "",
+          startedAt: ws.startedAt || Date.now(),
+          emailReplies: ws.emailReplies || { 0: "", 1: "" },
+          emailSentMap: ws.emailSentMap || { 0: false, 1: false },
+          contacts: (ws.contacts || []).map((c) => ({
+            messages: c.messages || [],
+            turn: c.turn || 0,
+            trust: c.trust,
+            mood: c.mood
+          })),
+          chatFirstReplySec: ws.chatFirstReplySec,
+          openedFilesSet: ws.openedFilesSet || { 0: true },
+          docExecSummary: ws.docExecSummary || "",
+          docAnalysis: ws.docAnalysis || "",
+          docActionPlan: ws.docActionPlan || "",
+          docSavedAt: ws.docSavedAt || null,
+          callTranscript: ws.callTranscript || [],
+          callTrust: ws.callTrust,
+          callMood: ws.callMood,
+          callSeconds: ws.callSeconds || 0,
+          callPickupDelaySec: ws.callPickupDelaySec,
+          callEnded: Boolean(ws.callEnded),
+          callResponse: ws.callResponse || ""
+        };
+        localStorage.setItem(getVoDraftKey(it), JSON.stringify(payload));
+      } catch (_) {}
+    }
+
+    function scheduleVoDraftPersist(itemRef) {
+      if (draftPersistTimer) clearTimeout(draftPersistTimer);
+      draftPersistTimer = setTimeout(() => {
+        draftPersistTimer = null;
+        persistVoDraft(itemRef);
+      }, 750);
+    }
+
+    function loadVoDraft(itemRef) {
+      try {
+        const raw = localStorage.getItem(getVoDraftKey(itemRef));
+        if (!raw) return null;
+        const d = JSON.parse(raw);
+        if (!d || !d.savedAt) return null;
+        return d;
+      } catch (_) {
+        return null;
+      }
+    }
+
+    function clearVoDraft(itemRef) {
+      if (draftPersistTimer) {
+        clearTimeout(draftPersistTimer);
+        draftPersistTimer = null;
+      }
+      try {
+        localStorage.removeItem(getVoDraftKey(itemRef));
+      } catch (_) {}
+    }
+
+    function applyVoDraftToWs(itemRef, d) {
+      if (!d) return;
+      const fresh = createWorkspace(itemRef);
+      fresh.startedAt = d.startedAt || Date.now();
+      if (d.emailReplies) fresh.emailReplies = { ...fresh.emailReplies, ...d.emailReplies };
+      if (d.emailSentMap) fresh.emailSentMap = { ...fresh.emailSentMap, ...d.emailSentMap };
+      if (Array.isArray(d.contacts)) {
+        fresh.contacts.forEach((c, ci) => {
+          const savedC = d.contacts[ci];
+          if (savedC && Array.isArray(savedC.messages) && savedC.messages.length) {
+            c.messages = savedC.messages;
+            c.turn = savedC.turn || 0;
+            if (savedC.trust != null) c.trust = savedC.trust;
+            if (savedC.mood) c.mood = savedC.mood;
+          }
+        });
+      }
+      if (d.chatFirstReplySec != null) fresh.chatFirstReplySec = d.chatFirstReplySec;
+      if (d.openedFilesSet) fresh.openedFilesSet = { ...d.openedFilesSet };
+      if (typeof d.docExecSummary === "string") fresh.docExecSummary = d.docExecSummary;
+      if (typeof d.docAnalysis === "string") fresh.docAnalysis = d.docAnalysis;
+      if (typeof d.docActionPlan === "string") fresh.docActionPlan = d.docActionPlan;
+      fresh.docSavedAt = d.docSavedAt || null;
+      if (Array.isArray(d.callTranscript) && d.callTranscript.length) fresh.callTranscript = d.callTranscript;
+      if (d.callTrust != null) fresh.callTrust = d.callTrust;
+      if (d.callMood) fresh.callMood = d.callMood;
+      if (d.callSeconds) fresh.callSeconds = d.callSeconds;
+      if (d.callPickupDelaySec != null) fresh.callPickupDelaySec = d.callPickupDelaySec;
+      fresh.callEnded = Boolean(d.callEnded);
+      fresh.callResponse = d.callResponse || "";
+      ws = fresh;
+    }
+
+    function renderMicVuBarsHtml() {
+      return `<span class="mic-vu-bars" data-mic-vu aria-hidden="true"><span class="mic-vu-bar"></span><span class="mic-vu-bar"></span><span class="mic-vu-bar"></span><span class="mic-vu-bar"></span></span>`;
+    }
+
+    function setMicVuFlat() {
+      document.querySelectorAll("[data-mic-vu] .mic-vu-bar").forEach((bar) => {
+        bar.style.height = "22%";
+        bar.classList.remove("hot");
+      });
+    }
+
+    function stopMicLevelMeter() {
+      if (micMeterRaf) {
+        cancelAnimationFrame(micMeterRaf);
+        micMeterRaf = null;
+      }
+      try { if (micMeterSource) micMeterSource.disconnect(); } catch (_) {}
+      try { if (micAnalyser) micAnalyser.disconnect(); } catch (_) {}
+      micMeterSource = null;
+      micAnalyser = null;
+      if (micAudioCtx) {
+        try { micAudioCtx.close(); } catch (_) {}
+        micAudioCtx = null;
+      }
+      setMicVuFlat();
+    }
+
+    function startMicLevelMeter(stream) {
+      if (!stream || micAnalyser) return;
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      try {
+        micAudioCtx = new AC();
+        if (micAudioCtx.state === "suspended") micAudioCtx.resume();
+        micMeterSource = micAudioCtx.createMediaStreamSource(stream);
+        micAnalyser = micAudioCtx.createAnalyser();
+        micAnalyser.fftSize = 256;
+        micAnalyser.smoothingTimeConstant = 0.72;
+        micMeterSource.connect(micAnalyser);
+        const samples = new Uint8Array(micAnalyser.fftSize);
+        const weights = [0.65, 1.0, 0.85, 0.55];
+
+        const tick = (ts) => {
+          if (!micAnalyser) return;
+          micMeterRaf = requestAnimationFrame(tick);
+          if (ts - micMeterLastDraw < 70) return;
+          micMeterLastDraw = ts;
+          if (!ws.callStarted || isCallMicMuted || isPartnerSpeaking) {
+            setMicVuFlat();
+            return;
+          }
+          micAnalyser.getByteTimeDomainData(samples);
+          let sumSq = 0;
+          for (let i = 0; i < samples.length; i++) {
+            const norm = (samples[i] - 128) / 128;
+            sumSq += norm * norm;
+          }
+          const rms = Math.sqrt(sumSq / samples.length);
+          const level = Math.min(1, rms * 5.2);
+          document.querySelectorAll("[data-mic-vu]").forEach((wrap) => {
+            const bars = wrap.querySelectorAll(".mic-vu-bar");
+            bars.forEach((bar, bi) => {
+              const pct = Math.max(22, Math.min(100, Math.round(22 + level * 78 * weights[bi % 4])));
+              bar.style.height = `${pct}%`;
+              bar.classList.toggle("hot", level > 0.45);
+            });
+          });
+        };
+        micMeterRaf = requestAnimationFrame(tick);
+      } catch (_) {}
+    }
+
+    function getModuleCompletionFlags() {
+      const emailDone = ws.emailSentMap[0] || ws.emailReplies[0].trim().length >= 25;
+      const totalUserChats = ws.contacts.reduce((acc, c) => acc + c.messages.filter((m) => m.role === "user").length, 0);
+      const chatDone = totalUserChats >= 2;
+      const callDone = ws.callTranscript.filter((t) => t.speaker === "Anda").length >= 1 || ws.callResponse.trim().length >= 20;
+      const docDone = (ws.docExecSummary + ws.docAnalysis + ws.docActionPlan).trim().length >= 30;
+      return { emailDone, chatDone, callDone, docDone };
+    }
+
+    function getCallLiveBadgeSpec() {
+      if (!ws.callStarted) {
+        return {
+          cls: "idle",
+          html: `<span>📞 Klik <strong>Hubungkan Telepon</strong> untuk mulai — gunakan tombol <strong>Mic ON / Mic OFF</strong> saat ingin berbicara</span>`
+        };
+      }
+      if (isPartnerSpeaking) {
+        return {
+          cls: "partner-talking",
+          html: `<span class="pulse-dot"></span><span>🔊 Rekan kerja sedang berbicara... (Mic terjeda anti-gema${!isCallMicMuted ? ", otomatis aktif setelah selesai" : ""})</span>`
+        };
+      }
+      if (isCallMicMuted) {
+        return {
+          cls: "muted",
+          html: `<span>🔇 <strong>Mic OFF (Hening)</strong> • Klik <strong>Mic ON</strong> untuk berbicara (otomatis kirim saat dimatikan) atau ketik di bawah</span>`
+        };
+      }
+      return {
+        cls: "listening",
+        html: `<span class="pulse-dot"></span>${renderMicVuBarsHtml()}<span>🎙️ <strong>Mic ON — Mendengarkan suara Anda...</strong> Klik <strong>Mic OFF</strong> jika selesai bicara, atau beri jeda 2 detik</span>`
+      };
+    }
+
+    function renderFloatingCallBarHtml(item) {
+      if (!ws.callStarted || activeMod === "call" || activeMod === "eval") return "";
+      const persona = getCallPartnerPersona(item);
+      const mm = String(Math.floor(ws.callSeconds / 60)).padStart(2, "0");
+      const ss = String(ws.callSeconds % 60).padStart(2, "0");
+      const micStateTxt = isPartnerSpeaking
+        ? "🔊 Rekan bicara"
+        : isCallMicMuted
+        ? "🔇 Mic OFF"
+        : "🎙️ Mic ON";
+      return `
+        <div class="portrai-floating-call ${isCallMicMuted ? "muted" : isPartnerSpeaking ? "speaking" : "listening"}" id="portraiFloatingCallBar">
+          <div class="pfc-left">
+            <span class="pulse-dot"></span>
+            <div style="min-width:0;">
+              <div class="pfc-title">Panggilan Aktif: ${persona.personName} <span style="font-weight:500;opacity:0.8;">(${persona.roleTitle})</span></div>
+              <div class="pfc-sub" id="floatingCallStatus">${micStateTxt} • Durasi <strong id="floatingCallElapsed">${mm}:${ss}</strong></div>
+            </div>
+            ${!isCallMicMuted && !isPartnerSpeaking ? renderMicVuBarsHtml() : ""}
+          </div>
+          <div class="pfc-actions">
+            <button type="button" class="btn ${isCallMicMuted ? "btn-danger" : "btn-emerald"} btn-sm" id="btnFloatMicToggle">
+              ${isCallMicMuted ? "🔇 Mic OFF" : isPartnerSpeaking ? "🎙️ Potong Bicara" : "🎙️ Mic ON"}
+            </button>
+            <button type="button" class="btn btn-primary btn-sm" id="btnFloatBackCall">📞 Buka Layar Call</button>
+            <button type="button" class="btn btn-outline-dark btn-sm" id="btnFloatHangup" title="Akhiri Panggilan">⏹ Akhiri</button>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderCriticalBannerHtml(secondsLeft) {
+      if (!startedAssessment || activeMod === "eval" || secondsLeft == null || secondsLeft <= 0 || secondsLeft > 300) return "";
+      const lvl = secondsLeft <= 120 ? 120 : 300;
+      if (criticalDismissLevel && criticalDismissLevel <= lvl) return "";
+      const { emailDone, chatDone, callDone, docDone } = getModuleCompletionFlags();
+      const missing = [];
+      if (!emailDone) missing.push({ mod: "email", label: "✉️ Email" });
+      if (!chatDone) missing.push({ mod: "chat", label: "💬 Chat" });
+      if (!callDone) missing.push({ mod: "call", label: "📞 Call" });
+      if (!docDone) missing.push({ mod: "documents", label: "📁 Docs" });
+      const mm = Math.floor(secondsLeft / 60);
+      const ss = String(secondsLeft % 60).padStart(2, "0");
+      return `
+        <div class="vo-critical-banner ${lvl <= 120 ? "urgent" : "warn"}" id="voCriticalTimerBanner">
+          <div class="vcb-main">
+            <span>${lvl <= 120 ? "🚨 KRITIS" : "⏳ PERHATIAN"}: Sisa waktu tersisa <strong>${mm}m ${ss}d</strong>!</span>
+            ${
+              missing.length
+                ? `<span class="vcb-missing">Belum lengkap: ${missing.map((m) => `<button type="button" class="vcb-jump-btn" data-jump-mod="${m.mod}">${m.label}</button>`).join("")}</span>`
+                : `<span class="vcb-missing">✓ Semua kanal terisi — segera rapikan finalisasi sebelum waktu habis.</span>`
+            }
+          </div>
+          <button type="button" class="vcb-close" id="btnDismissCritWarn" data-crit-lvl="${lvl}" aria-label="Tutup peringatan">✕</button>
+        </div>
+      `;
+    }
 
     function cleanSpeechText(rawText, itemRef) {
       if (window.SimetaAI && typeof window.SimetaAI.normalizeCorporateMixedTranscript === "function") {
@@ -156,12 +434,13 @@
       if (callDurationInterval) return;
       callDurationInterval = setInterval(() => {
         ws.callSeconds++;
+        const mm = String(Math.floor(ws.callSeconds / 60)).padStart(2, "0");
+        const ss = String(ws.callSeconds % 60).padStart(2, "0");
+        const formatted = `${mm}:${ss}`;
         const el = document.getElementById("callElapsedEl");
-        if (el) {
-          const mm = String(Math.floor(ws.callSeconds / 60)).padStart(2, "0");
-          const ss = String(ws.callSeconds % 60).padStart(2, "0");
-          el.textContent = `${mm}:${ss}`;
-        }
+        if (el) el.textContent = formatted;
+        const floatEl = document.getElementById("floatingCallElapsed");
+        if (floatEl) floatEl.textContent = formatted;
       }, 1000);
     }
 
@@ -333,20 +612,31 @@
           toggleBtn.innerHTML = "🎙️ Mic ON (Klik Selesai / OFF)";
         }
       }
-      if (!badge) return;
-      if (!ws.callStarted) {
-        badge.className = "call-live-status idle";
-        badge.innerHTML = `<span>📞 Klik <strong>Hubungkan Telepon</strong> untuk mulai — gunakan tombol <strong>Mic ON / Mic OFF</strong> saat ingin berbicara</span>`;
-      } else if (isPartnerSpeaking) {
-        badge.className = "call-live-status partner-talking";
-        badge.innerHTML = `<span class="pulse-dot"></span><span>🔊 Rekan kerja sedang berbicara... (Mic terjeda anti-gema${!isCallMicMuted ? ", otomatis aktif setelah selesai" : ""})</span>`;
-      } else if (isCallMicMuted) {
-        badge.className = "call-live-status muted";
-        badge.innerHTML = `<span>🔇 <strong>Mic OFF (Hening)</strong> • Klik <strong>Mic ON</strong> untuk berbicara (otomatis kirim saat dimatikan) atau ketik di bawah</span>`;
-      } else {
-        badge.className = "call-live-status listening";
-        badge.innerHTML = `<span class="pulse-dot"></span><span>🎙️ <strong>Mic ON — Mendengarkan suara Anda...</strong> Klik <strong>Mic OFF</strong> jika selesai bicara, atau beri jeda 2 detik</span>`;
+      const floatStatus = document.getElementById("floatingCallStatus");
+      if (floatStatus && ws.callStarted) {
+        const mm = String(Math.floor(ws.callSeconds / 60)).padStart(2, "0");
+        const ss = String(ws.callSeconds % 60).padStart(2, "0");
+        const micLabel = isPartnerSpeaking
+          ? "🔊 Rekan bicara"
+          : isCallMicMuted
+          ? "🔇 Mic OFF"
+          : "🎙️ Mic ON";
+        floatStatus.innerHTML = `${micLabel} • Durasi <strong id="floatingCallElapsed">${mm}:${ss}</strong>`;
       }
+      const floatMicBtn = document.getElementById("btnFloatMicToggle");
+      if (floatMicBtn && ws.callStarted) {
+        floatMicBtn.className = `btn ${isCallMicMuted ? "btn-danger" : "btn-emerald"} btn-sm`;
+        floatMicBtn.textContent = isCallMicMuted ? "🔇 Mic OFF" : isPartnerSpeaking ? "🎙️ Potong Bicara" : "🎙️ Mic ON";
+      }
+      const floatBar = document.getElementById("portraiFloatingCallBar");
+      if (floatBar) {
+        floatBar.className = `portrai-floating-call ${isCallMicMuted ? "muted" : isPartnerSpeaking ? "speaking" : "listening"}`;
+      }
+
+      if (!badge) return;
+      const spec = getCallLiveBadgeSpec();
+      badge.className = `call-live-status ${spec.cls}`;
+      badge.innerHTML = spec.html;
     }
 
     function stopActiveSpeech() {
@@ -602,12 +892,15 @@
       }
       syncMicTrackEnabled();
       if (finalizeAudio) {
+        stopMicLevelMeter();
         if (callAudioRecorder && callAudioRecorder.state !== "inactive") {
           try {
             callAudioRecorder.stop();
           } catch {}
         }
         isRecordingCallAudio = false;
+      } else {
+        setMicVuFlat();
       }
     }
 
@@ -769,6 +1062,7 @@
           }
           callAudioStream = stream;
           syncMicTrackEnabled();
+          startMicLevelMeter(stream);
           const chunks = [];
           const opts =
             typeof MediaRecorder !== "undefined" && MediaRecorder.isTypeSupported("audio/webm;codecs=opus")
@@ -882,8 +1176,93 @@
       draw();
     }
 
+    function bindTimerAndCallBarControls(item) {
+      const floatMicBtn = document.getElementById("btnFloatMicToggle");
+      if (floatMicBtn) floatMicBtn.addEventListener("click", () => toggleCallMic(item));
+      const floatBackBtn = document.getElementById("btnFloatBackCall");
+      if (floatBackBtn) {
+        floatBackBtn.addEventListener("click", () => {
+          saveDrafts();
+          activeMod = "call";
+          draw();
+        });
+      }
+      const floatHangBtn = document.getElementById("btnFloatHangup");
+      if (floatHangBtn) {
+        floatHangBtn.addEventListener("click", () => {
+          saveDrafts();
+          endLiveCallSession(item);
+        });
+      }
+      document.querySelectorAll("[data-jump-mod]").forEach((b) => {
+        b.addEventListener("click", () => {
+          saveDrafts();
+          activeMod = b.getAttribute("data-jump-mod") || "home";
+          draw();
+        });
+      });
+      const dismissBtn = document.getElementById("btnDismissCritWarn");
+      if (dismissBtn) {
+        dismissBtn.addEventListener("click", () => {
+          criticalDismissLevel = Number(dismissBtn.getAttribute("data-crit-lvl")) || 300;
+          const slot = document.getElementById("voCriticalBannerSlot");
+          if (slot) slot.innerHTML = "";
+        });
+      }
+    }
+
+    const handleTimerTick = (e) => {
+      const det = e && e.detail;
+      if (!det || det.elId !== "portraiTimer" || !startedAssessment || activeMod === "eval") return;
+      lastSecondsLeft = det.secondsLeft;
+      const slot = document.getElementById("voCriticalBannerSlot");
+      if (!slot) return;
+      const nextHtml = renderCriticalBannerHtml(lastSecondsLeft);
+      const hasBannerNow = Boolean(slot.querySelector("#voCriticalTimerBanner"));
+      const shouldShow = Boolean(nextHtml);
+      if (shouldShow || hasBannerNow) {
+        slot.innerHTML = nextHtml;
+        if (shouldShow) bindTimerAndCallBarControls(pool[idx]);
+      }
+    };
+    window.addEventListener("simeta:timer-tick", handleTimerTick);
+
+    function toggleCallMic(item) {
+      saveDrafts();
+      if (!ws.callStarted) {
+        startLiveCallSession(item);
+        return;
+      }
+      isCallMicMuted = !isCallMicMuted;
+      if (isCallMicMuted) {
+        stopAutoCallListening(false);
+        const spokenPending = `${liveFinalBuffer} ${liveInterimBuffer}`.replace(/\s+/g, " ").trim() || (ws.callResponse || "").trim();
+        if (spokenPending.length >= 4) {
+          commitCallTurn(spokenPending, item);
+          return;
+        }
+        draw();
+        scheduleCallIdleReminder(item);
+      } else {
+        if (isPartnerSpeaking) {
+          stopActiveSpeech();
+        }
+        clearCallIdleReminder();
+        ws.callIdleNudgeCount = 0;
+        syncMicTrackEnabled();
+        draw();
+        startAutoCallListening(item);
+      }
+    }
+
     function stopCallTimers() {
+      window.removeEventListener("simeta:timer-tick", handleTimerTick);
+      if (draftPersistTimer) {
+        clearTimeout(draftPersistTimer);
+        draftPersistTimer = null;
+      }
       clearCallIdleReminder();
+      stopMicLevelMeter();
       if (callTriggerTimeout) {
         clearTimeout(callTriggerTimeout);
         callTriggerTimeout = null;
@@ -1082,6 +1461,7 @@
       // SLIDE 1: HARI-H PERSIAPAN PRA-ASESMEN (Kompatibilitas, Latar Belakang Perusahaan, Instruksi Umum)
       if (!startedAssessment) {
         const simRole = activeCo.simRole;
+        const savedDraft = loadVoDraft(item);
         root.innerHTML = `
           <div class="pt-pre-shell">
             <!-- Top Header Bar (Clean 3-Column Alignment) -->
@@ -1118,6 +1498,20 @@
                   : ""
               }
             </div>
+            ${
+              savedDraft
+                ? `<div class="pt-draft-resume-bar" id="ptDraftResumeBanner">
+                    <div>
+                      <div class="pdr-title">💾 Draf Progres Tersimpan Otomatis</div>
+                      <div class="pdr-sub">Sesi terakhir pada tema ini tersimpan (${new Date(savedDraft.savedAt).toLocaleString("id-ID")}). Anda dapat melanjutkan isi Email, Chat, Call, &amp; Docs sebelumnya.</div>
+                    </div>
+                    <div class="pdr-actions">
+                      <button type="button" class="btn btn-primary btn-sm" id="btnResumeVoPrecheck">▶ Lanjutkan Progres Sebelumnya</button>
+                      <button type="button" class="btn btn-outline-dark btn-sm" id="btnDiscardVoPrecheck">🗑 Reset Draf</button>
+                    </div>
+                  </div>`
+                : ""
+            }
 
             <!-- 3-Tab Centered Stepper Bar -->
             <div class="pt-pre-tabs" role="tablist">
@@ -1348,14 +1742,34 @@
           }
           stopPreCam();
           startedAssessment = true;
-          ws.startedAt = Date.now();
+          ws.startedAt = ws.startedAt || Date.now();
+          persistVoDraft(pool[idx]);
           startTimer(pool[0].durationSec, "portraiTimer", () => {
+            clearVoDraft(pool[idx]);
+            stopCallTimers();
             activeMod = "eval";
             draw();
           });
           scheduleIncomingCall(15000, 45000);
           draw();
         };
+
+        const bResumePre = document.getElementById("btnResumeVoPrecheck");
+        if (bResumePre && savedDraft) {
+          bResumePre.addEventListener("click", () => {
+            applyVoDraftToWs(item, savedDraft);
+            finishedReading = true;
+            launchExamNow();
+          });
+        }
+        const bDiscardPre = document.getElementById("btnDiscardVoPrecheck");
+        if (bDiscardPre) {
+          bDiscardPre.addEventListener("click", () => {
+            clearVoDraft(item);
+            ws = createWorkspace(item);
+            draw();
+          });
+        }
 
         const bStartTop = document.getElementById("btnStartPortraiNow");
         if (bStartTop) bStartTop.addEventListener("click", launchExamNow);
@@ -1373,11 +1787,7 @@
         return;
       }
 
-      const emailDone = ws.emailSentMap[0] || ws.emailReplies[0].trim().length >= 25;
-      const totalUserChats = ws.contacts.reduce((acc, c) => acc + c.messages.filter((m) => m.role === "user").length, 0);
-      const chatDone = totalUserChats >= 2;
-      const callDone = ws.callTranscript.filter((t) => t.speaker === "Anda").length >= 1 || ws.callResponse.trim().length >= 20;
-      const docDone = (ws.docExecSummary + ws.docAnalysis + ws.docActionPlan).trim().length >= 30;
+      const { emailDone, chatDone, callDone, docDone } = getModuleCompletionFlags();
 
       if (activeMod === "eval") {
         stopCallTimers();
@@ -1558,6 +1968,8 @@
                 <button class="btn btn-accent btn-sm" id="btnFinishPortrai" style="white-space:nowrap;">Selesaikan Assessment</button>
               </div>
             </div>
+            <div id="voCriticalBannerSlot">${renderCriticalBannerHtml(lastSecondsLeft)}</div>
+            ${renderFloatingCallBarHtml(item)}
 
             <div class="portrai-body">
               ${renderModuleBody(item, emailDone, chatDone, docDone)}
@@ -1959,18 +2371,8 @@
                   <span style="font-size:11.5px;color:var(--text-muted);font-weight:600;">Paham ID, English, Campuran &amp; Istilah Rapat • Pengingat diam aktif</span>
                 </div>
 
-                <div id="callAutoMicBadge" class="call-live-status ${
-                  !ws.callStarted ? "idle" : isPartnerSpeaking ? "partner-talking" : isCallMicMuted ? "muted" : "listening"
-                }">
-                  ${
-                    !ws.callStarted
-                      ? `<span>📞 Klik <strong>Hubungkan Telepon</strong> untuk mulai — gunakan tombol <strong>Mic ON / Mic OFF</strong> saat ingin berbicara</span>`
-                      : isPartnerSpeaking
-                      ? `<span class="pulse-dot"></span><span>🔊 Rekan kerja sedang berbicara... (Mic terjeda anti-gema${!isCallMicMuted ? ", otomatis aktif setelah selesai" : ""})</span>`
-                      : isCallMicMuted
-                      ? `<span>🔇 <strong>Mic OFF (Hening)</strong> • Klik <strong>Mic ON</strong> untuk berbicara (otomatis kirim saat dimatikan) atau ketik di bawah</span>`
-                      : `<span class="pulse-dot"></span><span>🎙️ <strong>Mic ON — Mendengarkan suara Anda...</strong> Klik <strong>Mic OFF</strong> jika selesai bicara, atau beri jeda 2 detik</span>`
-                  }
+                <div id="callAutoMicBadge" class="call-live-status ${getCallLiveBadgeSpec().cls}">
+                  ${getCallLiveBadgeSpec().html}
                 </div>
 
                 <div class="chat-box" id="callTranscriptBox" style="max-height:280px;background:#f8fafc;margin-top:10px;">
@@ -2135,9 +2537,22 @@
       if (d2) ws.docAnalysis = d2.value;
       const d3 = document.getElementById("docPlanInput");
       if (d3) ws.docActionPlan = d3.value;
+      persistVoDraft(pool[idx]);
     }
 
     function bindEvents(item) {
+      bindTimerAndCallBarControls(item);
+      ["emailReplyInput", "docExecInput", "docAnalInput", "docPlanInput", "chatInput"].forEach((id) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.addEventListener("input", () => {
+          if (id === "emailReplyInput") ws.emailReplies[ws.selectedEmail] = el.value;
+          else if (id === "docExecInput") ws.docExecSummary = el.value;
+          else if (id === "docAnalInput") ws.docAnalysis = el.value;
+          else if (id === "docPlanInput") ws.docActionPlan = el.value;
+          scheduleVoDraftPersist(item);
+        });
+      });
       const activeCo = getActiveCompany(item);
       const simRole = activeCo.simRole;
       const openOv = () => {
@@ -2338,33 +2753,7 @@
 
       const btnToggleAutoMic = document.getElementById("btnToggleAutoMic");
       if (btnToggleAutoMic) {
-        btnToggleAutoMic.addEventListener("click", () => {
-          saveDrafts();
-          if (!ws.callStarted) {
-            startLiveCallSession(item);
-            return;
-          }
-          isCallMicMuted = !isCallMicMuted;
-          if (isCallMicMuted) {
-            stopAutoCallListening(false);
-            const spokenPending = `${liveFinalBuffer} ${liveInterimBuffer}`.replace(/\s+/g, " ").trim() || (ws.callResponse || "").trim();
-            if (spokenPending.length >= 4) {
-              commitCallTurn(spokenPending, item);
-              return;
-            }
-            draw();
-            scheduleCallIdleReminder(item);
-          } else {
-            if (isPartnerSpeaking) {
-              stopActiveSpeech();
-            }
-            clearCallIdleReminder();
-            ws.callIdleNudgeCount = 0;
-            syncMicTrackEnabled();
-            draw();
-            startAutoCallListening(item);
-          }
-        });
+        btnToggleAutoMic.addEventListener("click", () => toggleCallMic(item));
       }
 
       const submitCallTextNow = () => {
@@ -2630,6 +3019,7 @@
           confirmText: "✓ Ya, Selesaikan & Evaluasi"
         });
         if (!confirmed) return;
+        clearVoDraft(item);
         stopCallTimers();
         clearTimer();
         activeMod = "eval";

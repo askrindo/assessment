@@ -1999,6 +1999,34 @@ Kembalikan STRICT JSON:
               : ""
           }
 
+          <details ${proxyTtsExpanded ? "open" : ""} id="admTtsWorkerDetails" style="margin-top:14px;border:1px solid #cbd5e1;border-radius:10px;padding:12px 14px;background:#f8fafc;">
+            <summary style="cursor:pointer;font-weight:700;font-size:13px;color:#0f172a;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+              <span>🎙️ Suara AI Call Natural Studio (Endpoint <code>/tts</code> Cloudflare Worker)</span>
+              <span style="font-size:11px;padding:2px 8px;border-radius:999px;${
+                proxyTtsProbeState === "ready"
+                  ? "background:#dcfce7;color:#166534;border:1px solid #86efac;"
+                  : proxyTtsProbeState === "unsupported"
+                  ? "background:#fef3c7;color:#92400e;border:1px solid #fcd34d;"
+                  : "background:#e2e8f0;color:#475569;border:1px solid #cbd5e1;"
+              }">${
+                proxyTtsProbeState === "ready"
+                  ? "● Studio Voice Aktif"
+                  : proxyTtsProbeState === "unsupported"
+                  ? "⚠ Belum Terpasang di Worker"
+                  : "○ Belum Diuji"
+              }</span>
+            </summary>
+            <div style="margin-top:10px;font-size:12px;color:#475569;line-height:1.55;">
+              Endpoint <code>${esc(DEFAULT_PROXY_URL)}/tts</code> opsional untuk suara panggilan telepon ultra-natural (Gemini 2.5 Flash TTS / OpenAI TTS). Jika belum dipasang di Cloudflare Worker, SIMETA otomatis memakai suara Neural OS + Google Bilingual Cadence.
+              <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;">
+                <button type="button" class="btn btn-outline-dark btn-sm" id="btnAdmTestTts" ${isBusy ? "disabled" : ""}>🔊 Uji Endpoint /tts</button>
+                <button type="button" class="btn btn-outline-dark btn-sm" id="btnCopyWorkerTts">📋 Salin Kode Worker /tts</button>
+              </div>
+              <pre style="margin-top:10px;padding:10px;border-radius:8px;background:#0f172a;color:#e2e8f0;font-size:11px;overflow:auto;max-height:180px;">${esc(WORKER_TTS_SNIPPET)}</pre>
+              <div style="font-size:11px;color:#64748b;">Versi lengkap dengan CORS &amp; OpenAI fallback tersedia di file <code>cloudflare-worker-tts-snippet.js</code>.</div>
+            </div>
+          </details>
+
           <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-top:16px;padding-top:14px;border-top:1px solid #e2e8f0;">
             <div style="display:flex;gap:8px;flex-wrap:wrap;">
               <button type="button" class="btn btn-outline-dark ai-eq-btn" id="btnAdmSyncAi" ${isBusy ? "disabled" : ""}>🔄 Sinkronkan Status Server</button>
@@ -2182,6 +2210,63 @@ Kembalikan STRICT JSON:
           } else if (res) {
             statusKind = "err";
             statusBanner = `🔴 Gagal mereset API Key: ${esc(res.reason)}`;
+          }
+          render();
+        });
+      }
+
+      const ttsDetails = containerEl.querySelector("#admTtsWorkerDetails");
+      if (ttsDetails) {
+        ttsDetails.addEventListener("toggle", () => {
+          proxyTtsExpanded = ttsDetails.open;
+        });
+      }
+
+      const testTtsBtn = containerEl.querySelector("#btnAdmTestTts");
+      if (testTtsBtn) {
+        testTtsBtn.addEventListener("click", async () => {
+          proxyTtsExpanded = true;
+          isBusy = true;
+          statusKind = "info";
+          statusBanner = "⏳ Menguji endpoint Studio Neural Voice `/tts` di Cloudflare Worker...";
+          render();
+          const probe = await synthesizeHumanSpeech({
+            text: "Halo, ini pengujian suara natural Studio Voice SIMETA.",
+            gender: "female",
+            partnerName: "Admin",
+            force: true
+          });
+          isBusy = false;
+          if (probe.ok) {
+            statusKind = "ok";
+            statusBanner = "🟢 Endpoint `/tts` aktif! Panggilan telepon peserta kini memakai suara Studio Neural.";
+            if (probe.isObjectUrl && probe.audioUrl) {
+              try { URL.revokeObjectURL(probe.audioUrl); } catch (_) {}
+            }
+          } else {
+            statusKind = "err";
+            statusBanner = `⚠ Endpoint <code>/tts</code> merespons: <strong>${esc(probe.reason || "unsupported")}</strong>. Tempelkan kode di bawah ke Cloudflare Worker jika ingin mengaktifkan Studio Voice.`;
+          }
+          render();
+        });
+      }
+
+      const copyTtsBtn = containerEl.querySelector("#btnCopyWorkerTts");
+      if (copyTtsBtn) {
+        copyTtsBtn.addEventListener("click", async () => {
+          proxyTtsExpanded = true;
+          try {
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+              await navigator.clipboard.writeText(WORKER_TTS_SNIPPET);
+              statusKind = "ok";
+              statusBanner = "📋 Potongan kode <code>/tts</code> berhasil disalin ke clipboard!";
+            } else {
+              statusKind = "info";
+              statusBanner = "Silakan blok &amp; salin kode Worker <code>/tts</code> dari kotak hitam di bawah.";
+            }
+          } catch (_) {
+            statusKind = "info";
+            statusBanner = "Silakan blok &amp; salin kode Worker <code>/tts</code> dari kotak hitam di bawah.";
           }
           render();
         });
@@ -2861,6 +2946,39 @@ Kembalikan STRICT JSON:
   // 11. STUDIO NEURAL VOICE SYNTHESIS HOOK & NATURAL IDLE REMINDER GENERATOR
   // ==========================================================================
   let proxyTtsProbeState = "unknown"; // unknown | ready | unsupported
+  let proxyTtsExpanded = false;
+
+  const WORKER_TTS_SNIPPET = [
+    '// Tambahkan di Cloudflare Worker (`simeta-ai-proxy`) sebelum 404 fallback:',
+    'if (request.method === "POST" && new URL(request.url).pathname === "/tts") {',
+    '  const { text = "", gender = "female" } = await request.json().catch(() => ({}));',
+    '  const clean = String(text).trim().slice(0, 1200);',
+    '  if (!clean) return new Response(JSON.stringify({ ok: false }), { status: 400, headers: corsHeaders });',
+    '  const voiceName = gender === "male" ? "Charon" : "Kore";',
+    '  const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent?key=${env.GEMINI_API_KEY}`, {',
+    '    method: "POST",',
+    '    headers: { "Content-Type": "application/json" },',
+    '    body: JSON.stringify({',
+    '      contents: [{ parts: [{ text: `Ucapkan alami seperti rekan kerja Indonesia di telepon: ${clean}` }] }],',
+    '      generationConfig: { responseModalities: ["AUDIO"], speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName } } } }',
+    '    })',
+    '  });',
+    '  const data = await res.json().catch(() => null);',
+    '  const part = data?.candidates?.[0]?.content?.parts?.find((p) => p.inlineData?.data);',
+    '  if (!part) return new Response(JSON.stringify({ ok: false }), { status: 502, headers: corsHeaders });',
+    '  return new Response(JSON.stringify({ ok: true, audioBase64: part.inlineData.data, mimeType: part.inlineData.mimeType || "audio/L16;rate=24000" }), {',
+    '    headers: { ...corsHeaders, "Content-Type": "application/json" }',
+    '  });',
+    '}'
+  ].join("\n");
+
+  function resetProxyTtsProbe() {
+    proxyTtsProbeState = "unknown";
+  }
+
+  function getProxyTtsStatus() {
+    return proxyTtsProbeState;
+  }
 
   function pcmL16Base64ToWavUrl(b64, sampleRate = 24000) {
     const bin = atob(b64);
@@ -2886,7 +3004,8 @@ Kembalikan STRICT JSON:
     return URL.createObjectURL(new Blob([buf], { type: "audio/wav" }));
   }
 
-  async function synthesizeHumanSpeech({ text, gender = "female", partnerName = "" } = {}) {
+  async function synthesizeHumanSpeech({ text, gender = "female", partnerName = "", lang = "id-ID", force = false } = {}) {
+    if (force) proxyTtsProbeState = "unknown";
     const clean = String(text || "").trim();
     if (!clean || proxyTtsProbeState === "unsupported") {
       return { ok: false, reason: proxyTtsProbeState };
@@ -2903,7 +3022,7 @@ Kembalikan STRICT JSON:
         signal: controller ? controller.signal : undefined,
         body: JSON.stringify({
           text: clean,
-          lang: "id-ID",
+          lang: lang === "en" || lang === "en-US" ? "en" : "id-ID",
           gender: gender === "male" ? "male" : "female",
           partnerName
         })
@@ -2973,7 +3092,9 @@ Kembalikan STRICT JSON:
     [/\b(?:ske[\s-]*jul|skedjul|sce[\s-]*dul)\b/gi, "schedule"],
     [/\b(?:mail[\s-]*ston|mile[\s-]*stone)\b/gi, "milestone"],
 
-    // Corporate & Regulatory Acronyms
+    // Corporate & Regulatory Acronyms (also uppercases bare lowercase STT output like "pic", "sla", "kpi")
+    [/\b(?:pic|sla|kpi|sop|ojk|rbc|npl|gcg|nda|roi|bod|psak)\b/gi, (m) => m.toUpperCase()],
+    [/\bmou\b/gi, "MoU"],
     [/\b(?:es[\s-]*el[\s-]*(?:a|ei)|esela|esella|s\.l\.a)\b/gi, "SLA"],
     [/\b(?:ka[\s-]*pe[\s-]*i|kepi[\s-]*ai|ke[\s-]*pi[\s-]*ai|k\.p\.i)\b/gi, "KPI"],
     [/\b(?:es[\s-]*o[\s-]*pe|esope|s\.o\.p)\b/gi, "SOP"],
@@ -3258,6 +3379,8 @@ Kembalikan STRICT JSON:
     askCopilot,
     generateStakeholderReply,
     synthesizeHumanSpeech,
+    resetProxyTtsProbe,
+    getProxyTtsStatus,
     buildCallIdleReminder,
     normalizeCorporateMixedTranscript,
     detectLanguageProfile,

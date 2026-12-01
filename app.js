@@ -394,12 +394,16 @@
     state.secondsLeft = seconds;
     const update = () => {
       const el = document.getElementById(elId);
-      if (!el) return;
-      const m = Math.floor(state.secondsLeft / 60);
-      const s = state.secondsLeft % 60;
-      el.textContent = `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
-      if (state.secondsLeft <= 60) el.classList.add("danger");
-      else el.classList.remove("danger");
+      if (el) {
+        const m = Math.floor(state.secondsLeft / 60);
+        const s = state.secondsLeft % 60;
+        el.textContent = `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+        if (state.secondsLeft <= 60) el.classList.add("danger");
+        else el.classList.remove("danger");
+      }
+      try {
+        window.dispatchEvent(new CustomEvent("simeta:timer-tick", { detail: { elId, secondsLeft: state.secondsLeft } }));
+      } catch (_) {}
     };
     update();
     state.timerInterval = setInterval(() => {
@@ -421,6 +425,24 @@
 
   function getHistory() {
     return JSON.parse(localStorage.getItem("askrindo_sim_history_v2") || "[]");
+  }
+
+  function getSavedVoDraftsForUser(nip) {
+    const out = [];
+    if (!nip) return out;
+    const prefix = `simeta_vo_draft_${nip}_`;
+    try {
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (!k || !k.startsWith(prefix)) continue;
+        const parsed = JSON.parse(localStorage.getItem(k) || "null");
+        if (parsed && parsed.savedAt) {
+          out.push({ storageKey: k, ...parsed });
+        }
+      }
+      out.sort((a, b) => new Date(b.savedAt).getTime() - new Date(a.savedAt).getTime());
+    } catch (_) {}
+    return out;
   }
 
   function trackActivity(category, action, detail = "", meta = null, userOverride = null) {
@@ -1024,6 +1046,8 @@
         ? window.SimetaAI.renderBarsRadarSvg(previewRadarComps, targetGrade === "BOD-3" ? 4.0 : 3.6)
         : "";
     const escH = (s) => String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    const savedVoDrafts = getSavedVoDraftsForUser(u.nip);
+    const latestVoDraft = savedVoDrafts.length ? savedVoDrafts[0] : null;
 
     root.innerHTML = `
       <!-- Executive Hero Banner -->
@@ -1096,6 +1120,26 @@
           <div class="exec-kpi-foot">${(gradeInfo.successProfile || []).length} Kompetensi Inti IFG</div>
         </div>
       </section>
+
+      ${
+        latestVoDraft
+          ? `<section class="vo-draft-resume-ribbon" id="voHomeDraftBanner" style="margin-bottom:14px;padding:12px 16px;border-radius:12px;border:1px solid #bfdbfe;background:linear-gradient(135deg,#eff6ff 0%,#f0f9ff 100%);display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
+              <div style="min-width:0;">
+                <div style="font-size:12px;font-weight:800;color:#1e40af;display:flex;align-items:center;gap:6px;">
+                  <span>💾 DRAF VIRTUAL OFFICE TERSIMPAN OTOMATIS</span>
+                  <span style="font-size:11px;font-weight:600;color:#0369a1;">(${escH(latestVoDraft.gradeId || targetGrade)})</span>
+                </div>
+                <div style="font-size:12.5px;color:#1e293b;margin-top:3px;">
+                  <strong>${escH(latestVoDraft.scenarioTitle || "Sesi Simulasi")}</strong> • Tersimpan ${escH(new Date(latestVoDraft.savedAt).toLocaleString("id-ID"))}
+                </div>
+              </div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                <button type="button" class="btn btn-primary btn-sm" id="btnHomeResumeVoDraft">▶ Lanjutkan Simulasi</button>
+                <button type="button" class="btn btn-outline-dark btn-sm" id="btnHomeDiscardVoDraft">🗑 Hapus Draf</button>
+              </div>
+            </section>`
+          : ""
+      }
 
       <!-- Simulation Configurator & Quick Launch Ribbon -->
       <section class="exec-config-ribbon">
@@ -1266,6 +1310,25 @@
     document.getElementById("btnHeroFullFlow").addEventListener("click", () => {
       startFullAssessment(targetGrade);
     });
+
+    const btnResumeVo = document.getElementById("btnHomeResumeVoDraft");
+    if (btnResumeVo && latestVoDraft) {
+      btnResumeVo.addEventListener("click", () => {
+        const g = latestVoDraft.gradeId || targetGrade;
+        state.selectedGrade = g;
+        state.fullFlow = false;
+        state.flowResults = {};
+        window.__simetaPreferredScenarioId = latestVoDraft.scenarioId || "";
+        renderPotrai(g);
+      });
+    }
+    const btnDiscardVo = document.getElementById("btnHomeDiscardVoDraft");
+    if (btnDiscardVo && latestVoDraft) {
+      btnDiscardVo.addEventListener("click", () => {
+        try { localStorage.removeItem(latestVoDraft.storageKey); } catch (_) {}
+        renderHome();
+      });
+    }
 
     document.getElementById("btnWidgetAllHist").addEventListener("click", () => {
       trackActivity("LEARNING", "Buka Riwayat Skor", "Melihat halaman Riwayat Skor & Feedback Simulasi.");
@@ -1717,6 +1780,10 @@
       pool = [customScenario];
     } else {
       const unitFiltered = filterPoolByUnit(combinedPool, state.unitFilter);
+      const preferredId = window.__simetaPreferredScenarioId || "";
+      window.__simetaPreferredScenarioId = "";
+      const preferredMatch = preferredId ? combinedPool.find((s) => String(s.id) === String(preferredId)) : null;
+
       // 1. Prioritas utama: tema di unit pilihan yang BELUM PERNAH dikerjakan
       const unseenInUnit = shuffleArray(unitFiltered.filter((s) => !isThemeCompleted(s, completedThemes) && !skipSet.has(s.id)));
       // 2. Cadangan: tema lintas unit pada grade yang sama yang BELUM PERNAH dikerjakan
@@ -1729,6 +1796,9 @@
         )
       );
       pool = [...unseenInUnit, ...unseenInGrade].slice(0, desiredCount);
+      if (preferredMatch) {
+        pool = [preferredMatch, ...pool.filter((p) => String(p.id) !== String(preferredMatch.id))].slice(0, desiredCount);
+      }
 
       // 3. Jika seluruh tema bawaan sudah pernah dikerjakan, otomatis sintetis tema BARU dengan AI!
       if (pool.length === 0 && window.SimetaAI && typeof window.SimetaAI.generateDynamicScenario === "function") {
@@ -4824,6 +4894,8 @@
     const isBod5Hist = isBod5OnlyUser();
     const completedThemes = isBod5Hist ? [] : getCompletedThemes();
     const escH = (s) => String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    const savedVoDrafts = getSavedVoDraftsForUser(u.nip);
+    const latestVoDraft = savedVoDrafts.length ? savedVoDrafts[0] : null;
 
     root.innerHTML = `
       <div class="card">
@@ -4976,6 +5048,7 @@
     let preProgressLogs = [];
     let searchQ = "";
     let gradeFilter = "Semua";
+    let resultStatusFilter = "Semua";
     let logSearchQ = "";
     let logUserFilter = "Semua";
     let logCatFilter = "Semua";
@@ -5167,7 +5240,28 @@
         return matchQ && matchG;
       });
 
-      const filteredResults = results.filter((r) => gradeFilter === "Semua" || r.grade === gradeFilter);
+      const isFinalDossierResult = (r) => {
+        if (!r) return false;
+        const st = String(r.status || "");
+        if (/ARSIP|PROGRES|PARSIAL|PRE/i.test(st)) return false;
+        if (r.recordOrigin === "formal") return true;
+        const rd = r.details && !Array.isArray(r.details) ? r.details : null;
+        return Boolean(rd && (rd.compositeBars != null || (Array.isArray(rd.competencies) && rd.competencies.length > 0)));
+      };
+
+      const filteredResults = results.filter((r) => {
+        if (gradeFilter !== "Semua" && r.grade !== gradeFilter) return false;
+        if (resultStatusFilter === "final") return isFinalDossierResult(r);
+        if (resultStatusFilter === "partial") return !isFinalDossierResult(r);
+        return true;
+      });
+      const finalResultsCount = filteredResults.filter(isFinalDossierResult).length;
+      const partialResultsCount = filteredResults.length - finalResultsCount;
+      const filteredAvgScore = filteredResults.length
+        ? Math.round(filteredResults.reduce((s, r) => s + (Number(r.score) || 0), 0) / filteredResults.length)
+        : 0;
+      const filteredPassCount = filteredResults.filter((r) => (Number(r.score) || 0) >= 75).length;
+      const filteredPassRate = filteredResults.length ? Math.round((filteredPassCount / filteredResults.length) * 100) : 0;
       const filteredMedia = mediaList.filter((m) => gradeFilter === "Semua" || m.grade === gradeFilter);
       const allLogs = buildUnifiedActivityLogs();
 
@@ -5505,25 +5599,51 @@
           `
               : adminTab === "results"
               ? `
+            <div class="admin-log-kpis" style="margin-bottom:14px;">
+              <div class="admin-log-kpi kpi-indigo">
+                <div class="kpi-label">Total Hasil Tersaring</div>
+                <div class="kpi-val">${filteredResults.length}</div>
+                <div class="kpi-sub">Final Dossier: ${finalResultsCount} • Parsial/Pre: ${partialResultsCount}</div>
+              </div>
+              <div class="admin-log-kpi kpi-emerald">
+                <div class="kpi-label">Rata-rata Skor Tersaring</div>
+                <div class="kpi-val">${filteredAvgScore}/100</div>
+                <div class="kpi-sub">Estimasi BARS ${(filteredAvgScore / 20).toFixed(2)} / 5.00</div>
+              </div>
+              <div class="admin-log-kpi kpi-cyan">
+                <div class="kpi-label">Kesiapan Eksekutif (&ge;75)</div>
+                <div class="kpi-val">${filteredPassRate}%</div>
+                <div class="kpi-sub">${filteredPassCount} dari ${filteredResults.length} sesi</div>
+              </div>
+            </div>
             <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;flex-wrap:wrap;gap:10px;">
-              <select id="adminGradeFilter" class="select-input" style="min-width:160px;">
-                <option value="Semua" ${gradeFilter === "Semua" ? "selected" : ""}>Semua Grade</option>
-                <option value="BOD-3" ${gradeFilter === "BOD-3" ? "selected" : ""}>BOD-3</option>
-                <option value="BOD-4" ${gradeFilter === "BOD-4" ? "selected" : ""}>BOD-4</option>
-                <option value="BOD-5" ${gradeFilter === "BOD-5" ? "selected" : ""}>BOD-5</option>
-              </select>
-              <button class="btn btn-primary btn-sm" id="btnExportCsv">Export CSV Rekap</button>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+                <select id="adminGradeFilter" class="select-input" style="min-width:150px;">
+                  <option value="Semua" ${gradeFilter === "Semua" ? "selected" : ""}>Semua Grade</option>
+                  <option value="BOD-3" ${gradeFilter === "BOD-3" ? "selected" : ""}>BOD-3</option>
+                  <option value="BOD-4" ${gradeFilter === "BOD-4" ? "selected" : ""}>BOD-4</option>
+                  <option value="BOD-5" ${gradeFilter === "BOD-5" ? "selected" : ""}>BOD-5</option>
+                </select>
+                <select id="adminResultOriginFilter" class="select-input" style="min-width:190px;">
+                  <option value="Semua" ${resultStatusFilter === "Semua" ? "selected" : ""}>Semua Jenis (${results.filter((r) => gradeFilter === "Semua" || r.grade === gradeFilter).length})</option>
+                  <option value="final" ${resultStatusFilter === "final" ? "selected" : ""}>Hanya Final Dossier</option>
+                  <option value="partial" ${resultStatusFilter === "partial" ? "selected" : ""}>Hanya Parsial / Pre-Test</option>
+                </select>
+              </div>
+              <button class="btn btn-primary btn-sm" id="btnExportCsv">📥 Export CSV Rekap Lengkap (BARS)</button>
             </div>
             <div style="overflow-x:auto;">
               <table class="data-table">
                 <thead>
-                  <tr><th>Waktu</th><th>NIP</th><th>Nama</th><th>Grade</th><th>Unit / Skenario</th><th>Skor</th><th>Status</th><th>Dossier</th></tr>
+                  <tr><th>Waktu</th><th>NIP</th><th>Nama</th><th>Grade</th><th>Unit / Skenario</th><th>Skor &amp; BARS</th><th>Status</th><th>Dossier</th></tr>
                 </thead>
                 <tbody>
                   ${filteredResults
                     .map(
                       (r, rIdx) => {
                         const rd = r && r.details && !Array.isArray(r.details) ? r.details : null;
+                        const isFinal = isFinalDossierResult(r);
+                        const barsTxt = rd && rd.compositeBars ? ` • ${Number(rd.compositeBars).toFixed(2)}/5` : "";
                         return `
                     <tr>
                       <td style="white-space:nowrap;font-size:12px;">${new Date(r.created_at).toLocaleString("id-ID")}</td>
@@ -5531,8 +5651,10 @@
                       <td><strong>${escHtml(r.participant_name)}</strong></td>
                       <td><strong>${escHtml(r.grade)}</strong></td>
                       <td>${escHtml((rd && rd.scenarioTitle) || r.unit)}</td>
-                      <td style="font-family:'JetBrains Mono',monospace;"><strong>${r.score}/100</strong></td>
-                      <td>${escHtml(r.status)}</td>
+                      <td style="font-family:'JetBrains Mono',monospace;white-space:nowrap;"><strong>${r.score}/100</strong><span style="font-size:11px;color:#0369a1;">${barsTxt}</span></td>
+                      <td>
+                        <span class="pill ${isFinal ? "pill-green" : "pill-amber"}" style="font-size:11px;">${escHtml(r.status)}</span>
+                      </td>
                       <td><button type="button" class="btn btn-outline-dark btn-sm" data-admin-dossier="${rIdx}">Lihat Dossier</button></td>
                     </tr>
                   `;
@@ -5942,20 +6064,77 @@
             }
           });
         });
+        const rof = document.getElementById("adminResultOriginFilter");
+        if (rof) {
+          rof.addEventListener("change", (e) => {
+            resultStatusFilter = e.target.value;
+            draw();
+          });
+        }
         const btnExp = document.getElementById("btnExportCsv");
         if (btnExp) {
           btnExp.addEventListener("click", () => {
             trackActivity("ADMIN", "Admin: Export CSV Rekap", `Mengunduh CSV Rekap Hasil Asesmen (${filteredResults.length} baris).`);
-            const header = "Waktu,NIP,Nama,Grade,Unit,Skor,Status\n";
+            const csvCell = (val) => `"${String(val == null ? "" : val).replace(/"/g, '""').replace(/\r?\n/g, " ")}"`;
+            const headers = [
+              "Waktu",
+              "NIP",
+              "Nama",
+              "Grade",
+              "Unit",
+              "Skenario",
+              "Jenis Data",
+              "Skor (0-100)",
+              "BARS Komposit (1-5)",
+              "Status Kesiapan",
+              "Decision Quality",
+              "Business Acumen",
+              "Leading Execution",
+              "Strategic Partnerships",
+              "Coaching & Talent",
+              "Executive Communication",
+              "Ringkasan Penilaian"
+            ];
+            const findCompScore = (rd, keyMatch) => {
+              if (!rd || !Array.isArray(rd.competencies)) return "";
+              const found = rd.competencies.find((c) => String(c.id || c.name || c.shortName || "").toLowerCase().includes(keyMatch));
+              return found && found.score != null ? Number(found.score).toFixed(2) : "";
+            };
             const rows = filteredResults
-              .map((r) => `"${new Date(r.created_at).toLocaleString("id-ID")}","${r.participant_nip}","${r.participant_name}","${r.grade}","${r.unit}",${r.score},"${r.status}"`)
+              .map((r) => {
+                const rd = r && r.details && !Array.isArray(r.details) ? r.details : null;
+                const isFinal = isFinalDossierResult(r);
+                const compBars = rd && rd.compositeBars != null ? Number(rd.compositeBars).toFixed(2) : (Number(r.score || 0) / 20).toFixed(2);
+                return [
+                  new Date(r.created_at).toLocaleString("id-ID"),
+                  r.participant_nip,
+                  r.participant_name,
+                  r.grade,
+                  r.unit,
+                  (rd && rd.scenarioTitle) || "",
+                  isFinal ? "Final Dossier" : "Parsial / Pre-Test",
+                  r.score,
+                  compBars,
+                  r.status,
+                  findCompScore(rd, "decision"),
+                  findCompScore(rd, "business"),
+                  findCompScore(rd, "execution"),
+                  findCompScore(rd, "partner"),
+                  findCompScore(rd, "coach"),
+                  findCompScore(rd, "comm"),
+                  (rd && (rd.executiveSummary || rd.summary)) || ""
+                ]
+                  .map(csvCell)
+                  .join(",");
+              })
               .join("\n");
-            const blob = new Blob([header + rows], { type: "text/csv;charset=utf-8;" });
+            const blob = new Blob(["\uFEFF" + headers.map(csvCell).join(",") + "\n" + rows], { type: "text/csv;charset=utf-8;" });
             const url = URL.createObjectURL(blob);
             const a = document.createElement("a");
             a.href = url;
-            a.download = `rekap-asesmen-${new Date().toISOString().slice(0, 10)}.csv`;
+            a.download = `rekap-simeta-bars-${new Date().toISOString().slice(0, 10)}.csv`;
             a.click();
+            setTimeout(() => { try { URL.revokeObjectURL(url); } catch (_) {} }, 1000);
           });
         }
       } else if (adminTab === "logs") {
