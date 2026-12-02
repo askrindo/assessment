@@ -4905,7 +4905,6 @@
           </div>
           <div style="display:flex;gap:8px;flex-wrap:wrap;">
             <button class="btn btn-emerald btn-sm" id="btnHistStartFresh">${isBod5Hist ? "⚡ Mulai Latihan BOD-5" : "⚡ Simulasi Tema Baru"}</button>
-            <button class="btn btn-outline-dark btn-sm" id="btnClearHist">Hapus Riwayat Lokal</button>
           </div>
         </div>
 
@@ -5016,20 +5015,6 @@
         unmarkThemeCompleted(btn.getAttribute("data-unmark-theme"));
         renderHistory();
       });
-    });
-    document.getElementById("btnClearHist").addEventListener("click", async () => {
-      const ok = await window.SimetaDialog.confirm({
-        variant: "danger",
-        icon: "trash",
-        badge: "HAPUS RIWAYAT LOKAL",
-        title: "Hapus Riwayat Lokal Browser?",
-        message: "Riwayat yang tersimpan di localStorage browser akan dihapus (data yang sudah tersimpan di server tetap aman).",
-        cancelText: "Batal",
-        confirmText: "Hapus Riwayat Lokal"
-      });
-      if (!ok) return;
-      localStorage.removeItem("askrindo_sim_history_v2");
-      renderHistory();
     });
   }
 
