@@ -4894,8 +4894,6 @@
     const isBod5Hist = isBod5OnlyUser();
     const completedThemes = isBod5Hist ? [] : getCompletedThemes();
     const escH = (s) => String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-    const savedVoDrafts = getSavedVoDraftsForUser(u.nip);
-    const latestVoDraft = savedVoDrafts.length ? savedVoDrafts[0] : null;
 
     root.innerHTML = `
       <div class="card">
