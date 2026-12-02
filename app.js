@@ -795,15 +795,17 @@
                     <div>
                       <label class="ent-field-label" for="regGrade">Level / Grade</label>
                       <select id="regGrade" class="select-input" style="width:100%;height:42px;min-width:0;">
+                        <option value="" selected disabled>-- Pilih Level / Grade --</option>
                         <option value="BOD-3">BOD-3 (Grade 15–16)</option>
-                        <option value="BOD-4" selected>BOD-4 (Grade 12–14)</option>
+                        <option value="BOD-4">BOD-4 (Grade 12–14)</option>
                         <option value="BOD-5">BOD-5 (Grade 8–11)</option>
                       </select>
                     </div>
                     <div>
                       <label class="ent-field-label" for="regUnit">Unit / Bidang</label>
                       <select id="regUnit" class="select-input" style="width:100%;height:42px;min-width:0;">
-                        ${renderUnitOptions("Underwriting", false)}
+                        <option value="" selected disabled>-- Pilih Unit / Bidang --</option>
+                        ${renderUnitOptions("", false)}
                       </select>
                     </div>
                   </div>
@@ -912,8 +914,8 @@
           const grade = document.getElementById("regGrade").value;
           const unit = document.getElementById("regUnit").value;
           const password = document.getElementById("regPw").value;
-          if (!nip || !full_name || password.length < 6) {
-            msg = "Mohon lengkapi NIP, Nama Lengkap, dan Password minimal 6 karakter.";
+          if (!nip || !full_name || !grade || !unit || password.length < 6) {
+            msg = "Mohon lengkapi NIP, Nama Lengkap, Level / Grade, Unit / Bidang, dan Password minimal 6 karakter.";
             draw();
             return;
           }
