@@ -5817,3 +5817,75 @@ body {
   gap: 8px;
   flex-wrap: wrap;
 }
+
+/* ============================================================================
+   SIMULATION DISCLAIMER BANNER & CARD (Login, Dashboard, Pre-Check, Dossier)
+   ============================================================================ */
+.simeta-disclaimer {
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+  border-radius: 12px;
+  border: 1px solid #fde68a;
+  border-left: 4px solid #d97706;
+  background: linear-gradient(135deg, #fffbeb 0%, #fefce8 100%);
+  color: #78350f;
+  text-align: left;
+  break-inside: avoid;
+  page-break-inside: avoid;
+}
+
+.simeta-disclaimer-compact {
+  margin-top: 12px;
+  padding: 10px 13px;
+  font-size: 11.8px;
+  line-height: 1.5;
+}
+
+.simeta-disclaimer-full {
+  margin-top: 16px;
+  margin-bottom: 14px;
+  padding: 13px 16px;
+  font-size: 12.5px;
+  line-height: 1.58;
+}
+
+.simeta-disclaimer .sd-icon {
+  font-size: 16px;
+  line-height: 1.25;
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+
+.simeta-disclaimer .sd-body {
+  min-width: 0;
+  flex: 1;
+}
+
+.simeta-disclaimer .sd-title {
+  font-size: 12.8px;
+  font-weight: 800;
+  color: #92400e;
+  margin-bottom: 4px;
+  letter-spacing: -0.01em;
+}
+
+.simeta-disclaimer .sd-text {
+  margin: 0;
+  color: #78350f;
+}
+
+[data-theme="dark"] .simeta-disclaimer {
+  background: rgba(120, 53, 15, 0.24);
+  border-color: rgba(251, 191, 36, 0.32);
+  border-left-color: #f59e0b;
+  color: #fef3c7;
+}
+
+[data-theme="dark"] .simeta-disclaimer .sd-title {
+  color: #fcd34d;
+}
+
+[data-theme="dark"] .simeta-disclaimer .sd-text {
+  color: #fde68a;
+}

@@ -825,6 +825,11 @@
                 <span style="display:inline-flex;align-items:center;gap:6px;">${ic("shield", 14)} Koneksi Terenkripsi</span>
                 <span style="font-weight:700;color:#059669;">● Server Cloud Aktif</span>
               </div>
+              ${
+                window.SimetaAI && typeof window.SimetaAI.renderSimulationDisclaimerHtml === "function"
+                  ? window.SimetaAI.renderSimulationDisclaimerHtml("compact")
+                  : ""
+              }
             </div>
           </section>
         </div>
@@ -1144,6 +1149,11 @@
       }
 
       <!-- Simulation Configurator & Quick Launch Ribbon -->
+      ${
+        window.SimetaAI && typeof window.SimetaAI.renderSimulationDisclaimerHtml === "function"
+          ? `<div style="margin-bottom:14px;">${window.SimetaAI.renderSimulationDisclaimerHtml("compact")}</div>`
+          : ""
+      }
       <section class="exec-config-ribbon">
         <div class="exec-config-left">
           <span class="exec-config-label">${ic("sliders", 15)} Konfigurasi Sesi:</span>

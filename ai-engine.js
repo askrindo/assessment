@@ -2688,6 +2688,32 @@ Kembalikan STRICT JSON:
     `;
   }
 
+  function renderSimulationDisclaimerHtml(variant = "compact") {
+    if (variant === "full") {
+      return `
+        <div class="simeta-disclaimer simeta-disclaimer-full" role="note" aria-label="Disclaimer Simulasi">
+          <div class="sd-icon" aria-hidden="true">ℹ️</div>
+          <div class="sd-body">
+            <div class="sd-title">Disclaimer — Sifat Simulasi &amp; Pembelajaran</div>
+            <p class="sd-text">
+              Aplikasi <strong>SIMETA</strong> disediakan semata-mata sebagai sarana simulasi dan latihan mandiri untuk membantu peserta memahami alur kerja serta pendekatan <em>Assessment Center</em>. Seluruh studi kasus, perusahaan fiktif, skenario interaksi, skor BARS, maupun umpan balik AI di dalam platform ini <strong>bersifat simulatif</strong> dan bukan merupakan soal ataupun hasil penilaian resmi. Format, tingkat kesulitan, instrumen, serta kriteria penilaian pada <strong>asesmen sesungguhnya dapat berbeda</strong> sesuai kebijakan penyelenggara dan lembaga asesmen resmi.
+            </p>
+          </div>
+        </div>
+      `;
+    }
+    return `
+      <div class="simeta-disclaimer simeta-disclaimer-compact" role="note" aria-label="Disclaimer Simulasi">
+        <div class="sd-icon" aria-hidden="true">ℹ️</div>
+        <div class="sd-body">
+          <p class="sd-text">
+            <strong>Disclaimer Simulasi:</strong> Aplikasi ini hanya bersifat simulasi &amp; latihan mandiri. Format soal, studi kasus, skenario, maupun penilaian pada <strong>asesmen sesungguhnya dapat berbeda</strong> sesuai ketentuan penyelenggara dan lembaga asesmen resmi.
+          </p>
+        </div>
+      </div>
+    `;
+  }
+
   function openSavedFeedbackModal(entry) {
     const existing = document.getElementById("simetaSavedFeedbackOverlay");
     if (existing) existing.remove();
@@ -2931,7 +2957,7 @@ Kembalikan STRICT JSON:
             <button type="button" class="pb-modal-close" id="savedFbCloseBtn">✕ Tutup</button>
           </div>
         </div>
-        <div class="pb-modal-content">${bodyHtml}</div>
+        <div class="pb-modal-content">${bodyHtml}${renderSimulationDisclaimerHtml("full")}</div>
       </div>
     `;
     overlay.querySelector("#savedFbCloseBtn").addEventListener("click", () => overlay.remove());
@@ -3397,6 +3423,7 @@ Kembalikan STRICT JSON:
     renderWorkBreakdownHtml,
     renderGapAndImproveHtml,
     renderTipsAndTricksHtml,
+    renderSimulationDisclaimerHtml,
     updateTopbarAiBadge,
     renderAdminAiSettingsPanel,
     openAiControlCenter,

@@ -1702,6 +1702,12 @@
                 </ul>
               </div>
 
+              ${
+                window.SimetaAI && typeof window.SimetaAI.renderSimulationDisclaimerHtml === "function"
+                  ? window.SimetaAI.renderSimulationDisclaimerHtml("full")
+                  : ""
+              }
+
               <div class="pt-instruct-confirm-bar">
                 <label class="pt-confirm-checkbox-label">
                   <input type="checkbox" id="chkFinishedRead" ${finishedReading ? "checked" : ""} />
@@ -3603,6 +3609,11 @@
           ${
             window.SimetaAI && typeof window.SimetaAI.renderTipsAndTricksHtml === "function"
               ? window.SimetaAI.renderTipsAndTricksHtml(gradeId, dossier.tipsAndTricks)
+              : ""
+          }
+          ${
+            window.SimetaAI && typeof window.SimetaAI.renderSimulationDisclaimerHtml === "function"
+              ? window.SimetaAI.renderSimulationDisclaimerHtml("full")
               : ""
           }
 
