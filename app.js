@@ -2246,10 +2246,14 @@
     let pool = [...unseenUnitCases, ...unseenOtherCases].slice(0, desiredCases);
     if (pool.length === 0) pool = shuffleArray(unitFilteredCases).slice(0, desiredCases);
     if (isFull) {
-      pool = pool.map((c) => ({ ...c, prepSec: 4500, presentSec: 1200 }));
+      pool = pool.map((c) => ({ ...c, prepSec: 5400, presentSec: 900 })); // 90 menit Case Study (Slide 34) + 15 mnt Presentasi
     }
     let idx = 0;
     let stage = "written"; // written | present | eval
+    let csTab = "instruct"; // instruct | case | questions (Slide 35-36)
+    let csQIdx = 0;
+    let csShowBriefPeek = false;
+    let csTimerStarted = false;
     let writtenAnswers = [];
     let scriptText = "";
     let recordedAudioUrl = null;
@@ -2259,43 +2263,127 @@
     let isRecording = false;
     let recMode = "video"; // video | audio
 
+    function saveCurrentCsAnswer() {
+      const singleBox = document.getElementById("csSingleAnswerBox");
+      if (singleBox) {
+        writtenAnswers[csQIdx] = singleBox.value;
+      }
+      document.querySelectorAll(".cs-written-q").forEach((el) => {
+        writtenAnswers[Number(el.getAttribute("data-qi"))] = el.value;
+      });
+    }
+
     function draw() {
       const item = pool[idx];
+      const prevTimerTxt = document.getElementById("csTimer")?.textContent || "";
+      const totalQs = (item.writtenQuestions || []).length;
+      const answeredCount = (item.writtenQuestions || []).filter((_, qi) => (writtenAnswers[qi] || "").trim().length >= 10).length;
+      const perQMin = Math.max(3, Math.round((item.prepSec || 600) / Math.max(1, totalQs) / 60));
+
       root.innerHTML = `
         <div class="card">
           <div class="assess-header">
             <div>
-              <span class="grade-badge emerald">${data.title} • Case Study + Asynchronous Presentation</span>
+              <span class="grade-badge emerald">${data.title} • Business Case Analysis / Case Study</span>
               <h2 style="font-size:20px;color:var(--primary);">${item.title}</h2>
               <div style="font-size:13px;color:var(--text-muted);">
-                Kasus ${idx + 1}/${pool.length} • Tahap: <strong>${stage === "written" ? "1. Jawaban Tertulis Studi Kasus" : stage === "present" ? "2. Presentasi Asinkron (Rekam Mandiri)" : "3. Evaluasi AI"}</strong>
+                Kasus ${idx + 1}/${pool.length} • Tahap: <strong>${stage === "written" ? (csTab === "instruct" ? "1. Instruksi Peserta" : csTab === "case" ? "2. Telaah Dokumen Case Study" : `3. Pertanyaan ${csQIdx + 1} dari ${totalQs}`) : stage === "present" ? "Presentasi Asinkron (Rekam Mandiri)" : "Evaluasi AI"}</strong>
               </div>
             </div>
-            <div class="timer-pill" id="csTimer">10:00</div>
+            <div style="display:flex;flex-direction:column;align-items:flex-end;gap:5px;">
+              <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:flex-end;">
+                ${stage === "written" ? `<span class="pill" style="background:#eff6ff;color:#1d4ed8;font-weight:700;">${answeredCount} of ${totalQs} Questions</span>` : ""}
+                <span class="pill pill-green" style="font-size:11px;">● Connection: normal</span>
+              </div>
+              <div class="timer-pill" id="csTimer">${prevTimerTxt || `${String(Math.floor((item.prepSec || 600) / 60)).padStart(2, "0")}:00`}</div>
+            </div>
           </div>
-
-          <div class="memo-box">${item.brief}</div>
 
           ${
             stage === "written"
               ? `
-            <p style="font-weight:700;margin-bottom:10px;">Bagian A — Jawab Pertanyaan Studi Kasus Secara Tertulis:</p>
-            ${item.writtenQuestions
-              .map(
-                (q, qi) => `
-              <div style="margin-bottom:14px;">
-                <label style="display:block;font-size:14px;font-weight:600;margin-bottom:6px;">${q}</label>
-                <textarea class="textarea-box cs-written-q" data-qi="${qi}" placeholder="Tuliskan analisis dan solusi Anda secara terstruktur...">${writtenAnswers[qi] || ""}</textarea>
+            <!-- EnGauge-style 2-Tab + Question Workspace Switcher (Slides 35-36) -->
+            <div class="potrai-tabs" style="margin-bottom:14px;">
+              <button type="button" class="potrai-tab ${csTab === "instruct" ? "active" : ""}" data-cs-tab="instruct">📋 Instruksi</button>
+              <button type="button" class="potrai-tab ${csTab === "case" ? "active" : ""}" data-cs-tab="case">📄 Case Study (Dokumen Kasus)</button>
+              <button type="button" class="potrai-tab ${csTab === "questions" ? "active" : ""}" data-cs-tab="questions">✍️ Lembar Jawaban (${answeredCount}/${totalQs})</button>
+            </div>
+
+            ${
+              csTab === "instruct"
+                ? `
+              <div class="feedback-box info" style="margin-top:0;">
+                <strong>Instruksi Peserta — Business Case Analysis (Durasi ${isFull ? "90–110 menit" : `${Math.round((item.prepSec || 600) / 60)} menit`}):</strong>
+                <ol style="margin-left:18px;margin-top:8px;font-size:13.5px;line-height:1.65;">
+                  <li><strong>Pelajari Dokumen Kasus:</strong> Baca seluruh latar belakang masalah, data operasional, dan kendala pada tab <strong>Case Study</strong>.</li>
+                  <li><strong>Tidak Perlu Menghafal:</strong> Dokumen Case Study <strong>tetap dapat dibuka kembali kapan saja</strong> selama Anda menjawab pertanyaan tanpa menghilangkan tulisan Anda.</li>
+                  <li><strong>Susun Analisis Terstruktur:</strong> Jawab ke-${totalQs} pertanyaan secara tajam, berbasis data angka dari kasus, menyebutkan prioritas, risiko, PIC, dan timeline (estimasi ~${perQMin} menit/pertanyaan).</li>
+                </ol>
+              </div>
+              <div style="display:flex;justify-content:flex-end;margin-top:16px;">
+                <button type="button" class="btn btn-primary" id="btnCsToCase">Lanjut ke Case Study →</button>
               </div>
             `
-              )
-              .join("")}
-            <div style="display:flex;justify-content:flex-end;">
-              <button class="btn btn-primary" id="btnToPresent">${isWrittenOnly ? "Simpan &amp; Evaluasi Case Study →" : "Lanjut ke Presentasi Asinkron"}</button>
-            </div>
+                : csTab === "case"
+                ? `
+              <div class="memo-box" style="margin-top:0;">${item.brief}</div>
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-top:16px;flex-wrap:wrap;gap:10px;">
+                <button type="button" class="btn btn-outline-dark" id="btnCsBackInstruct">← Kembali ke Instruksi</button>
+                <button type="button" class="btn btn-emerald" id="btnCsToQuestions">Mulai Jawab Pertanyaan (${totalQs} Butir) →</button>
+              </div>
+            `
+                : `
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+                <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                  ${item.writtenQuestions
+                    .map(
+                      (_, qi) => `
+                    <button type="button" class="btn ${qi === csQIdx ? "btn-primary" : "btn-outline-dark"} btn-sm" data-cs-qjump="${qi}">
+                      Soal ${qi + 1} ${(writtenAnswers[qi] || "").trim().length >= 10 ? "✓" : ""}
+                    </button>
+                  `
+                    )
+                    .join("")}
+                </div>
+                <button type="button" class="btn btn-outline-dark btn-sm" id="btnCsToggleBrief">
+                  ${csShowBriefPeek ? "▲ Sembunyikan Dokumen Kasus" : "📄 Lihat Dokumen Case Study"}
+                </button>
+              </div>
+
+              ${csShowBriefPeek ? `<div class="memo-box" style="margin-bottom:14px;max-height:280px;overflow-y:auto;">${item.brief}</div>` : ""}
+
+              <div style="padding:16px;border-radius:12px;border:1px solid var(--border);background:var(--ent-surface,#fff);">
+                <div style="font-size:11.5px;font-weight:800;color:var(--primary-light);text-transform:uppercase;margin-bottom:6px;">
+                  Situasi &amp; Pertanyaan ${csQIdx + 1} dari ${totalQs}
+                </div>
+                <label for="csSingleAnswerBox" style="display:block;font-size:14.5px;font-weight:700;color:var(--primary);margin-bottom:10px;line-height:1.55;">
+                  ${item.writtenQuestions[csQIdx]}
+                </label>
+                <textarea class="textarea-box" id="csSingleAnswerBox" style="min-height:190px;" placeholder="Tuliskan analisis akar masalah berbasis data, opsi solusi, mitigasi risiko, PIC, dan timeline eksekusi Anda di sini...">${writtenAnswers[csQIdx] || ""}</textarea>
+                <div style="font-size:11.5px;color:var(--text-muted);margin-top:6px;">
+                  Tip: Gunakan angka &amp; fakta dari dokumen Case Study agar skor analisis maksimal.
+                </div>
+              </div>
+
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-top:16px;flex-wrap:wrap;gap:10px;">
+                <button type="button" class="btn btn-outline-dark" id="btnCsPrevQ" ${csQIdx === 0 ? "disabled" : ""}>← Pertanyaan Sebelumnya</button>
+                <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                  ${
+                    csQIdx + 1 < totalQs
+                      ? `<button type="button" class="btn btn-primary" id="btnCsNextQ">Selanjutnya (Soal ${csQIdx + 2}) →</button>`
+                      : ""
+                  }
+                  <button type="button" class="btn ${csQIdx + 1 >= totalQs ? "btn-emerald" : "btn-outline-dark"}" id="btnToPresent">
+                    ${isWrittenOnly ? "Selesaikan &amp; Evaluasi Case Study →" : "Lanjut ke Presentasi Asinkron →"}
+                  </button>
+                </div>
+              </div>
+            `
+            }
           `
               : stage === "present"
               ? `
+            <div class="memo-box">${item.brief}</div>
             <div class="feedback-box info" style="margin-top:0;margin-bottom:14px;">
               <strong>Bagian B — Asynchronous Presentation (Kamera + Suara):</strong> Sampaikan hasil analisis &amp; rekomendasi Anda secara terstruktur (Pembukaan → Analisis → Rekomendasi → Penutup) menghadap kamera seperti ujian aslinya.
             </div>
@@ -2341,47 +2429,97 @@
       `;
 
       if (stage === "written") {
-        startTimer(item.prepSec, "csTimer", () => {
-          stage = isWrittenOnly ? "eval" : "present";
-          draw();
-        });
-        document.getElementById("btnToPresent").addEventListener("click", async () => {
-          document.querySelectorAll(".cs-written-q").forEach((el) => {
-            writtenAnswers[Number(el.getAttribute("data-qi"))] = el.value.trim();
+        if (!csTimerStarted && csTab !== "instruct") {
+          csTimerStarted = true;
+          startTimer(item.prepSec, "csTimer", () => {
+            saveCurrentCsAnswer();
+            stage = isWrittenOnly ? "eval" : "present";
+            draw();
           });
-          if (writtenAnswers.join("").length < 25) {
-            await window.SimetaDialog.alert({
-              variant: "warning",
-              icon: "edit",
-              badge: "VALIDASI JAWABAN",
-              title: "Jawaban Tertulis Belum Lengkap",
-              message: "Mohon isi jawaban tertulis Anda terlebih dahulu (minimal 25 karakter) sebelum melanjutkan.",
-              confirmText: "Lengkapi Jawaban"
-            });
-            return;
-          }
-          if (isWrittenOnly) {
-            const totalQ = document.querySelectorAll(".cs-written-q").length;
-            const answeredQ = writtenAnswers.filter((a) => (a || "").trim().length >= 10).length;
-            const ok = await window.SimetaDialog.confirm({
-              variant: answeredQ >= totalQ ? "emerald" : "accent",
-              icon: answeredQ >= totalQ ? "check" : "flag",
-              badge: "KONFIRMASI CASE STUDY",
-              title: "Selesaikan Analisa Studi Kasus?",
-              message: `Anda telah mengisi ${answeredQ} dari ${totalQ} pertanyaan analisa tertulis. Lanjutkan ke tahap evaluasi sekarang?`,
-              callout:
-                answeredQ >= totalQ
-                  ? { type: "success", text: "✓ Seluruh pertanyaan studi kasus telah dijawab. Siap untuk dievaluasi." }
-                  : { type: "warning", text: "⚠ Masih ada pertanyaan yang belum terjawab lengkap. Anda bisa kembali melengkapi terlebih dahulu." },
-              cancelText: "← Periksa Kembali",
-              confirmText: "✓ Ya, Selesaikan & Evaluasi"
-            });
-            if (!ok) return;
-            clearTimer();
-          }
-          stage = isWrittenOnly ? "eval" : "present";
-          draw();
+        }
+
+        document.querySelectorAll("[data-cs-tab]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            saveCurrentCsAnswer();
+            csTab = btn.getAttribute("data-cs-tab");
+            draw();
+          });
         });
+
+        const btnToCase = document.getElementById("btnCsToCase");
+        if (btnToCase) btnToCase.addEventListener("click", () => { csTab = "case"; draw(); });
+        const btnBackInst = document.getElementById("btnCsBackInstruct");
+        if (btnBackInst) btnBackInst.addEventListener("click", () => { csTab = "instruct"; draw(); });
+        const btnToQs = document.getElementById("btnCsToQuestions");
+        if (btnToQs) btnToQs.addEventListener("click", () => { csTab = "questions"; draw(); });
+
+        document.querySelectorAll("[data-cs-qjump]").forEach((b) => {
+          b.addEventListener("click", () => {
+            saveCurrentCsAnswer();
+            csQIdx = Number(b.getAttribute("data-cs-qjump"));
+            draw();
+          });
+        });
+        const btnToggleBrief = document.getElementById("btnCsToggleBrief");
+        if (btnToggleBrief) {
+          btnToggleBrief.addEventListener("click", () => {
+            saveCurrentCsAnswer();
+            csShowBriefPeek = !csShowBriefPeek;
+            draw();
+          });
+        }
+        const btnPrevQ = document.getElementById("btnCsPrevQ");
+        if (btnPrevQ) {
+          btnPrevQ.addEventListener("click", () => {
+            saveCurrentCsAnswer();
+            if (csQIdx > 0) { csQIdx--; draw(); }
+          });
+        }
+        const btnNextQ = document.getElementById("btnCsNextQ");
+        if (btnNextQ) {
+          btnNextQ.addEventListener("click", () => {
+            saveCurrentCsAnswer();
+            if (csQIdx + 1 < totalQs) { csQIdx++; draw(); }
+          });
+        }
+
+        const btnToPresent = document.getElementById("btnToPresent");
+        if (btnToPresent) {
+          btnToPresent.addEventListener("click", async () => {
+            saveCurrentCsAnswer();
+            if (writtenAnswers.join("").trim().length < 25) {
+              await window.SimetaDialog.alert({
+                variant: "warning",
+                icon: "edit",
+                badge: "VALIDASI JAWABAN",
+                title: "Jawaban Tertulis Belum Lengkap",
+                message: "Mohon isi jawaban tertulis Anda terlebih dahulu (minimal 25 karakter) sebelum melanjutkan.",
+                confirmText: "Lengkapi Jawaban"
+              });
+              return;
+            }
+            if (isWrittenOnly) {
+              const answeredQ = item.writtenQuestions.filter((_, qi) => (writtenAnswers[qi] || "").trim().length >= 10).length;
+              const ok = await window.SimetaDialog.confirm({
+                variant: answeredQ >= totalQs ? "emerald" : "accent",
+                icon: answeredQ >= totalQs ? "check" : "flag",
+                badge: "KONFIRMASI CASE STUDY",
+                title: "Selesaikan Analisa Studi Kasus?",
+                message: `Anda telah mengisi ${answeredQ} dari ${totalQs} pertanyaan analisa tertulis. Lanjutkan ke tahap evaluasi sekarang?`,
+                callout:
+                  answeredQ >= totalQs
+                    ? { type: "success", text: "✓ Seluruh pertanyaan studi kasus telah dijawab. Siap untuk dievaluasi." }
+                    : { type: "warning", text: "⚠ Masih ada pertanyaan yang belum terjawab lengkap. Anda bisa kembali melengkapi terlebih dahulu." },
+                cancelText: "← Periksa Kembali",
+                confirmText: "✓ Ya, Selesaikan & Evaluasi"
+              });
+              if (!ok) return;
+              clearTimer();
+            }
+            stage = isWrittenOnly ? "eval" : "present";
+            draw();
+          });
+        }
       } else if (stage === "present") {
         startTimer(item.presentSec, "csTimer", () => {
           stage = "eval";
@@ -3033,9 +3171,9 @@
               .join("")}
           </div>
 
-          <!-- Exact Verbatim Tips Box from Real Assessment -->
+          <!-- Exact Verbatim Tips Box from Real Assessment (Slide 21: 3 tahun terakhir) -->
           <div class="cap-real-tips">
-            <em><strong>Tips:</strong> Gunakan contoh pengalaman yang nyata dan relevan, serta ceritakan secara konkret apa yang terjadi, peran yang Anda jalankan, langkah yang Anda ambil, dan hasil yang berhasil dicapai. Semakin spesifik dan lengkap jawaban Anda, semakin baik gambaran yang dapat diperoleh dari pengalaman kerja Anda!</em>
+            <em><strong>Tips:</strong> Gunakan contoh pengalaman kerja nyata yang relevan dalam <strong>3 tahun terakhir</strong>, serta ceritakan secara konkret apa yang terjadi, peran yang Anda jalankan, langkah pribadi (<strong>"Saya..."</strong>) yang Anda ambil, dan hasil terukur yang berhasil dicapai. Semakin spesifik dan lengkap jawaban Anda, semakin baik gambaran yang dapat diperoleh dari pengalaman kerja Anda!</em>
           </div>
 
           <!-- Authentic 2-Column Split Question & Answer Stage -->
@@ -3609,10 +3747,308 @@
     draw();
   }
 
-  // ======================== PSYCHOMETRIC TEST (BOD-5) ========================
+  // ======================== PSYCHOMETRIC / CORE COGNITIVE TEST (BOD-5 — 4 BAGIAN) ========================
   function renderPsychometric(gradeId) {
+    clearTimer();
     const data = GRADES[gradeId];
     const isFull = state.examMode === "full";
+    const sections = Array.isArray(data.cognitiveSections) && data.cognitiveSections.length > 0 ? data.cognitiveSections : null;
+
+    if (sections) {
+      const startedLabel = new Date().toLocaleString("id-ID");
+      let step = "intro"; // intro | divider | quiz | done
+      let secIdx = 0;
+      let samplePicked = null;
+      let preparedSections = sections.map((sec) => ({
+        ...sec,
+        items: shuffleArray(sec.questions).slice(0, isFull ? sec.questions.length : Math.min(4, sec.questions.length)).map(shuffleQuizOptions),
+        answers: {}
+      }));
+      let sectionResults = [];
+      let endedLabel = "-";
+
+      function finalizeSection() {
+        clearTimer();
+        const cur = preparedSections[secIdx];
+        let secCorrect = 0;
+        const missed = [];
+        cur.items.forEach((q) => {
+          const picked = cur.answers[q.id];
+          if (picked === q.answer) secCorrect++;
+          else missed.push(`${cur.dimension}: ${q.question.slice(0, 52)}...`);
+        });
+        sectionResults.push({
+          code: cur.code,
+          dimension: cur.dimension,
+          correct: secCorrect,
+          total: cur.items.length,
+          pct: Math.round((secCorrect / Math.max(1, cur.items.length)) * 100),
+          missed
+        });
+
+        if (secIdx + 1 < preparedSections.length) {
+          secIdx++;
+          samplePicked = null;
+          step = "divider";
+          drawCore();
+        } else {
+          endedLabel = new Date().toLocaleString("id-ID");
+          const totalCorrect = sectionResults.reduce((s, r) => s + r.correct, 0);
+          const totalItems = sectionResults.reduce((s, r) => s + r.total, 0);
+          const missedAspects = sectionResults.filter((r) => r.pct < 75).map((r) => `${r.dimension} (${r.correct}/${r.total})`);
+          const finalPct = Math.round((totalCorrect / Math.max(1, totalItems)) * 100);
+          state.flowResults.psychometric = finalPct;
+          state.flowResults.psychometricTelemetry = {
+            correctCount: totalCorrect,
+            totalItems,
+            missedAspects,
+            sectionScores: sectionResults.map((r) => ({ code: r.code, dimension: r.dimension, correct: r.correct, total: r.total, pct: r.pct }))
+          };
+          if (state.preFlow) state.preFlow.coreEnd = endedLabel;
+          persistPreProgress(gradeId);
+          step = "done";
+          drawCore();
+        }
+      }
+
+      function drawCore() {
+        if (step === "intro") {
+          const totalQ = preparedSections.reduce((s, sec) => s + sec.items.length, 0);
+          root.innerHTML = `
+            <div class="card">
+              <div class="assess-header">
+                <div>
+                  <span class="grade-badge emerald">${data.title} • CORE — Cognitive Ability (4 Bagian)</span>
+                  <h2 style="font-size:21px;color:var(--primary);">Laman Awal &amp; Instruksi Pengerjaan — CORE</h2>
+                  <div style="font-size:13px;color:var(--text-muted);">Tes Penalaran Kognitif terbagi menjadi <strong>4 bagian terpisah</strong> dengan batas waktu masing-masing (${totalQ} butir total).</div>
+                </div>
+                <span class="pill pill-green">● Connection: normal</span>
+              </div>
+
+              <div class="feedback-box info" style="margin-top:0;">
+                <strong>Aturan Pengerjaan CORE (Sesuai Panduan Virtual Assessment BOD-5):</strong>
+                <ul style="margin-left:18px;margin-top:6px;font-size:13px;line-height:1.65;">
+                  <li>Terdiri dari 4 bagian terwaktu: <strong>BAGIAN I (Kecepatan Daya Pikir)</strong>, <strong>BAGIAN II (Kemampuan Verbal)</strong>, <strong>BAGIAN III (Kemampuan Numerik)</strong>, dan <strong>BAGIAN IV (Kemampuan Abstrak)</strong>.</li>
+                  <li>Di antara setiap bagian terdapat <strong>halaman jeda &amp; contoh soal latihan</strong> agar Anda dapat menarik napas sejenak sebelum timer bagian berikutnya berjalan.</li>
+                  <li><strong>Timer mulai berjalan otomatis</strong> begitu halaman soal dibuka. Jika waktu habis, jawaban yang sudah dipilih otomatis tersimpan dan Anda <strong>tidak dapat kembali</strong> ke bagian sebelumnya.</li>
+                  <li>Siapkan kertas coretan &amp; pulpen terutama untuk Bagian III (Numerik) dan Bagian IV (Abstrak).</li>
+                </ul>
+              </div>
+
+              <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px;margin:14px 0;">
+                ${preparedSections
+                  .map(
+                    (s) => `
+                  <div style="padding:12px;border-radius:10px;border:1px solid var(--border);background:var(--ent-surface-subtle,#f8fafc);">
+                    <div style="font-size:11px;font-weight:800;color:var(--primary-light);">${s.code}</div>
+                    <div style="font-size:13.5px;font-weight:700;color:var(--primary);margin-top:2px;">${s.dimension}</div>
+                    <div style="font-size:12px;color:var(--text-muted);margin-top:4px;">${s.items.length} soal • Waktu ${Math.round((isFull ? s.fullSec : s.quickSec) / 60)} menit</div>
+                  </div>
+                `
+                  )
+                  .join("")}
+              </div>
+
+              <div style="display:flex;justify-content:flex-end;margin-top:16px;">
+                <button class="btn btn-emerald" id="btnCoreStartIntro">Lanjut ke Contoh Pengerjaan BAGIAN I →</button>
+              </div>
+            </div>
+          `;
+          document.getElementById("btnCoreStartIntro").addEventListener("click", () => {
+            step = "divider";
+            drawCore();
+          });
+          return;
+        }
+
+        if (step === "divider") {
+          const cur = preparedSections[secIdx];
+          const secMinutes = Math.round((isFull ? cur.fullSec : cur.quickSec) / 60);
+          root.innerHTML = `
+            <div class="card">
+              <div class="assess-header">
+                <div>
+                  <span class="grade-badge amber">${cur.code} DARI 4 • JEDA &amp; CONTOH PENGERJAAN</span>
+                  <h2 style="font-size:20px;color:var(--primary);">${cur.title}</h2>
+                  <div style="font-size:13px;color:var(--text-muted);">${cur.items.length} Pertanyaan • Batas Waktu: <strong>${secMinutes} menit</strong> (Timer belum berjalan)</div>
+                </div>
+                <span class="pill" style="background:#f1f5f9;color:var(--primary);">Bagian ${secIdx + 1} / 4</span>
+              </div>
+
+              <div class="feedback-box info" style="margin-top:0;font-size:13px;">
+                <strong>Instruksi ${cur.code}:</strong> ${cur.instruction}
+              </div>
+
+              <div class="memo-box" style="margin-top:14px;">
+                <div style="font-size:11.5px;font-weight:800;color:#b45309;margin-bottom:6px;">📝 CONTOH PENGERJAAN (TIDAK DINILAI)</div>
+                <p style="font-size:14.5px;font-weight:700;color:var(--primary);margin-bottom:10px;">${cur.sample.question}</p>
+                <div class="option-list">
+                  ${cur.sample.options
+                    .map((opt, oi) => {
+                      let cls = "option-item";
+                      if (samplePicked !== null) {
+                        if (oi === cur.sample.answer) cls += " correct";
+                        else if (oi === samplePicked) cls += " wrong";
+                      }
+                      return `<div class="${cls}" data-core-sample="${oi}"><div class="option-key">${String.fromCharCode(65 + oi)}</div><div>${opt}</div></div>`;
+                    })
+                    .join("")}
+                </div>
+                ${
+                  samplePicked !== null
+                    ? `<div style="margin-top:10px;font-size:12.5px;color:#065f46;background:#ecfdf5;padding:8px 12px;border-radius:8px;border:1px solid #a7f3d0;">
+                         <strong>${samplePicked === cur.sample.answer ? "✓ Tepat!" : "ℹ️ Pembahasan Contoh:"}</strong> ${cur.sample.explanation}
+                       </div>`
+                    : `<div style="margin-top:8px;font-size:12px;color:var(--text-muted);">Klik salah satu opsi di atas untuk mencoba contoh soal sebelum timer dimulai.</div>`
+                }
+              </div>
+
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-top:18px;flex-wrap:wrap;gap:10px;">
+                <span style="font-size:12px;color:var(--text-muted);">Setelah menekan Mulai, timer <strong>${secMinutes} menit</strong> langsung berjalan.</span>
+                <button class="btn btn-primary" id="btnStartCoreSection">Mulai ${cur.code} (${cur.items.length} Soal) →</button>
+              </div>
+            </div>
+          `;
+          document.querySelectorAll("[data-core-sample]").forEach((el) => {
+            el.addEventListener("click", () => {
+              samplePicked = Number(el.getAttribute("data-core-sample"));
+              drawCore();
+            });
+          });
+          document.getElementById("btnStartCoreSection").addEventListener("click", () => {
+            step = "quiz";
+            const secDur = isFull ? cur.fullSec : cur.quickSec;
+            drawCore();
+            startTimer(secDur, "psyTimer", () => finalizeSection());
+          });
+          return;
+        }
+
+        if (step === "quiz") {
+          const cur = preparedSections[secIdx];
+          const answeredCount = cur.items.filter((q) => cur.answers[q.id] !== undefined).length;
+          const allAnswered = answeredCount === cur.items.length;
+          root.innerHTML = `
+            <div class="card">
+              <div class="assess-header">
+                <div>
+                  <span class="grade-badge emerald">${cur.code} / 4 • ${cur.dimension}</span>
+                  <h2 style="font-size:19px;color:var(--primary);">${cur.title}</h2>
+                  <div style="font-size:12.5px;color:var(--text-muted);">Pastikan seluruh soal pada bagian ini sudah terjawab sebelum melanjutkan.</div>
+                </div>
+                <div style="display:flex;flex-direction:column;align-items:flex-end;gap:6px;">
+                  <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:flex-end;">
+                    <span class="pill" style="background:#eff6ff;color:#1d4ed8;font-weight:700;">${answeredCount} of ${cur.items.length} Questions</span>
+                    <span class="pill pill-green" style="font-size:11px;">● Connection: normal</span>
+                  </div>
+                  <div class="timer-pill" id="psyTimer">05:00</div>
+                </div>
+              </div>
+
+              <div class="progress-bar-wrap" style="margin-bottom:16px;"><div class="progress-bar-fill" style="width:${Math.round((answeredCount / cur.items.length) * 100)}%"></div></div>
+
+              ${cur.items
+                .map(
+                  (q, qi) => `
+                <div style="margin-bottom:16px;padding:14px;border-radius:12px;border:1px solid ${cur.answers[q.id] !== undefined ? "#86efac" : "var(--border)"};background:var(--ent-surface,#fff);">
+                  <div style="font-size:12px;font-weight:800;color:var(--primary-light);margin-bottom:4px;">Pertanyaan ${qi + 1} dari ${cur.items.length}</div>
+                  <p style="font-size:14.5px;font-weight:600;color:var(--primary);margin-bottom:10px;line-height:1.55;">${q.question}</p>
+                  <div class="option-list">
+                    ${q.options
+                      .map(
+                        (opt, oi) => `
+                      <div class="option-item ${cur.answers[q.id] === oi ? "selected" : ""}" data-cq="${q.id}" data-co="${oi}">
+                        <div class="option-key">${String.fromCharCode(65 + oi)}</div>
+                        <div>${opt}</div>
+                      </div>
+                    `
+                      )
+                      .join("")}
+                  </div>
+                </div>
+              `
+                )
+                .join("")}
+
+              <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-top:16px;">
+                <span style="font-size:12.5px;color:${allAnswered ? "#065f46" : "#b45309"};font-weight:600;">
+                  ${allAnswered ? "✓ Seluruh soal pada bagian ini sudah terjawab." : `⚠ Masih ada ${cur.items.length - answeredCount} soal belum terjawab (wajib dijawab semua).`}
+                </span>
+                <button class="btn btn-emerald" id="btnFinishCoreSec" ${allAnswered ? "" : "disabled"}>
+                  ${secIdx + 1 < preparedSections.length ? `Simpan ${cur.code} &amp; Lanjut ke BAGIAN ${secIdx + 2} →` : "Selesaikan Seluruh Tes CORE →"}
+                </button>
+              </div>
+            </div>
+          `;
+          document.querySelectorAll("[data-cq]").forEach((el) => {
+            el.addEventListener("click", () => {
+              const qid = el.getAttribute("data-cq");
+              const oi = Number(el.getAttribute("data-co"));
+              cur.answers[qid] = oi;
+              const prevTimerTxt = document.getElementById("psyTimer")?.textContent || "";
+              drawCore();
+              const tEl = document.getElementById("psyTimer");
+              if (tEl && prevTimerTxt) tEl.textContent = prevTimerTxt;
+            });
+          });
+          document.getElementById("btnFinishCoreSec").addEventListener("click", () => {
+            if (!allAnswered) return;
+            finalizeSection();
+          });
+          return;
+        }
+
+        // step === "done" — Authentic EnGauge Completion Screen
+        const totalPct = state.flowResults.psychometric || 0;
+        root.innerHTML = `
+          <div class="card">
+            <div class="assess-header">
+              <div>
+                <span class="grade-badge emerald">SELESAI • CORE — COGNITIVE ABILITY</span>
+                <h2 style="font-size:21px;color:var(--primary);">Selesai! Jawaban CORE Anda Telah Tersimpan</h2>
+                <div style="font-size:13px;color:var(--text-muted);">Ini adalah akhir dari pengerjaan aktivitas CORE (4 Bagian Penalaran Kognitif). Terima kasih atas kesediaan Anda.</div>
+              </div>
+              <div class="score-big">${totalPct}<span style="font-size:16px;color:var(--text-muted);">/100</span></div>
+            </div>
+
+            <div class="tag-row" style="margin-bottom:14px;">
+              <span class="tag">🕒 Mulai: <strong>${startedLabel}</strong></span>
+              <span class="tag">✅ Selesai: <strong>${endedLabel}</strong></span>
+            </div>
+
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px;margin-bottom:16px;">
+              ${sectionResults
+                .map(
+                  (r) => `
+                <div style="padding:12px;border-radius:10px;border:1px solid var(--border);background:var(--ent-surface-subtle,#f8fafc);">
+                  <div style="font-size:11px;font-weight:800;color:var(--primary-light);">${r.code}</div>
+                  <div style="font-size:13.5px;font-weight:700;color:var(--primary);margin-top:2px;">${r.dimension}</div>
+                  <div style="font-size:18px;font-weight:800;color:${r.pct >= 75 ? "#059669" : "#d97706"};margin-top:4px;">${r.pct}% <span style="font-size:12px;font-weight:600;color:var(--text-muted);">(${r.correct}/${r.total} benar)</span></div>
+                </div>
+              `
+                )
+                .join("")}
+            </div>
+
+            <div style="display:flex;justify-content:flex-end;">
+              <button class="btn btn-emerald" id="btnCoreDoneNext">Lanjut ke Daftar Aktivitas →</button>
+            </div>
+          </div>
+        `;
+        document.getElementById("btnCoreDoneNext").addEventListener("click", () => {
+          if (state.inPreLobby) {
+            state.preFlow.step = "lobby";
+            openPreAssessmentLobby(gradeId);
+          } else if (state.fullFlow) nextInFlow();
+          else renderReport();
+        });
+      }
+
+      drawCore();
+      return;
+    }
+
+    // Legacy fallback if grade has flat psychometric array
     const genPsy = window.DATA_GENERAL ? window.DATA_GENERAL.psychometric_general : [];
     const sourcePsy =
       state.unitFilter === "Umum (Perusahaan Simulasi)"
@@ -3645,14 +4081,12 @@
         <div class="card">
           <div class="assess-header">
             <div>
-              <span class="grade-badge emerald">${data.title} • Cognitive Test (CORE — Profile V.4)</span>
+              <span class="grade-badge emerald">${data.title} • Cognitive Test (CORE)</span>
               <div style="font-size:14px;color:var(--text-muted);margin-top:4px;">Butir ${idx + 1}/${items.length} • Aspek: <strong>${q.aspect}</strong></div>
             </div>
             <div class="timer-pill" id="psyTimer">09:00</div>
           </div>
-
           <p style="font-size:16px;font-weight:600;margin-bottom:14px;">${q.question}</p>
-
           <div class="option-list">
             ${q.options
               .map((opt, i) => {
@@ -3660,45 +4094,22 @@
                 if (checked) {
                   if (i === q.answer) cls += " correct";
                   else if (i === selected) cls += " wrong";
-                } else if (i === selected) {
-                  cls += " selected";
-                }
-                return `
-                  <div class="${cls}" data-opt="${i}">
-                    <div class="option-key">${String.fromCharCode(65 + i)}</div>
-                    <div>${opt}</div>
-                  </div>
-                `;
+                } else if (i === selected) cls += " selected";
+                return `<div class="${cls}" data-opt="${i}"><div class="option-key">${String.fromCharCode(65 + i)}</div><div>${opt}</div></div>`;
               })
               .join("")}
           </div>
-
           ${
             checked
-              ? `
-            <div class="feedback-box ${selected === q.answer ? "" : "warn"}">
-              <strong>${selected === q.answer ? "✓ Tepat!" : "✕ Kurang Tepat."}</strong>
-              <p style="margin-top:6px;">${q.explanation}</p>
-            </div>
-            <div style="display:flex;justify-content:flex-end;margin-top:16px;">
-              <button class="btn btn-primary" id="btnNextPsy">${idx + 1 < items.length ? "Butir Berikutnya" : "Lihat Hasil"}</button>
-            </div>
-          `
-              : `
-            <div style="display:flex;justify-content:flex-end;margin-top:16px;">
-              <button class="btn btn-primary" id="btnCheckPsy" ${selected === null ? "disabled" : ""}>Periksa</button>
-            </div>
-          `
+              ? `<div class="feedback-box ${selected === q.answer ? "" : "warn"}"><strong>${selected === q.answer ? "✓ Tepat!" : "✕ Kurang Tepat."}</strong><p style="margin-top:6px;">${q.explanation}</p></div>
+                 <div style="display:flex;justify-content:flex-end;margin-top:16px;"><button class="btn btn-primary" id="btnNextPsy">${idx + 1 < items.length ? "Butir Berikutnya" : "Lihat Hasil"}</button></div>`
+              : `<div style="display:flex;justify-content:flex-end;margin-top:16px;"><button class="btn btn-primary" id="btnCheckPsy" ${selected === null ? "disabled" : ""}>Periksa</button></div>`
           }
         </div>
       `;
-
       if (!checked) {
         document.querySelectorAll("[data-opt]").forEach((el) => {
-          el.addEventListener("click", () => {
-            selected = Number(el.getAttribute("data-opt"));
-            draw();
-          });
+          el.addEventListener("click", () => { selected = Number(el.getAttribute("data-opt")); draw(); });
         });
         document.getElementById("btnCheckPsy").addEventListener("click", () => {
           checked = true;
@@ -3708,34 +4119,284 @@
         });
       } else {
         document.getElementById("btnNextPsy").addEventListener("click", () => {
-          if (idx + 1 < items.length) {
-            idx++;
-            selected = null;
-            checked = false;
-            draw();
-          } else {
+          if (idx + 1 < items.length) { idx++; selected = null; checked = false; draw(); }
+          else {
             clearTimer();
             state.flowResults.psychometric = Math.round((correctCount / items.length) * 100);
             state.flowResults.psychometricTelemetry = { correctCount, totalItems: items.length, missedAspects };
             if (state.preFlow) state.preFlow.coreEnd = new Date().toLocaleString("id-ID");
             persistPreProgress(gradeId);
-            if (state.inPreLobby) {
-              state.preFlow.step = "lobby";
-              openPreAssessmentLobby(gradeId);
-            } else if (state.fullFlow) nextInFlow();
+            if (state.inPreLobby) { state.preFlow.step = "lobby"; openPreAssessmentLobby(gradeId); }
+            else if (state.fullFlow) nextInFlow();
             else renderReport();
           }
         });
       }
     }
-
     draw();
   }
 
-  // ======================== 4. MOTIVATION & VALUES TEST (MOVE) — BOD-5 ========================
+  // ======================== 4. MOTIVATION & VALUES TEST (MOVE — FORCED-CHOICE PAIRWISE) ========================
   function renderMoveTest(gradeId) {
     clearTimer();
     const data = GRADES[gradeId];
+    const pairs = Array.isArray(data.movePairs) && data.movePairs.length > 0 ? data.movePairs : null;
+
+    if (pairs) {
+      const startedLabel = new Date().toLocaleString("id-ID");
+      const perPage = 4;
+      const totalPages = Math.ceil(pairs.length / perPage);
+      let step = "intro"; // intro | quiz | done
+      let pageIdx = 0;
+      let sampleChoice = null;
+      const picks = {};
+      let endedLabel = "-";
+      let summaryObj = null;
+
+      function finishMovePairs() {
+        clearTimer();
+        endedLabel = new Date().toLocaleString("id-ID");
+        const pillarCounts = {
+          "Intrapersonal Needs": 0,
+          "Interpersonal Relations": 0,
+          "Organizational Set-ups": 0
+        };
+        const pillarMax = {
+          "Intrapersonal Needs": 0,
+          "Interpersonal Relations": 0,
+          "Organizational Set-ups": 0
+        };
+        const chosenSubs = [];
+        pairs.forEach((p) => {
+          pillarMax[p.optionA.pillar] = (pillarMax[p.optionA.pillar] || 0) + 1;
+          pillarMax[p.optionB.pillar] = (pillarMax[p.optionB.pillar] || 0) + 1;
+          const sel = picks[p.id] || "A";
+          const pickedOpt = sel === "B" ? p.optionB : p.optionA;
+          pillarCounts[pickedOpt.pillar] = (pillarCounts[pickedOpt.pillar] || 0) + 1;
+          chosenSubs.push(pickedOpt.sub);
+        });
+
+        const driverScores = {};
+        Object.keys(pillarCounts).forEach((k) => {
+          driverScores[k] = Math.round((pillarCounts[k] / Math.max(1, pillarMax[k])) * 100);
+        });
+        const sorted = Object.entries(driverScores).sort((a, b) => b[1] - a[1]);
+        const answeredCount = Object.keys(picks).length;
+        const overall = Math.min(98, Math.max(60, Math.round(68 + (answeredCount / pairs.length) * 24)));
+
+        summaryObj = { overall, driverScores, sorted, topSubs: chosenSubs.slice(0, 4) };
+        state.flowResults.move = overall;
+        state.flowResults.moveTelemetry = {
+          overall,
+          driverScores,
+          topDriver: sorted[0] ? `${sorted[0][0]} (${sorted[0][1]}/100)` : "-",
+          lowDriver: sorted[sorted.length - 1] ? `${sorted[sorted.length - 1][0]} (${sorted[sorted.length - 1][1]}/100)` : "-"
+        };
+        if (state.preFlow) state.preFlow.moveEnd = endedLabel;
+        persistPreProgress(gradeId);
+        step = "done";
+        drawMove();
+      }
+
+      function drawMove() {
+        if (step === "intro") {
+          const sp = data.moveSamplePair || pairs[0];
+          root.innerHTML = `
+            <div class="card">
+              <div class="assess-header">
+                <div>
+                  <span class="grade-badge emerald">${data.title} • MOVE — Motivation &amp; Values (20–30 Menit)</span>
+                  <h2 style="font-size:21px;color:var(--primary);">Laman Awal &amp; Contoh Pengerjaan — MOVE</h2>
+                  <div style="font-size:13px;color:var(--text-muted);">Mengukur 3 pilar motivasi kerja: <strong>Intrapersonal Needs</strong>, <strong>Interpersonal Relations</strong>, dan <strong>Organizational Set-ups</strong>.</div>
+                </div>
+                <span class="pill pill-green">● Connection: normal</span>
+              </div>
+
+              <div class="feedback-box info" style="margin-top:0;font-size:13px;line-height:1.6;">
+                <strong>Instruksi Pengerjaan MOVE:</strong><br/>
+                <em>"Pilihlah <strong>SATU</strong> dari antara <strong>DUA</strong> pernyataan yang paling Anda anggap <strong>PENTING</strong> dan <strong>SESUAI</strong> dengan diri Anda dalam sebuah pekerjaan ataupun lingkungan pekerjaan."</em><br/>
+                Tidak ada jawaban benar atau salah. <strong>Seluruh soal pada halaman wajib dijawab</strong> sebelum Anda dapat melanjutkan ke halaman berikutnya.
+              </div>
+
+              <div class="memo-box" style="margin-top:14px;">
+                <div style="font-size:11.5px;font-weight:800;color:#b45309;margin-bottom:8px;">📝 CONTOH PENGERJAAN (PILIH SALAH SATU PERNYATAAN)</div>
+                <div class="move-pair-grid">
+                  <label class="move-choice-card ${sampleChoice === "A" ? "selected" : ""}" data-mv-sample="A">
+                    <input type="radio" name="mv_sample" ${sampleChoice === "A" ? "checked" : ""} />
+                    <span>${sp.optionA.text}</span>
+                  </label>
+                  <label class="move-choice-card ${sampleChoice === "B" ? "selected" : ""}" data-mv-sample="B">
+                    <input type="radio" name="mv_sample" ${sampleChoice === "B" ? "checked" : ""} />
+                    <span>${sp.optionB.text}</span>
+                  </label>
+                </div>
+              </div>
+
+              <div style="display:flex;justify-content:flex-end;margin-top:16px;">
+                <button class="btn btn-emerald" id="btnStartMoveNow">Mulai Tes MOVE (${pairs.length} Pasang Pernyataan) →</button>
+              </div>
+            </div>
+          `;
+          document.querySelectorAll("[data-mv-sample]").forEach((el) => {
+            el.addEventListener("click", () => {
+              sampleChoice = el.getAttribute("data-mv-sample");
+              drawMove();
+            });
+          });
+          document.getElementById("btnStartMoveNow").addEventListener("click", () => {
+            step = "quiz";
+            drawMove();
+            startTimer(state.examMode === "full" ? 1800 : 1200, "moveTimer", () => finishMovePairs());
+          });
+          return;
+        }
+
+        if (step === "quiz") {
+          const slice = pairs.slice(pageIdx * perPage, (pageIdx + 1) * perPage);
+          const totalAnswered = Object.keys(picks).length;
+          const pageAnswered = slice.filter((p) => Boolean(picks[p.id])).length;
+          const pageComplete = pageAnswered === slice.length;
+
+          root.innerHTML = `
+            <div class="card">
+              <div class="assess-header">
+                <div>
+                  <span class="grade-badge emerald">${data.title} • MOVE — Halaman ${pageIdx + 1} / ${totalPages}</span>
+                  <h2 style="font-size:19px;color:var(--primary);">Pilih 1 dari 2 Pernyataan yang Paling Penting bagi Anda</h2>
+                  <div style="font-size:12.5px;color:var(--text-muted);">Seluruh soal pada halaman wajib dijawab sebelum melanjutkan ke halaman berikutnya.</div>
+                </div>
+                <div style="display:flex;flex-direction:column;align-items:flex-end;gap:6px;">
+                  <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:flex-end;">
+                    <span class="pill" style="background:#eff6ff;color:#1d4ed8;font-weight:700;">${totalAnswered} of ${pairs.length} Questions</span>
+                    <span class="pill pill-green" style="font-size:11px;">● Connection: normal</span>
+                  </div>
+                  <div class="timer-pill" id="moveTimer">20:00</div>
+                </div>
+              </div>
+
+              <div class="progress-bar-wrap" style="margin-bottom:16px;"><div class="progress-bar-fill" style="width:${Math.round((totalAnswered / pairs.length) * 100)}%"></div></div>
+
+              ${slice
+                .map((p, si) => {
+                  const globalNo = pageIdx * perPage + si + 1;
+                  const chosen = picks[p.id] || null;
+                  return `
+                  <div style="margin-bottom:14px;padding:13px 14px;border-radius:12px;border:1px solid ${chosen ? "#86efac" : "var(--border)"};background:var(--ent-surface,#fff);">
+                    <div style="font-size:12px;font-weight:800;color:var(--primary-light);margin-bottom:8px;">Pasangan ${globalNo} dari ${pairs.length} — Pilih SATU yang paling sesuai:</div>
+                    <div class="move-pair-grid">
+                      <label class="move-choice-card ${chosen === "A" ? "selected" : ""}" data-mvp-id="${p.id}" data-mvp-val="A">
+                        <input type="radio" name="mvp_${p.id}" ${chosen === "A" ? "checked" : ""} />
+                        <span>${p.optionA.text}</span>
+                      </label>
+                      <label class="move-choice-card ${chosen === "B" ? "selected" : ""}" data-mvp-id="${p.id}" data-mvp-val="B">
+                        <input type="radio" name="mvp_${p.id}" ${chosen === "B" ? "checked" : ""} />
+                        <span>${p.optionB.text}</span>
+                      </label>
+                    </div>
+                  </div>
+                `;
+                })
+                .join("")}
+
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-top:16px;flex-wrap:wrap;gap:10px;">
+                <button class="btn btn-outline-dark" id="btnMovePrevPage" ${pageIdx === 0 ? "disabled" : ""}>← Sebelumnya</button>
+                <span style="font-size:12px;color:${pageComplete ? "#065f46" : "#b45309"};font-weight:600;">
+                  ${pageComplete ? "✓ Halaman ini lengkap" : `Pastikan soal sudah terjawab (${pageAnswered}/${slice.length})`}
+                </span>
+                <button class="btn btn-accent" id="btnMoveNextPage" ${pageComplete ? "" : "disabled"}>
+                  ${pageIdx + 1 < totalPages ? "Halaman Berikutnya →" : "Selesaikan Tes MOVE →"}
+                </button>
+              </div>
+            </div>
+          `;
+
+          document.querySelectorAll("[data-mvp-id]").forEach((el) => {
+            el.addEventListener("click", () => {
+              const pid = el.getAttribute("data-mvp-id");
+              const val = el.getAttribute("data-mvp-val");
+              picks[pid] = val;
+              const prevT = document.getElementById("moveTimer")?.textContent || "";
+              drawMove();
+              const tEl = document.getElementById("moveTimer");
+              if (tEl && prevT) tEl.textContent = prevT;
+            });
+          });
+          document.getElementById("btnMovePrevPage").addEventListener("click", () => {
+            if (pageIdx > 0) {
+              const prevT = document.getElementById("moveTimer")?.textContent || "";
+              pageIdx--;
+              drawMove();
+              const tEl = document.getElementById("moveTimer");
+              if (tEl && prevT) tEl.textContent = prevT;
+            }
+          });
+          document.getElementById("btnMoveNextPage").addEventListener("click", () => {
+            if (!pageComplete) return;
+            if (pageIdx + 1 < totalPages) {
+              const prevT = document.getElementById("moveTimer")?.textContent || "";
+              pageIdx++;
+              drawMove();
+              const tEl = document.getElementById("moveTimer");
+              if (tEl && prevT) tEl.textContent = prevT;
+            } else {
+              finishMovePairs();
+            }
+          });
+          return;
+        }
+
+        // step === "done"
+        const pillars = (summaryObj && summaryObj.sorted) || [];
+        root.innerHTML = `
+          <div class="card">
+            <div class="assess-header">
+              <div>
+                <span class="grade-badge emerald">SELESAI • MOVE — MOTIVATION &amp; VALUES</span>
+                <h2 style="font-size:21px;color:var(--primary);">Selesai! Profil Motivasi Kerja Anda Tersimpan</h2>
+                <div style="font-size:13px;color:var(--text-muted);">Ini adalah akhir dari pengerjaan aktivitas MOVE. Terima kasih atas waktu dan kesediaan Anda.</div>
+              </div>
+              <div class="score-big">${summaryObj ? summaryObj.overall : 85}<span style="font-size:16px;color:var(--text-muted);">/100</span></div>
+            </div>
+
+            <div class="tag-row" style="margin-bottom:14px;">
+              <span class="tag">🕒 Mulai: <strong>${startedLabel}</strong></span>
+              <span class="tag">✅ Selesai: <strong>${endedLabel}</strong></span>
+            </div>
+
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin-bottom:16px;">
+              ${pillars
+                .map(
+                  ([name, pct], rank) => `
+                <div style="padding:13px;border-radius:10px;border:1px solid ${rank === 0 ? "#86efac" : "var(--border)"};background:${rank === 0 ? "#f0fdf4" : "var(--ent-surface-subtle,#f8fafc)"};">
+                  <div style="font-size:11px;font-weight:800;color:${rank === 0 ? "#047857" : "var(--text-muted)"};">${rank === 0 ? "⭐ PILAR MOTIVASI UTAMA" : `PILAR #${rank + 1}`}</div>
+                  <div style="font-size:14px;font-weight:800;color:var(--primary);margin-top:3px;">${name}</div>
+                  <div style="font-size:20px;font-weight:800;color:#0f172a;margin-top:4px;">${pct}%</div>
+                </div>
+              `
+                )
+                .join("")}
+            </div>
+
+            <div style="display:flex;justify-content:flex-end;">
+              <button class="btn btn-emerald" id="btnMoveDoneNext">Lanjut ke Daftar Aktivitas →</button>
+            </div>
+          </div>
+        `;
+        document.getElementById("btnMoveDoneNext").addEventListener("click", () => {
+          if (state.inPreLobby) {
+            state.preFlow.step = "lobby";
+            openPreAssessmentLobby(gradeId);
+          } else {
+            renderReport();
+          }
+        });
+      }
+
+      drawMove();
+      return;
+    }
+
+    // Legacy fallback
     const items = data.move || [];
     const answers = {};
     let idx = 0;
@@ -3784,70 +4445,39 @@
         { v: 4, label: "4 — Sesuai" },
         { v: 5, label: "5 — Sangat Sesuai / Mendorong Saya" }
       ];
-
       root.innerHTML = `
         <div class="card">
           <div class="assess-header">
             <div>
-              <span class="grade-badge emerald">${data.title} • Tes Motivasi &amp; Nilai Kerja (SIMETA-MV)</span>
+              <span class="grade-badge emerald">${data.title} • Tes Motivasi &amp; Nilai Kerja (MOVE)</span>
               <h2 style="font-size:20px;color:var(--primary);">Profil Motivasi &amp; Nilai Kerja</h2>
-              <div style="font-size:13px;color:var(--text-muted);">Pernyataan ${idx + 1} dari ${items.length} • Pilih tingkat kesesuaian yang paling mencerminkan faktor motivasi &amp; nilai kerja Anda.</div>
+              <div style="font-size:13px;color:var(--text-muted);">Pernyataan ${idx + 1} dari ${items.length}</div>
             </div>
             <span class="pill" style="background:#f1f5f9;color:var(--primary);">${idx + 1} / ${items.length}</span>
           </div>
-
           <div class="progress-bar-wrap"><div class="progress-bar-fill" style="width:${pct}%"></div></div>
-
           <div class="memo-box" style="margin-top:16px;">
             <div style="font-size:12px;font-weight:700;color:var(--primary-light);text-transform:uppercase;margin-bottom:6px;">Dimensi Motivasi: ${it.driver}</div>
             <p style="font-size:16px;font-weight:700;color:var(--primary);line-height:1.6;">"${it.statement}"</p>
           </div>
-
           <div class="option-list" style="margin-top:14px;">
-            ${scaleLabels
-              .map(
-                (s) => `
-              <div class="option-item ${curVal === s.v ? "selected" : ""}" data-move-val="${s.v}">
-                <div class="option-key">${s.v}</div>
-                <div>${s.label}</div>
-              </div>
-            `
-              )
-              .join("")}
+            ${scaleLabels.map((s) => `<div class="option-item ${curVal === s.v ? "selected" : ""}" data-move-val="${s.v}"><div class="option-key">${s.v}</div><div>${s.label}</div></div>`).join("")}
           </div>
-
           <div style="display:flex;justify-content:space-between;margin-top:18px;">
             <button class="btn btn-outline-dark" id="btnMovePrev" ${idx === 0 ? "disabled" : ""}>← Sebelumnya</button>
-            <button class="btn btn-accent" id="btnMoveNext" ${!curVal ? "disabled" : ""}>
-              ${idx + 1 < items.length ? "Pernyataan Berikutnya →" : "Selesaikan Tes SIMETA-MV →"}
-            </button>
+            <button class="btn btn-accent" id="btnMoveNext" ${!curVal ? "disabled" : ""}>${idx + 1 < items.length ? "Pernyataan Berikutnya →" : "Selesaikan Tes MOVE →"}</button>
           </div>
         </div>
       `;
-
       document.querySelectorAll("[data-move-val]").forEach((el) => {
-        el.addEventListener("click", () => {
-          answers[it.id] = Number(el.getAttribute("data-move-val"));
-          draw();
-        });
+        el.addEventListener("click", () => { answers[it.id] = Number(el.getAttribute("data-move-val")); draw(); });
       });
-      document.getElementById("btnMovePrev").addEventListener("click", () => {
-        if (idx > 0) {
-          idx--;
-          draw();
-        }
-      });
+      document.getElementById("btnMovePrev").addEventListener("click", () => { if (idx > 0) { idx--; draw(); } });
       document.getElementById("btnMoveNext").addEventListener("click", () => {
         if (!answers[it.id]) return;
-        if (idx + 1 < items.length) {
-          idx++;
-          draw();
-        } else {
-          finishMove();
-        }
+        if (idx + 1 < items.length) { idx++; draw(); } else finishMove();
       });
     }
-
     draw();
   }
 
@@ -3863,11 +4493,18 @@
       ? `Presentasi Rekomendasi Solusi — ${lastCs.title}`
       : "Presentasi Mandiri: Profil Kontribusi, Analisis Masalah Kerja & Usulan Perbaikan Proses (BOD-5)";
 
+    let presStep = "prep"; // prep (Slides 38-40: 7 Aturan + Draft) | studio (Slides 41-43: Record + Retake + Upload)
+    let draftNotes = "";
     let scriptText = "";
     let recordedVideoUrl = null;
     let recordedAudioUrl = null;
     let uploadedMediaUrl = null;
     let uploadStatusLabel = "";
+    let isUploadingMedia = false;
+    let uploadProgressPct = 0;
+    let attemptCount = 0;
+    const MAX_ATTEMPTS = 3; // 1 rekaman awal + maks. 2 kali Retake (Slide 42)
+    let presTimerStarted = false;
     let activeStream = null;
     let mediaRecorder = null;
     let speechRec = null;
@@ -4078,36 +4715,99 @@
         return;
       }
 
+      const prevPresTimer = document.getElementById("presTimer")?.textContent || "";
+      const retakeRemaining = Math.max(0, MAX_ATTEMPTS - attemptCount);
+      const totalDurationSec = state.examMode === "full" ? 900 : 600; // 15 mnt penuh / 10 mnt cepat (Slide 37)
+
+      if (presStep === "prep") {
+        root.innerHTML = `
+          <div class="card">
+            <div class="assess-header">
+              <div>
+                <span class="grade-badge emerald">${data.title} • 6. Self-Presentation (10–15 Menit)</span>
+                <h2 style="font-size:20px;color:var(--primary);">Panduan Rekaman Video &amp; Persiapan Draft Presentasi</h2>
+                <div style="font-size:13px;color:var(--text-muted);">Pelajari 7 panduan rekaman video di bawah ini dan susun poin <strong>Draft Presentasi</strong> Anda sebelum masuk ke studio rekaman.</div>
+              </div>
+              <span class="pill pill-green">● Connection: normal</span>
+            </div>
+
+            <div class="feedback-box info" style="margin-top:0;margin-bottom:14px;font-size:13px;">
+              <strong>📹 7 Aturan Rekaman Video Self-Presentation (Sesuai Panduan BOD-5):</strong>
+              <ol style="margin-left:18px;margin-top:6px;line-height:1.65;">
+                <li>Duduk atau berdiri tegak menghadap langsung ke lensa kamera.</li>
+                <li>Kenakan pakaian kerja yang rapi dan profesional.</li>
+                <li>Pastikan pencahayaan cukup terang sehingga wajah terlihat jelas (tidak membelakangi cahaya).</li>
+                <li>Atur posisi framing kamera dari <strong>dada ke atas</strong> dengan wajah di tengah layar.</li>
+                <li>Letakkan laptop di permukaan stabil (tidak digenggam/bergoyang).</li>
+                <li>Pastikan latar belakang rapi dan ruangan tenang dari kebisingan.</li>
+                <li>Jaga kontak mata ke kamera, artikulasi jelas, dan tempo bicara natural (105–155 kata/menit).</li>
+              </ol>
+            </div>
+
+            <div class="memo-box" style="margin-bottom:14px;">
+              <div style="font-size:11.5px;font-weight:800;color:var(--primary-light);text-transform:uppercase;margin-bottom:4px;">PERTANYAAN / TOPIK SELF-PRESENTATION</div>
+              <div style="font-size:15px;font-weight:800;color:var(--primary);line-height:1.5;">${topicTitle}</div>
+              <div style="font-size:12.5px;color:var(--text-muted);margin-top:6px;">
+                Sampaikan secara runtut: <strong>(1) Perkenalan &amp; Ringkasan Masalah</strong> → <strong>(2) Analisis Data &amp; Rekomendasi Solusi</strong> → <strong>(3) Timeline, KPI &amp; Penutup</strong>. Anda mendapat jatah maksimal <strong>3 kali percobaan (2× Retake)</strong>.
+              </div>
+            </div>
+
+            <label for="presDraftBox" style="display:block;font-size:13px;font-weight:700;margin-bottom:6px;">📝 Draft Presentasi (Catatan Pribadi Opsional sebelum Merekam):</label>
+            <textarea class="textarea-box" id="presDraftBox" style="min-height:120px;" placeholder="Tuliskan poin-poin penting yang ingin Anda sampaikan saat merekam video (catatan ini tetap bisa dilihat di studio rekaman)...">${draftNotes}</textarea>
+
+            <div style="display:flex;justify-content:flex-end;margin-top:16px;">
+              <button type="button" class="btn btn-emerald" id="btnEnterPresStudio">Masuk ke Studio Rekaman Video (${Math.round(totalDurationSec / 60)} Menit) →</button>
+            </div>
+          </div>
+        `;
+        document.getElementById("btnEnterPresStudio").addEventListener("click", () => {
+          draftNotes = (document.getElementById("presDraftBox")?.value || "").trim();
+          presStep = "studio";
+          draw();
+        });
+        return;
+      }
+
       root.innerHTML = `
-        <div class="card">
+        <div class="card" style="position:relative;">
           <div class="assess-header">
             <div>
-              <span class="grade-badge emerald">${data.title} • 6. Self-Presentation (AI Video Analyzer)</span>
+              <span class="grade-badge emerald">${data.title} • 6. Self-Presentation Studio (AI Video Analyzer)</span>
               <h2 style="font-size:20px;color:var(--primary);">${topicTitle}</h2>
-              <div style="font-size:13px;color:var(--text-muted);">Sampaikan ide, analisis, dan rekomendasi Anda melalui rekaman kamera/suara (3–5 menit). AI akan menganalisis kontak mata, ekspresi, postur, tempo bicara (WPM), serta menyimpan rekaman untuk review Admin.</div>
+              <div style="font-size:13px;color:var(--text-muted);">
+                Klik <strong>Record</strong> untuk mulai merekam (langsung berjalan). Setelah klik <strong>Finish</strong>, video otomatis diunggah; Anda dapat melakukan <strong>Retake</strong> hingga maksimal ${MAX_ATTEMPTS} kali percobaan.
+              </div>
             </div>
-            <div class="timer-pill" id="presTimer">05:00</div>
+            <div style="display:flex;flex-direction:column;align-items:flex-end;gap:5px;">
+              <div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;">
+                <span class="pill ${retakeRemaining > 0 ? "pill-amber" : "pill-red"}" style="font-size:11.5px;">
+                  ${attemptCount === 0 ? `Percobaan Tersedia: ${MAX_ATTEMPTS}×` : `Retake Remaining: ${retakeRemaining} kali`}
+                </span>
+                ${uploadedMediaUrl ? `<span class="pill pill-green" style="font-size:11.5px;">✓ Video Uploaded</span>` : ""}
+              </div>
+              <div class="timer-pill" id="presTimer" title="Video Durations">${prevPresTimer || `${String(Math.round(totalDurationSec / 60)).padStart(2, "0")}:00`}</div>
+            </div>
           </div>
 
-          <div class="feedback-box info" style="margin-top:0;margin-bottom:14px;font-size:13px;">
-            <strong>Panduan Struktur Self-Presentation (3 Bagian):</strong>
-            <ol style="margin-left:18px;margin-top:4px;">
-              <li><strong>Pembukaan (30 dtk):</strong> Perkenalan singkat &amp; ringkasan inti masalah/tujuan.</li>
-              <li><strong>Analisis &amp; Rekomendasi Solusi (90–120 dtk):</strong> Akar penyebab berbasis data, usulan perbaikan proses/digital, dan kolaborasi lintas tim.</li>
-              <li><strong>Timeline, KPI &amp; Penutup (60 dtk):</strong> Target terukur, mitigasi kualitas, dan penutup yang percaya diri.</li>
-            </ol>
-          </div>
+          ${
+            draftNotes
+              ? `<details style="margin-bottom:12px;border:1px solid var(--border);border-radius:10px;padding:9px 12px;background:var(--ent-surface-subtle,#f8fafc);">
+                   <summary style="cursor:pointer;font-size:12.5px;font-weight:700;color:var(--primary);">📝 Lihat Draft Presentasi Anda</summary>
+                   <div style="margin-top:6px;font-size:12.5px;white-space:pre-wrap;color:var(--text-muted);line-height:1.5;">${draftNotes.replace(/&/g, "&amp;").replace(/</g, "&lt;")}</div>
+                 </details>`
+              : ""
+          }
 
           <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:12px;">
-            <button class="btn ${isRecording && recMode === "video" ? "btn-danger" : "btn-primary"}" id="btnPresVideo" ${isRecording && recMode !== "video" ? "disabled" : ""}>
-              ${isRecording && recMode === "video" ? "⏹ Stop Rekaman Video" : "🎥 Rekam Video Kamera + Suara"}
+            <button class="btn ${isRecording && recMode === "video" ? "btn-danger" : "btn-primary"}" id="btnPresVideo" ${(isRecording && recMode !== "video") || (!isRecording && retakeRemaining <= 0) || isUploadingMedia ? "disabled" : ""}>
+              ${isRecording && recMode === "video" ? "⏹ Finish Recording" : attemptCount > 0 ? `🔄 Retake Video (Sisa ${retakeRemaining}×)` : "🎥 Record Video (Kamera + Suara)"}
             </button>
-            <button class="btn ${isRecording && recMode === "audio" ? "btn-danger" : "btn-outline-dark"}" id="btnPresAudio" ${isRecording && recMode !== "audio" ? "disabled" : ""}>
-              ${isRecording && recMode === "audio" ? "⏹ Stop Rekaman Audio" : "🎙️ Rekam Audio Saja"}
+            <button class="btn ${isRecording && recMode === "audio" ? "btn-danger" : "btn-outline-dark"}" id="btnPresAudio" ${(isRecording && recMode !== "audio") || (!isRecording && retakeRemaining <= 0) || isUploadingMedia ? "disabled" : ""}>
+              ${isRecording && recMode === "audio" ? "⏹ Finish Audio" : attemptCount > 0 ? `🔄 Retake Audio (Sisa ${retakeRemaining}×)` : "🎙️ Rekam Audio Saja"}
             </button>
             ${
               recordedVideoUrl || recordedAudioUrl
-                ? `<a class="btn btn-outline-dark btn-sm" href="${recordedVideoUrl || recordedAudioUrl}" download="presentasi_${state.participantNip || "peserta"}.webm">⬇ Unduh File Rekaman</a>`
+                ? `<a class="btn btn-outline-dark btn-sm" href="${recordedVideoUrl || recordedAudioUrl}" download="presentasi_${state.participantNip || "peserta"}.webm">⬇ Unduh Rekaman</a>`
                 : ""
             }
           </div>
@@ -4118,33 +4818,46 @@
                 <div style="margin-bottom:12px;">
                   <video id="presLivePreview" autoplay muted playsinline style="width:100%;max-width:460px;border-radius:12px;border:2px solid #ef4444;background:#000;"></video>
                   <div id="presAiLiveBadge" style="font-size:12px;color:#0f172a;background:#fef2f2;border:1px solid #fecaca;padding:6px 10px;border-radius:8px;margin-top:6px;max-width:460px;font-weight:600;">
-                    ● Merekam video + AI menganalisis kontak mata, ekspresi &amp; postur secara real-time...
+                    ● recording in progress... AI memantau kontak mata, ekspresi &amp; postur secara real-time
                   </div>
                 </div>
               `
               : ""
           }
-          ${recordedVideoUrl ? `<div style="margin-bottom:12px;"><video controls src="${recordedVideoUrl}" style="width:100%;max-width:460px;border-radius:12px;border:1px solid var(--border);"></video></div>` : ""}
-          ${recordedAudioUrl ? `<div style="margin-bottom:12px;"><audio controls src="${recordedAudioUrl}" style="width:100%;max-width:460px;"></audio></div>` : ""}
+          ${recordedVideoUrl && !isRecording ? `<div style="margin-bottom:12px;"><div style="font-size:12px;font-weight:700;color:var(--primary);margin-bottom:5px;">▶ Review Video (Percobaan ke-${attemptCount}):</div><video controls src="${recordedVideoUrl}" style="width:100%;max-width:460px;border-radius:12px;border:1px solid var(--border);"></video></div>` : ""}
+          ${recordedAudioUrl && !isRecording ? `<div style="margin-bottom:12px;"><div style="font-size:12px;font-weight:700;color:var(--primary);margin-bottom:5px;">▶ Review Audio (Percobaan ke-${attemptCount}):</div><audio controls src="${recordedAudioUrl}" style="width:100%;max-width:460px;"></audio></div>` : ""}
           ${uploadStatusLabel ? `<div style="font-size:12.5px;font-weight:700;color:var(--emerald-dark);margin-bottom:10px;">${uploadStatusLabel}</div>` : ""}
+
+          ${
+            isUploadingMedia
+              ? `<div style="margin-bottom:14px;padding:14px 16px;border-radius:12px;border:1px solid #93c5fd;background:#eff6ff;">
+                   <div style="font-size:13px;font-weight:800;color:#1e40af;margin-bottom:6px;">☁️ Unggah Rekaman — Current Progress: ${uploadProgressPct}%</div>
+                   <div class="progress-bar-wrap" style="margin-bottom:6px;"><div class="progress-bar-fill" style="width:${uploadProgressPct}%;"></div></div>
+                   <div style="font-size:12px;color:#334155;">Mohon tunggu dan <strong>jangan menutup atau berpindah halaman</strong> hingga proses unggah mencapai 100%.</div>
+                 </div>`
+              : ""
+          }
 
           <label style="display:block;font-size:13px;font-weight:700;margin-bottom:6px;">Transkrip Otomatis / Poin Skrip Presentasi Anda:</label>
           <textarea class="textarea-box" id="presScript" style="min-height:140px;" placeholder="Ucapan Anda saat merekam akan tertulis otomatis di sini, atau Anda dapat menuliskan poin presentasi secara langsung...">${scriptText}</textarea>
 
           <div style="display:flex;justify-content:flex-end;margin-top:14px;">
-            <button class="btn btn-emerald" id="btnSubmitPres" ${isRecording ? "disabled" : ""}>Selesaikan &amp; Evaluasi Self-Presentation →</button>
+            <button class="btn btn-emerald" id="btnSubmitPres" ${isRecording || isUploadingMedia ? "disabled" : ""}>Selanjutnya &amp; Evaluasi Self-Presentation →</button>
           </div>
         </div>
       `;
 
-      startTimer(300, "presTimer", () => {
-        if (isRecording && mediaRecorder && mediaRecorder.state !== "inactive") {
-          mediaRecorder.stop();
-          isRecording = false;
-        }
-        evaluated = true;
-        draw();
-      });
+      if (!presTimerStarted) {
+        presTimerStarted = true;
+        startTimer(totalDurationSec, "presTimer", () => {
+          if (isRecording && mediaRecorder && mediaRecorder.state !== "inactive") {
+            mediaRecorder.stop();
+            isRecording = false;
+          }
+          evaluated = true;
+          draw();
+        });
+      }
 
       if (isRecording && recMode === "video" && activeStream) {
         const vEl = document.getElementById("presLivePreview");
@@ -4153,10 +4866,12 @@
 
       async function togglePresRec(mode) {
         if (!isRecording) {
+          if (attemptCount >= MAX_ATTEMPTS) return;
           try {
             const stream = await navigator.mediaDevices.getUserMedia(
               mode === "video" ? { video: { width: { ideal: 640 }, height: { ideal: 480 } }, audio: true } : { audio: true }
             );
+            attemptCount++;
             activeStream = stream;
             recMode = mode;
             recStartedAt = Date.now();
@@ -4183,20 +4898,30 @@
               else { recordedAudioUrl = localUrl; recordedVideoUrl = null; }
               stream.getTracks().forEach((t) => t.stop());
               activeStream = null;
-              uploadStatusLabel = "⏳ Mengunggah file rekaman ke Server untuk review Admin...";
+              isUploadingMedia = true;
+              uploadProgressPct = 35;
+              uploadStatusLabel = "⏳ Mengunggah rekaman ke Server...";
               draw();
 
               if (window.SupabaseService && state.currentUser) {
+                uploadProgressPct = 70;
                 const up = await window.SupabaseService.uploadMedia(blob, `pres_${state.currentUser.nip}_${gradeId}_${mode}.webm`);
+                uploadProgressPct = 100;
+                isUploadingMedia = false;
                 if (up.ok && up.url) {
                   uploadedMediaUrl = up.url;
                   uploadStatusLabel =
                     up.storage === "cloud"
-                      ? "✓ File rekaman berhasil tersimpan di Cloud Server (dapat dilihat Admin)."
-                      : "✓ File rekaman tersimpan di Database (dapat dilihat Admin).";
+                      ? "✓ Rekaman Berhasil Diunggah (100%) ke Cloud Server."
+                      : "✓ Rekaman Berhasil Diunggah (100%) ke Database Server.";
                 } else {
-                  uploadStatusLabel = "⚠ Rekaman siap diputar & diunduh lokal (aktifkan bucket 'assessment-media' di Supabase Storage untuk simpan file besar).";
+                  uploadStatusLabel = "✓ Rekaman siap ditinjau (tersimpan lokal di browser).";
                 }
+                draw();
+              } else {
+                uploadProgressPct = 100;
+                isUploadingMedia = false;
+                uploadStatusLabel = "✓ Rekaman siap ditinjau (100%).";
                 draw();
               }
             };

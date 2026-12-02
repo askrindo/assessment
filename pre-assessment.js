@@ -522,7 +522,7 @@
             no: 1,
             key: "cap",
             title: "Career Achievement Portfolio (CAP)",
-            sub: "Menggali pengalaman kerja dan pencapaian peserta berdasarkan pengalaman nyata.",
+            sub: "Menggali pengalaman kerja nyata (maks. 3 tahun terakhir) & pencapaian berbasis STAR • Durasi ±60 menit.",
             count: `${(data.cap && data.cap.length) || 10} Pertanyaan`,
             start: pf.capStart || "-",
             end: pf.capEnd || "-",
@@ -537,9 +537,9 @@
           {
             no: 2,
             key: "core",
-            title: "Tes Penalaran Kognitif (SIMETA-Kog)",
-            sub: "Mengukur kemampuan berpikir logis, analitis, dan pemecahan masalah.",
-            count: state.examMode === "full" ? "10" : "6",
+            title: "CORE — Cognitive Ability (4 Bagian Terwaktu)",
+            sub: "Kecepatan Daya Pikir, Kemampuan Verbal, Numerik, & Abstrak (terpisah jeda & contoh soal) • Durasi ±60 menit.",
+            count: "4 Bagian (16–20 Soal)",
             start: pf.coreStart || "-",
             end: pf.coreEnd || "-",
             done: coreDone,
@@ -553,8 +553,8 @@
           {
             no: 3,
             key: "dive",
-            title: "Tes Kepribadian 5-Dimensi (SIMETA-5P / OCEAN)",
-            sub: "Mengidentifikasi karakteristik dan kecenderungan perilaku peserta (OCEAN).",
+            title: "DIVE — Personality (5 Dimensi OCEAN)",
+            sub: "Drag & drop 5 pernyataan per halaman (1 Paling Menggambarkan, 3 Netral, 1 Paling Sedikit) • Durasi 20–30 menit.",
             count: "15 (3 Halaman × 5)",
             start: pf.diveStart || "-",
             end: pf.diveEnd || "-",
@@ -569,9 +569,9 @@
           {
             no: 4,
             key: "move",
-            title: "Tes Motivasi & Nilai Kerja (SIMETA-MV)",
-            sub: "Mengidentifikasi faktor motivasi dan nilai-nilai yang mendorong peserta dalam bekerja.",
-            count: "8",
+            title: "MOVE — Motivation & Values (Pilihan Berpasangan)",
+            sub: "Pilih 1 dari 2 pernyataan wajib (Intrapersonal, Interpersonal, Organizational Set-ups) • Durasi 20–30 menit.",
+            count: `${(data.movePairs && data.movePairs.length) || 12} Pasang`,
             start: pf.moveStart || "-",
             end: pf.moveEnd || "-",
             done: moveDone,
@@ -585,9 +585,9 @@
           {
             no: 5,
             key: "casestudy",
-            title: "Case Study",
-            sub: "Mengukur kemampuan analisis, pemecahan masalah, dan penyusunan solusi tertulis.",
-            count: "1",
+            title: "Business Case Analysis (Case Study)",
+            sub: "Analisa kasus 2-tab (Instruksi & Dokumen Kasus tetap bisa dibuka kapan saja) • Durasi 90–110 menit.",
+            count: "1 Kasus (3 Pertanyaan)",
             start: pf.csStart || "-",
             end: pf.csEnd || "-",
             done: csDone,
@@ -601,9 +601,9 @@
           {
             no: 6,
             key: "presentation",
-            title: "Self-Presentation",
-            sub: "Mengukur kemampuan komunikasi dan penyampaian ide melalui presentasi mandiri.",
-            count: "1",
+            title: "Self-Presentation (Video + AI Analyzer)",
+            sub: "7 panduan rekaman, Draft Presentasi, maks. 3× percobaan (2× Retake) • Durasi 10–15 menit.",
+            count: "1 Video (Maks. 3×)",
             start: pf.presStart || "-",
             end: pf.presEnd || "-",
             done: presDone,
@@ -630,6 +630,7 @@
                 </div>
               </div>
               <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+                <button type="button" class="btn btn-outline-dark btn-sm" id="btnBod5FaqModal">📖 Panduan Teknis &amp; FAQ Hari-H</button>
                 <span class="pill ${allBod5Done ? "pill-green" : "pill-amber"}">${doneCount} / 6 Tes Selesai</span>
                 ${connectionBadgeHtml()}
               </div>
@@ -698,8 +699,32 @@
                 Lihat Laporan Hasil &amp; Feedback Asesmen BOD-5 →
               </button>
             </div>
+            ${
+              window.SimetaAI && typeof window.SimetaAI.renderSimulationDisclaimerHtml === "function"
+                ? window.SimetaAI.renderSimulationDisclaimerHtml("compact")
+                : ""
+            }
           </div>
         `;
+
+        const btnFaq5 = document.getElementById("btnBod5FaqModal");
+        if (btnFaq5 && window.SimetaDialog && typeof window.SimetaDialog.alert === "function") {
+          btnFaq5.addEventListener("click", () => {
+            window.SimetaDialog.alert({
+              variant: "info",
+              icon: "info",
+              badge: "PANDUAN TEKNIS & FAQ HARI-H BOD-5",
+              title: "Checklist Perangkat, Koneksi & Aturan Virtual Assessment BOD-5",
+              message:
+                "• Perangkat: Gunakan Laptop/PC berkamera (usia ≤ 5 tahun) dengan Google Chrome terbaru; HP/tablet tidak disarankan pada asesmen resmi.\n" +
+                "• Koneksi Internet: Minimal 2 Mbps download, 1 Mbps upload, ping ≤ 30 ms (uji via fast.com atau speedtest.net/id).\n" +
+                "• Proctoring & Kamera: Pastikan 1 wajah terdeteksi jelas (jarak ≤ 2 meter, pencahayaan terang menghadap wajah) dan kerjakan hanya pada 1 tab browser.\n" +
+                "• Persiapan: Siapkan ruangan tenang, pulpen, dan kertas coretan (terutama untuk CORE Numerik & Abstrak). Total waktu ±5 jam dalam rentang 08.00–17.00 WIB (boleh jeda antar aktivitas).\n" +
+                "• Jika Layar Freeze/Blank: Cukup refresh/reload halaman. JANGAN menghapus cache atau history browser di tengah tes — jawaban terakhir otomatis tersimpan, termasuk saat waktu habis.",
+              confirmText: "Saya Mengerti"
+            });
+          });
+        }
 
         document.querySelectorAll("[data-bod5-act]").forEach((btn) => {
           btn.addEventListener("click", () => {

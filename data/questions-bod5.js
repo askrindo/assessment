@@ -16,12 +16,12 @@ window.DATA_BOD5 = {
     "Quality Orientation"
   ],
   methods: [
-    { id: "cap", name: "1. Portofolio Pencapaian Karier (PPK — STAR)", desc: "Menggali pengalaman kerja dan pencapaian peserta berdasarkan pengalaman nyata." },
-    { id: "cognitive", name: "2. Tes Penalaran Kognitif (SIMETA-Kog)", desc: "Mengukur kemampuan berpikir logis, analitis, dan pemecahan masalah." },
-    { id: "personality", name: "3. Tes Kepribadian 5-Dimensi (SIMETA-5P)", desc: "Mengidentifikasi karakteristik dan kecenderungan perilaku peserta (5 Dimensi OCEAN)." },
-    { id: "move", name: "4. Tes Motivasi & Nilai Kerja (SIMETA-MV)", desc: "Mengidentifikasi faktor motivasi dan nilai-nilai yang mendorong peserta dalam bekerja." },
-    { id: "casestudy", name: "5. Case Study", desc: "Mengukur kemampuan analisis, pemecahan masalah, dan penyusunan solusi tertulis." },
-    { id: "presentation", name: "6. Self-Presentation", desc: "Mengukur kemampuan komunikasi dan penyampaian ide melalui rekaman presentasi mandiri." }
+    { id: "cap", name: "1. Career Achievement Portfolio (CAP / PPK — 60 mnt)", desc: "10 pertanyaan pengalaman kerja nyata maksimal 3 tahun terakhir berbasis metode STAR." },
+    { id: "cognitive", name: "2. Tes Penalaran Kognitif (CORE — 4 Bagian, 60 mnt)", desc: "4 bagian terwaktu: Kecepatan Daya Pikir, Kemampuan Verbal, Numerik, dan Abstrak." },
+    { id: "personality", name: "3. Tes Kepribadian 5-Dimensi (DIVE / OCEAN — 20–30 mnt)", desc: "Drag & drop 5 pernyataan per halaman (1 Paling Menggambarkan, 3 Netral, 1 Paling Sedikit)." },
+    { id: "move", name: "4. Tes Motivasi & Nilai Kerja (MOVE — 20–30 mnt)", desc: "Pilihan wajib berpasangan (pilih 1 dari 2 pernyataan) mengukur 3 pilar motivasi kerja." },
+    { id: "casestudy", name: "5. Business Case Analysis / Case Study (90–110 mnt)", desc: "Studi kasus 2-tab (Instruksi & Dokumen Kasus tetap dapat dibuka) dengan timer per halaman." },
+    { id: "presentation", name: "6. Self-Presentation Video (10–15 mnt)", desc: "Rekaman presentasi mandiri (maks. 3 kali percobaan / 2x retake) dengan AI Video Analyzer." }
   ],
   casestudy: [
     {
@@ -505,6 +505,343 @@ window.DATA_BOD5 = {
       id: "mv-8",
       driver: "Customer & Business Impact",
       statement: "Saya lebih memilih pekerjaan yang memberi ruang bagi saya untuk berkontribusi nyata terhadap pemecahan masalah operasional bisnis."
+    }
+  ],
+  cognitiveSections: [
+    {
+      id: "bagian1",
+      code: "BAGIAN I",
+      title: "Kecepatan Daya Pikir (Ketelitian & Pencocokan Cepat)",
+      dimension: "Kecepatan Daya Pikir",
+      quickSec: 180,
+      fullSec: 600,
+      instruction: "Bandingkan kode referensi, nomor dokumen, atau data transaksi dengan cepat dan teliti. Pilih satu jawaban yang 100% tepat. Setelah waktu habis, Anda otomatis berpindah ke bagian berikutnya dan tidak dapat kembali.",
+      sample: {
+        question: "CONTOH: Manakah kode yang 100% IDENTIK dengan referensi: `ASK-2026-4419B`?",
+        options: ["ASK-2026-4419B", "ASK-2026-4491B", "ASK-2026-4419D", "AKS-2026-4419B"],
+        answer: 0,
+        explanation: "Hanya opsi A (`ASK-2026-4419B`) yang seluruh urutan huruf dan angkanya persis sama dengan referensi."
+      },
+      questions: [
+        {
+          id: "cog1-1",
+          aspect: "Kecepatan Daya Pikir",
+          question: "Manakah data yang 100% IDENTIK dengan referensi: `INV-NLD-2026-08914 | PT Karya Mandiri | Rp 450.000.000`?",
+          options: [
+            "INV-NLD-2026-08914 | PT Karya Mandiri | Rp 450.000.000",
+            "INV-NLD-2026-08941 | PT Karya Mandiri | Rp 450.000.000",
+            "INV-NLD-2026-08914 | PT Karya Mandri | Rp 450.000.000",
+            "INV-NLD-2026-08914 | PT Karya Mandiri | Rp 45.000.000"
+          ],
+          answer: 0,
+          explanation: "Hanya opsi pertama yang identik pada nomor invoice `08914`, ejaan `Mandiri`, dan nominal `Rp 450.000.000`."
+        },
+        {
+          id: "cog1-2",
+          aspect: "Kecepatan Daya Pikir",
+          question: "Manakah nomor rekening yang SAMA PERSIS dengan referensi: `BANK-M 0845-9910-2231 a.n. Nusantara Logistik`?",
+          options: [
+            "BANK-M 0845-9910-2231 a.n. Nusantara Logistik",
+            "BANK-M 0845-9910-2321 a.n. Nusantara Logistik",
+            "BANK-M 0845-9901-2231 a.n. Nusantara Logistik",
+            "BANK-N 0845-9910-2231 a.n. Nusantara Logistik"
+          ],
+          answer: 0,
+          explanation: "Urutan digit `9910-2231` dan kode `BANK-M` hanya cocok 100% pada opsi pertama."
+        },
+        {
+          id: "cog1-3",
+          aspect: "Kecepatan Daya Pikir",
+          question: "Berapa banyak pasangan kode di bawah ini yang IDENTIK? (1) `CLM-7712A` vs `CLM-7712A` | (2) `UW-5509K` vs `UW-5590K` | (3) `SUB-3041X` vs `SUB-3041X` | (4) `FIN-8820P` vs `FIN-882OP`",
+          options: ["2 pasangan identik", "1 pasangan identik", "3 pasangan identik", "4 pasangan identik"],
+          answer: 0,
+          explanation: "Pasangan (1) dan (3) identik. Pasangan (2) tertukar `09` vs `90`; pasangan (4) memakai angka `0` vs huruf `O`."
+        },
+        {
+          id: "cog1-4",
+          aspect: "Kecepatan Daya Pikir",
+          question: "Dari 4 kode polis berikut: `POL-9012-ID`, `POL-9021-ID`, `POL-9012-DI`, `POL-9012-ID`, manakah yang muncul TEPAT DUA KALI?",
+          options: ["POL-9012-ID", "POL-9021-ID", "POL-9012-DI", "Tidak ada yang sama"],
+          answer: 0,
+          explanation: "`POL-9012-ID` muncul di urutan pertama dan keempat."
+        },
+        {
+          id: "cog1-5",
+          aspect: "Kecepatan Daya Pikir",
+          question: "Manakah alamat email resmi yang PERSIS sesuai referensi: `verifikasi.klaim-04@askrindo-sim.co.id`?",
+          options: [
+            "verifikasi.klaim-04@askrindo-sim.co.id",
+            "verifikasi.klaiim-04@askrindo-sim.co.id",
+            "verifikasi.klaim_04@askrindo-sim.co.id",
+            "verifikasi.klaim-04@askrindo-sim.or.id"
+          ],
+          answer: 0,
+          explanation: "Perhatikan tanda hubung `-04`, ejaan `klaim`, dan domain `.co.id`."
+        }
+      ]
+    },
+    {
+      id: "bagian2",
+      code: "BAGIAN II",
+      title: "Kemampuan Verbal (Penalaran Logis & Pemahaman Bacaan)",
+      dimension: "Kemampuan Verbal",
+      quickSec: 240,
+      fullSec: 900,
+      instruction: "Bacalah setiap pernyataan atau premis singkat dengan cermat, lalu tarik kesimpulan yang paling tepat dan pasti benar berdasarkan informasi yang tertulis (bukan asumsi pribadi).",
+      sample: {
+        question: "CONTOH: Semua laporan bulanan harus diperiksa oleh Supervisor sebelum dikirim. Dokumen X adalah laporan bulanan. Kesimpulan yang pasti benar:",
+        options: [
+          "Dokumen X harus diperiksa oleh Supervisor sebelum dikirim.",
+          "Dokumen X sudah selesai dikirim ke Direksi.",
+          "Hanya Supervisor yang menyusun Dokumen X.",
+          "Dokumen X tidak memerlukan pemeriksaan data."
+        ],
+        answer: 0,
+        explanation: "Sesuai silogisme deduktif, karena Dokumen X termasuk laporan bulanan, ia wajib diperiksa Supervisor sebelum dikirim."
+      },
+      questions: [
+        {
+          id: "cog2-1",
+          aspect: "Kemampuan Verbal",
+          question: "Semua pengadaan di atas Rp 200 Juta wajib melalui evaluasi komite. Proyek A bernilai Rp 180 Juta dan Proyek B bernilai Rp 250 Juta. Kesimpulan yang pasti benar:",
+          options: [
+            "Proyek B wajib melalui evaluasi komite sesuai ketentuan batas > Rp 200 Juta.",
+            "Baik Proyek A maupun Proyek B wajib melalui evaluasi komite.",
+            "Proyek A tidak boleh dikerjakan tanpa evaluasi komite.",
+            "Hanya proyek di bawah Rp 200 Juta yang wajib evaluasi komite."
+          ],
+          answer: 0,
+          explanation: "Proyek B bernilai Rp 250 Juta (> Rp 200 Juta), sehingga pasti wajib melalui evaluasi komite."
+        },
+        {
+          id: "cog2-2",
+          aspect: "Kemampuan Verbal",
+          question: "Jika SLA verifikasi klaim turun di bawah 90%, maka tim wajib melakukan rapat evaluasi mingguan. Bulan ini, SLA verifikasi klaim mencapai 86%. Kesimpulan yang pasti benar:",
+          options: [
+            "Tim wajib melakukan rapat evaluasi mingguan pada bulan ini.",
+            "Seluruh pengajuan klaim bulan ini ditolak otomatis.",
+            "Rapat evaluasi mingguan dibatalkan karena beban kerja tinggi.",
+            "Tim akan mencapai SLA 95% pada bulan depan."
+          ],
+          answer: 0,
+          explanation: "Premis terpenuhi (86% < 90%), sehingga konsekuensi wajib rapat evaluasi mingguan berlaku (modus ponens)."
+        },
+        {
+          id: "cog2-3",
+          aspect: "Kemampuan Verbal",
+          question: "Sebagian staf cabang mengikuti pelatihan analitik data. Seluruh peserta pelatihan analitik data mendapat akses dashboard BI. Kesimpulan yang tepat:",
+          options: [
+            "Sebagian staf cabang mendapat akses dashboard BI.",
+            "Seluruh staf cabang mendapat akses dashboard BI.",
+            "Tidak ada staf cabang yang memakai dashboard BI.",
+            "Staf kantor pusat tidak mendapat akses dashboard BI."
+          ],
+          answer: 0,
+          explanation: "Karena sebagian staf cabang ikut pelatihan dan semua peserta pelatihan mendapat akses BI, maka sebagian staf cabang pasti mendapat akses BI."
+        },
+        {
+          id: "cog2-4",
+          aspect: "Kemampuan Verbal",
+          question: "Hubungan analogi kata: `PROSEDUR : KEPATUHAN = KOMPAS : ...`",
+          options: ["Arah", "Peta", "Kapal", "Kecepatan"],
+          answer: 0,
+          explanation: "Prosedur berfungsi menjaga/memandu kepatuhan, sebagaimana kompas berfungsi memandu arah."
+        },
+        {
+          id: "cog2-5",
+          aspect: "Kemampuan Verbal",
+          question: "Dalam rapat koordinasi, hanya usulan yang disertai analisis biaya dan jadwal implementasi yang dapat disetujui. Usulan Unit Z tidak melampirkan jadwal implementasi. Kesimpulan yang pasti benar:",
+          options: [
+            "Usulan Unit Z belum dapat disetujui dalam rapat koordinasi tersebut.",
+            "Usulan Unit Z pasti ditolak selamanya.",
+            "Analisis biaya Unit Z pasti keliru.",
+            "Usulan Unit Z disetujui jika biayanya murah."
+          ],
+          answer: 0,
+          explanation: "Syarat persetujuan mengharuskan kedua unsur (biaya DAN jadwal). Karena jadwal tidak ada, usulan belum dapat disetujui."
+        }
+      ]
+    },
+    {
+      id: "bagian3",
+      code: "BAGIAN III",
+      title: "Kemampuan Numerik (Analisis Angka, Efisiensi & Kapasitas)",
+      dimension: "Kemampuan Numerik",
+      quickSec: 300,
+      fullSec: 1200,
+      instruction: "Selesaikan perhitungan persentase, biaya operasional, rasio, dan kapasitas kerja berikut. Anda boleh menggunakan kertas coretan & pulpen sesuai panduan Hari-H.",
+      sample: {
+        question: "CONTOH: Target berkas bulan ini adalah 200 dokumen. Hingga minggu ke-3, tim telah menyelesaikan 75%. Berapa dokumen yang masih harus diselesaikan?",
+        options: ["50 dokumen", "150 dokumen", "25 dokumen", "75 dokumen"],
+        answer: 0,
+        explanation: "Sisa = 25% × 200 = 50 dokumen."
+      },
+      questions: [
+        {
+          id: "cog3-1",
+          aspect: "Kemampuan Numerik",
+          question: "Sebuah unit menghabiskan biaya operasional Rp 80.000.000/bulan. Setelah menerapkan sistem otomatis, biaya turun 15% namun ada biaya langganan software Rp 2.500.000/bulan. Berapa penghematan bersih per bulan?",
+          options: ["Rp 9.500.000", "Rp 12.000.000", "Rp 14.500.000", "Rp 8.000.000"],
+          answer: 0,
+          explanation: "15% × Rp 80 Juta = Rp 12 Juta. Dikurangi biaya software Rp 2,5 Juta = Rp 9.500.000/bulan."
+        },
+        {
+          id: "cog3-2",
+          aspect: "Kemampuan Numerik",
+          question: "Sebuah tim berisi 3 analis memproses 180 dokumen dengan rata-rata 20 menit/dokumen. Jika waktu kerja efektif 6 jam/hari per analis, berapa hari kerja yang dibutuhkan untuk menyelesaikan seluruh dokumen?",
+          options: ["3,33 hari (4 hari kerja)", "2 hari kerja", "5 hari kerja", "6 hari kerja"],
+          answer: 0,
+          explanation: "Total = 180 × 20 = 3.600 menit (60 jam). Kapasitas/hari = 3 × 6 = 18 jam. Waktu = 60 / 18 = 3,33 hari."
+        },
+        {
+          id: "cog3-3",
+          aspect: "Kemampuan Numerik",
+          question: "Waktu kerja efektif 420 menit. Anda memverifikasi 12 berkas (@20 menit) dan membuat 1 laporan evaluasi (90 menit). Berapa menit tersisa untuk rapat koordinasi?",
+          options: ["90 menit", "60 menit", "120 menit", "75 menit"],
+          answer: 0,
+          explanation: "Terpakai = (12 × 20) + 90 = 330 menit. Sisa = 420 - 330 = 90 menit."
+        },
+        {
+          id: "cog3-4",
+          aspect: "Kemampuan Numerik",
+          question: "Pendapatan premi cabang meningkat dari Rp 4,0 Miliar di Q1 menjadi Rp 4,6 Miliar di Q2, sementara klaim naik dari Rp 2,0 Miliar menjadi Rp 2,3 Miliar. Berapakah rasio klaim (Loss Ratio) pada Q2?",
+          options: ["50%", "46%", "55%", "52,5%"],
+          answer: 0,
+          explanation: "Loss Ratio Q2 = (2,3 / 4,6) × 100% = 50% (sama dengan Q1: 2,0 / 4,0 = 50%)."
+        },
+        {
+          id: "cog3-5",
+          aspect: "Kemampuan Numerik",
+          question: "Perbandingan anggaran Pelatihan : Digitalisasi : Operasional adalah 2 : 3 : 5. Jika total anggaran unit Rp 500 Juta, berapakah selisih anggaran Operasional dan Pelatihan?",
+          options: ["Rp 150 Juta", "Rp 100 Juta", "Rp 250 Juta", "Rp 200 Juta"],
+          answer: 0,
+          explanation: "Total rasio = 10 bagian (1 bagian = Rp 50 Juta). Selisih Operasional (5) - Pelatihan (2) = 3 × Rp 50 Juta = Rp 150 Juta."
+        }
+      ]
+    },
+    {
+      id: "bagian4",
+      code: "BAGIAN IV",
+      title: "Kemampuan Abstrak (Pola Deret, Urutan & Penalaran Non-Verbal)",
+      dimension: "Kemampuan Abstrak",
+      quickSec: 240,
+      fullSec: 900,
+      instruction: "Identifikasi pola perubahan angka, huruf, simbol, atau rotasi struktur berikut, lalu tentukan elemen berikutnya yang paling konsisten dengan pola tersebut.",
+      sample: {
+        question: "CONTOH: Pola deret angka `3, 6, 12, 24, ...` Angka selanjutnya adalah?",
+        options: ["48", "36", "30", "42"],
+        answer: 0,
+        explanation: "Setiap angka dikalikan 2 → 24 × 2 = 48."
+      },
+      questions: [
+        {
+          id: "cog4-1",
+          aspect: "Kemampuan Abstrak",
+          question: "Deret angka: `4, 9, 19, 39, 79, ...` Angka selanjutnya adalah?",
+          options: ["159", "149", "169", "139"],
+          answer: 0,
+          explanation: "Pola: (angka × 2) + 1 → (79 × 2) + 1 = 159."
+        },
+        {
+          id: "cog4-2",
+          aspect: "Kemampuan Abstrak",
+          question: "Pola urutan kode huruf-angka: `A2, C6, F12, J20, ...` Elemen berikutnya adalah?",
+          options: ["O30", "N30", "O28", "P32"],
+          answer: 0,
+          explanation: "Huruf meloncat +2, +3, +4, +5 (J+5 = O). Angka bertambah +4, +6, +8, +10 (20+10 = 30) → `O30`."
+        },
+        {
+          id: "cog4-3",
+          aspect: "Kemampuan Abstrak",
+          question: "Pola rotasi simbol 4 langkah searah jarum jam: `[▲] → [▶] → [▼] → [◀] → ...` Jika simbol berpindah 6 langkah dari `[▲]`, posisi akhirnya adalah?",
+          options: ["[▼] (menghadap bawah)", "[▶] (menghadap kanan)", "[◀] (menghadap kiri)", "[▲] (menghadap atas)"],
+          answer: 0,
+          explanation: "Setiap 4 langkah kembali ke `[▲]`. Sisa 6 mod 4 = 2 langkah dari `[▲]` → `[▶]` (1) → `[▼]` (2)."
+        },
+        {
+          id: "cog4-4",
+          aspect: "Kemampuan Abstrak",
+          question: "Deret dua larik berselang: `100, 15, 92, 22, 84, 29, 76, ...` Dua angka berikutnya adalah?",
+          options: ["36 dan 68", "35 dan 68", "36 dan 70", "34 dan 66"],
+          answer: 0,
+          explanation: "Larik ganjil berkurang -8 (100, 92, 84, 76, 68). Larik genap bertambah +7 (15, 22, 29, 36)."
+        },
+        {
+          id: "cog4-5",
+          aspect: "Kemampuan Abstrak",
+          question: "Matriks logika 3×3: Baris 1 = `[2, 5, 10]`, Baris 2 = `[3, 7, 21]`, Baris 3 = `[4, 9, ?]`. Nilai `?` adalah?",
+          options: ["36", "32", "27", "40"],
+          answer: 0,
+          explanation: "Kolom ke-3 adalah hasil perkalian Kolom 1 × Kolom 2 (2×5=10, 3×7=21, maka 4×9=36)."
+        }
+      ]
+    }
+  ],
+  moveSamplePair: {
+    id: "mv-sample",
+    optionA: { text: "Saya lebih mengutamakan kecepatan penyelesaian tugas meski perlu penyesuaian minor di kemudian hari.", pillar: "Intrapersonal Needs", sub: "Kecepatan & Hasil" },
+    optionB: { text: "Saya lebih mengutamakan ketelitian 100% sesuai standar mutu meskipun waktu pengerjaan sedikit lebih lama.", pillar: "Organizational Set-ups", sub: "Kualitas & Standar" }
+  },
+  movePairs: [
+    {
+      id: "mvp-1",
+      optionA: { text: "Saya terdorong oleh kesempatan mempelajari teknologi baru dan meningkatkan keahlian teknis secara mandiri.", pillar: "Intrapersonal Needs", sub: "Pembelajaran & Penguasaan" },
+      optionB: { text: "Saya terdorong oleh suasana kerja tim yang hangat, akrab, dan saling membantu setiap hari.", pillar: "Interpersonal Relations", sub: "Harmoni & Dukungan Tim" }
+    },
+    {
+      id: "mvp-2",
+      optionA: { text: "Saya merasa nyaman bekerja di lingkungan dengan SOP yang sangat jelas, terstruktur, dan terprediksi.", pillar: "Organizational Set-ups", sub: "Struktur & Kepatuhan" },
+      optionB: { text: "Saya merasa tertantang ketika diberi target ambisius yang menguji batas kemampuan pribadi saya.", pillar: "Intrapersonal Needs", sub: "Pencapaian & Tantangan" }
+    },
+    {
+      id: "mvp-3",
+      optionA: { text: "Kepuasan terbesar saya muncul saat solusi yang saya buat langsung membantu menyelesaikan masalah pelanggan/mitra.", pillar: "Interpersonal Relations", sub: "Orientasi Pelayanan" },
+      optionB: { text: "Kepuasan terbesar saya muncul saat inisiatif saya meningkatkan efisiensi biaya atau kinerja unit secara nyata.", pillar: "Organizational Set-ups", sub: "Dampak Bisnis & Efisiensi" }
+    },
+    {
+      id: "mvp-4",
+      optionA: { text: "Saya lebih suka memiliki otonomi penuh dalam mengatur cara kerja dan jadwal penyelesaian tugas saya sendiri.", pillar: "Intrapersonal Needs", sub: "Kemandirian Kerja" },
+      optionB: { text: "Saya lebih suka berdiskusi rutin dan menyelaraskan setiap langkah bersama rekan lintas unit.", pillar: "Interpersonal Relations", sub: "Kolaborasi Lintas Unit" }
+    },
+    {
+      id: "mvp-5",
+      optionA: { text: "Kejelasan jenjang karier, evaluasi kinerja yang adil, dan stabilitas perusahaan sangat penting bagi saya.", pillar: "Organizational Set-ups", sub: "Stabilitas & Tata Kelola" },
+      optionB: { text: "Pengakuan terbuka dan apresiasi dari rekan serta atasan atas kontribusi saya sangat memotivasi saya.", pillar: "Interpersonal Relations", sub: "Apresiasi & Relasi" }
+    },
+    {
+      id: "mvp-6",
+      optionA: { text: "Saya senang terus memperbaiki cara kerja lama agar lebih ringkas, cepat, dan modern.", pillar: "Intrapersonal Needs", sub: "Inovasi & Perbaikan" },
+      optionB: { text: "Saya senang memastikan seluruh pekerjaan tim berjalan konsisten mematuhi standar mutu dan regulasi.", pillar: "Organizational Set-ups", sub: "Standar & Kepatuhan" }
+    },
+    {
+      id: "mvp-7",
+      optionA: { text: "Saya bersemangat saat dapat memfasilitasi kerja sama rekan yang berbeda latar belakang untuk mencapai target bersama.", pillar: "Interpersonal Relations", sub: "Sinergi Keberagaman" },
+      optionB: { text: "Saya bersemangat saat menangani analisis masalah kompleks yang membutuhkan ketajaman logika pribadi.", pillar: "Intrapersonal Needs", sub: "Ketajaman Analitis" }
+    },
+    {
+      id: "mvp-8",
+      optionA: { text: "Saya lebih menghargai lingkungan kerja yang menjunjung transparansi aturan dan etika tata kelola (GCG).", pillar: "Organizational Set-ups", sub: "Etika & Tata Kelola" },
+      optionB: { text: "Saya lebih menghargai lingkungan kerja yang memberi ruang luas untuk mencoba ide-ide baru tanpa takut gagal.", pillar: "Intrapersonal Needs", sub: "Eksplorasi & Adaptasi" }
+    },
+    {
+      id: "mvp-9",
+      optionA: { text: "Saya merasa paling efektif ketika keberhasilan kerja diukur lewat pencapaian target kelompok secara kolektif.", pillar: "Interpersonal Relations", sub: "Keberhasilan Kolektif" },
+      optionB: { text: "Saya merasa paling efektif ketika tanggung jawab, KPI, dan batas kewenangan setiap posisi terdefinisi tegas.", pillar: "Organizational Set-ups", sub: "Kejelasan Peran & KPI" }
+    },
+    {
+      id: "mvp-10",
+      optionA: { text: "Saya mencari tugas yang memberi kesempatan cepat untuk naik kelas kompetensi dan keahlian profesional.", pillar: "Intrapersonal Needs", sub: "Pengembangan Kapasitas" },
+      optionB: { text: "Saya mencari tugas yang memungkinkan saya membangun jaringan kerja sama kuat dengan berbagai unit/mitra.", pillar: "Interpersonal Relations", sub: "Kemitraan Strategis" }
+    },
+    {
+      id: "mvp-11",
+      optionA: { text: "Keamanan proses kerja dan minimnya risiko kesalahan operasional adalah prioritas utama saya.", pillar: "Organizational Set-ups", sub: "Mitigasi Risiko" },
+      optionB: { text: "Kecepatan merespons kebutuhan mendesak pelanggan dengan pendekatan fleksibel adalah prioritas utama saya.", pillar: "Interpersonal Relations", sub: "Responsivitas Layanan" }
+    },
+    {
+      id: "mvp-12",
+      optionA: { text: "Saya termotivasi oleh proyek yang hasilnya langsung terlihat meningkatkan produktivitas dan kinerja organisasi.", pillar: "Organizational Set-ups", sub: "Kontribusi Organisasi" },
+      optionB: { text: "Saya termotivasi oleh proyek menantang di mana saya dapat membuktikan kualitas dan keunggulan kerja pribadi.", pillar: "Intrapersonal Needs", sub: "Keunggulan Pribadi" }
     }
   ]
 };

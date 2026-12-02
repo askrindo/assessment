@@ -5889,3 +5889,64 @@ body {
 [data-theme="dark"] .simeta-disclaimer .sd-text {
   color: #fde68a;
 }
+
+/* ============================================================================
+   MOVE PAIRWISE FORCED-CHOICE RADIO CARDS (BOD-5 — EnGauge Format)
+   ============================================================================ */
+.move-pair-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.move-choice-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  border: 1.5px solid var(--border, #cbd5e1);
+  background: var(--ent-surface-subtle, #f8fafc);
+  color: var(--ent-text, #0f172a);
+  font-size: 13.5px;
+  line-height: 1.5;
+  cursor: pointer;
+  transition: border-color 0.16s ease, background-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.move-choice-card:hover {
+  border-color: #3b82f6;
+  background: #eff6ff;
+}
+
+.move-choice-card.selected {
+  border-color: #059669;
+  background: #ecfdf5;
+  box-shadow: 0 0 0 2px rgba(5, 150, 105, 0.15);
+  font-weight: 600;
+}
+
+.move-choice-card input[type="radio"] {
+  margin-top: 3px;
+  accent-color: #059669;
+  flex-shrink: 0;
+  width: 16px;
+  height: 16px;
+}
+
+[data-theme="dark"] .move-choice-card {
+  background: rgba(30, 41, 59, 0.65);
+  border-color: rgba(148, 163, 184, 0.25);
+  color: #f1f5f9;
+}
+
+[data-theme="dark"] .move-choice-card.selected {
+  background: rgba(6, 78, 59, 0.42);
+  border-color: #34d399;
+}
+
+@media (max-width: 720px) {
+  .move-pair-grid {
+    grid-template-columns: 1fr;
+  }
+}
