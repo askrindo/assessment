@@ -523,7 +523,7 @@
             key: "cap",
             title: "Career Achievement Portfolio (CAP)",
             sub: "Menggali pengalaman kerja dan pencapaian peserta berdasarkan pengalaman nyata.",
-            count: "7 Pertanyaan",
+            count: `${(data.cap && data.cap.length) || 10} Pertanyaan`,
             start: pf.capStart || "-",
             end: pf.capEnd || "-",
             done: capDone,

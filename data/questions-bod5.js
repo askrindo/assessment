@@ -158,121 +158,181 @@ window.DATA_BOD5 = {
     {
       id: "bod5-cap1",
       no: 1,
-      competency: "Digital Awareness",
-      prompt: "Ceritakan pengalaman Anda mempelajari dan memanfaatkan teknologi digital, aplikasi, atau perangkat kerja untuk meningkatkan efektivitas kerja atau menyelesaikan permasalahan tugas Anda. Jelaskan pula bagaimana Anda:",
+      competency: "Digital Awareness (Digital Savvy)",
+      prompt: "Ceritakan pengalaman ketika Anda menemukan atau mempelajari teknologi maupun perangkat digital baru yang dapat membantu meningkatkan efektivitas pekerjaan Anda. Apa yang melatarbelakangi Anda mempelajarinya, bagaimana Anda memahami dan mencoba menerapkannya, serta apa hasil yang diperoleh dari penerapan tersebut?",
       bullets: [
-        "Mengembangkan keahlian penggunaan perangkat atau aplikasi digital tersebut",
-        "Membagikan pengetahuan atau cara praktis penggunaannya kepada rekan kerja",
-        "Menerapkan teknologi tersebut dalam pekerjaan harian Anda."
+        "Latar belakang / tantangan kerja yang mendorong Anda mempelajari teknologi atau perangkat digital baru tersebut",
+        "Cara Anda mempelajari fitur utamanya (eksplorasi mandiri, pelatihan, uji coba kasus nyata) dan mengatasi kendala",
+        "Penerapan konkret pada alur kerja (workflow) harian Anda beserta rekan/tim terkait",
+        "Hasil terukur yang diperoleh (efisiensi waktu, penurunan human error, peningkatan kualitas output atau kolaborasi)"
       ],
       indicators: [
-        "Mempelajari dan mengembangkan keahlian digital secara inisiatif (Digital Awareness)",
-        "Membagikan tips atau cara penggunaan alat digital kepada rekan kerja",
-        "Menerapkan perangkat digital secara nyata pada alur tugas harian ('Saya...')",
-        "Dampak efisiensi waktu proses atau pengurangan kesalahan kerja yang terukur"
+        "Inisiatif mengidentifikasi kebutuhan efisiensi dan mempelajari teknologi/perangkat digital baru (Digital Awareness)",
+        "Proses belajar dan uji coba bertahap secara terstruktur pada kasus pekerjaan nyata ('Saya...')",
+        "Integrasi perangkat digital ke dalam workflow harian dan penyesuaian kendala lapangan",
+        "Dampak terukur pada kecepatan kerja, akurasi output, atau kelancaran kolaborasi"
       ]
     },
     {
       id: "bod5-cap2",
       no: 2,
-      competency: "Customer Orientation",
-      prompt: "Ceritakan pengalaman Anda dalam memahami dan melayani kebutuhan pelanggan (eksternal maupun internal/unit lain) untuk meningkatkan kualitas layanan. Jelaskan bagaimana Anda:",
+      competency: "Business Acumen (Business Awareness)",
+      prompt: "Ceritakan inisiatif atau keputusan bisnis yang pernah Anda lakukan untuk meningkatkan keuntungan atau kinerja area kerja Anda. Bagaimana Anda mengidentifikasi peluang tersebut, mempertimbangkan sumber daya dan biaya yang dibutuhkan, serta memastikan inisiatif tersebut memberikan kontribusi positif bagi organisasi?",
       bullets: [
-        "Cara mengidentifikasi kebutuhan dan keluhan",
-        "Cara membangun pemahaman bersama",
-        "Cara menjaga kepercayaan",
-        "Cara menindaklanjuti kebutuhan"
+        "Cara Anda mengidentifikasi peluang peningkatan kinerja, efisiensi, atau keuntungan dari evaluasi alur kerja",
+        "Pertimbangan analisis biaya-manfaat (cost-benefit), optimalisasi sumber daya yang ada, waktu, dan anggaran",
+        "Langkah eksekusi inisiatif serta koordinasi dengan atasan atau pihak terkait",
+        "Kontribusi positif yang nyata dan terukur bagi produktivitas, pengendalian biaya, atau kualitas layanan organisasi"
       ],
       indicators: [
-        "Mengidentifikasi kebutuhan dan keluhan pelanggan atau unit lain dengan tepat",
-        "Membangun pemahaman bersama secara jelas mengenai solusi dan batas waktu",
-        "Menjaga kepercayaan melalui respon cepat, sopan, dan akurat",
-        "Menindaklanjuti permintaan hingga selesai dengan hasil kepuasan yang terukur"
+        "Kepekaan membaca peluang efisiensi, bottleneck operasional, atau peningkatan kinerja bisnis (Business Acumen)",
+        "Analisis biaya-manfaat (cost-benefit) dan pemanfaatan sumber daya secara cermat sebelum mengambil keputusan",
+        "Tindakan konkret pribadi ('Saya...') dalam mengeksekusi dan mengawal inisiatif bisnis",
+        "Kontribusi terukur terhadap produktivitas, penghematan biaya/waktu, atau kinerja unit/organisasi"
       ]
     },
     {
       id: "bod5-cap3",
       no: 3,
-      competency: "Fostering Collaboration",
-      prompt: "Ceritakan pengalaman Anda saat bekerja sama dengan rekan satu tim maupun rekan lintas bagian untuk menyelesaikan suatu pekerjaan atau target bersama. Jelaskan bagaimana Anda:",
+      competency: "Customer Orientation",
+      prompt: "Ceritakan pengalaman ketika kebutuhan pelanggan tidak dapat dipenuhi melalui prosedur atau layanan yang tersedia. Bagaimana Anda menentukan pendekatan untuk mengakomodasi kebutuhan tersebut dengan tetap mempertimbangkan kepentingan organisasi?",
       bullets: [
-        "Membangun dan menjaga hubungan kerja sama yang suportif",
-        "Menyelaraskan pembagian peran, tujuan, dan gagasan",
-        "Melibatkan dan membantu rekan terkait agar target bersama tercapai"
+        "Situasi permintaan/kendala pelanggan (eksternal maupun internal) yang berada di luar prosedur atau layanan standar",
+        "Cara Anda menggali inti kebutuhan pelanggan dan merumuskan alternatif solusi (workaround) yang paling tepat",
+        "Langkah koordinasi/eskalasi dengan atasan atau unit terkait agar tetap patuh pada tata kelola (governance) dan regulasi",
+        "Cara berkomunikasi transparan kepada pelanggan serta hasil akhir terhadap kepuasan pelanggan dan keamanan organisasi"
       ],
       indicators: [
-        "Membangun komunikasi dan relasi kerja sama yang positif dengan rekan/lintas bagian",
-        "Berkontribusi aktif menyelaraskan pembagian peran dan gagasan bersama",
-        "Mendukung dan membantu rekan tim saat menghadapi kendala pekerjaan",
-        "Target bersama berhasil diselesaikan tepat waktu dan terukur"
+        "Empati dan ketepatan memahami akar kebutuhan pelanggan di luar prosedur rutin (Customer Orientation)",
+        "Kreativitas mencari opsi alternatif/solusi pengganti tanpa melanggar prinsip kepatuhan & governance",
+        "Koordinasi dan eskalasi persetujuan internal untuk melindungi kepentingan dan risiko organisasi",
+        "Komunikasi transparan yang menghasilkan kepuasan/kepercayaan pelanggan sekaligus keamanan organisasi"
       ]
     },
     {
       id: "bod5-cap4",
       no: 4,
-      competency: "Business Acumen & Analysis & Judgment",
-      prompt: "Ceritakan pengalaman Anda ketika mengumpulkan dan menganalisis data pekerjaan (seperti efisiensi biaya, waktu proses, atau selisih data) untuk menentukan solusi masalah yang tepat. Jelaskan bagaimana Anda:",
+      competency: "Fostering Collaboration (Building Partnerships)",
+      prompt: "Bagaimana Anda membangun kerja sama dengan rekan kerja atau pihak lain yang memiliki kepentingan dan prioritas berbeda untuk mencapai target bersama? Apa kontribusi Anda dalam memastikan kolaborasi berjalan efektif?",
       bullets: [
-        "Mengumpulkan dan mengolah data atau informasi tersebut",
-        "Mempertimbangkan dampak efisiensi, biaya, atau manfaat bisnis dari alternatif solusi",
-        "Langkah memilih solusi dan siapa yang Anda ajak berkoordinasi"
+        "Konteks perbedaan kepentingan, target, atau prioritas antara Anda dengan rekan kerja/unit/pihak lain",
+        "Cara Anda membuka komunikasi dua arah untuk memahami sudut pandang mereka dan menemukan titik temu (common ground)",
+        "Kontribusi nyata Anda menyusun prioritas bersama, pembagian peran, jadwal (timeline), serta pemantauan progres",
+        "Hasil kerja sama terhadap pencapaian target bersama dan hubungan kerja jangka panjang"
       ],
       indicators: [
-        "Mengumpulkan dan mengolah data/fakta secara teliti untuk mengurai akar masalah (Analysis)",
-        "Mempertimbangkan dampak efisiensi, sumber daya, atau nilai bisnis (Business Acumen)",
-        "Memilih rekomendasi solusi logis dan berkoordinasi dengan atasan/pihak terkait (Judgment)",
-        "Dampak efisiensi biaya, waktu, atau perbaikan akurasi yang terukur"
+        "Kemampuan membuka dialog konstruktif dan memahami perspektif pihak lain yang berbeda prioritas",
+        "Menyelaraskan kepentingan berbeda ke dalam tujuan bersama (common ground & win-win solution)",
+        "Kontribusi aktif pribadi ('Saya...') dalam mengatur koordinasi, pembagian peran, dan mengantisipasi hambatan",
+        "Target bersama tercapai tepat waktu dengan sinergi dan hubungan kerja yang semakin solid"
       ]
     },
     {
       id: "bod5-cap5",
       no: 5,
-      competency: "Continuous Improvement & Adaptability",
-      prompt: "Ceritakan pengalaman Anda saat menghadapi perubahan aturan, sistem, atau tuntutan kerja mendadak sekaligus mencari cara perbaikan agar proses kerja menjadi lebih baik. Jelaskan bagaimana Anda:",
+      competency: "Analysis & Judgment",
+      prompt: "Ceritakan pengalaman ketika Anda harus mengambil keputusan untuk menyelesaikan suatu permasalahan yang penyebabnya belum jelas. Informasi apa saja yang Anda pertimbangkan, bagaimana Anda menganalisis permasalahan tersebut, dan apa dasar Anda dalam menentukan keputusan?",
       bullets: [
-        "Menyesuaikan diri secara efektif terhadap perubahan situasi kerja",
-        "Mengidentifikasi peluang perbaikan dari cara kerja sebelumnya",
-        "Menerapkan perbaikan praktis hingga menghasilkan manfaat nyata dalam pekerjaan."
+        "Situasi masalah operasional/pekerjaan yang gejalanya muncul namun akar penyebabnya belum pasti",
+        "Informasi yang Anda kumpulkan (data historis/tren, observasi lapangan, laporan pihak terdampak, pemetaan workflow)",
+        "Metode analisis untuk mengurai akar masalah (mis. 5 Whys, analisis sebab-akibat) tanpa asumsi dini",
+        "Dasar pertimbangan keputusan (mitigasi risiko, prioritas, efisiensi, validasi atasan) dan dampak penyelesaiannya"
       ],
       indicators: [
-        "Tetap tenang dan cepat menyesuaikan pola kerja terhadap perubahan mendadak (Adaptability)",
-        "Mengidentifikasi bottleneck atau peluang perbaikan pada proses kerja lama (Continuous Improvement)",
-        "Tindakan pribadi ('Saya...') menerapkan ide perbaikan secara konsisten",
-        "Manfaat perbaikan yang nyata dan terukur (lebih cepat, rapi, atau hemat)"
+        "Pengumpulan data, fakta historis, dan observasi lapangan secara objektif sebelum menyimpulkan (Analysis)",
+        "Pendekatan analitis sistematis untuk menemukan akar penyebab masalah (bukan sekadar gejala permukaan)",
+        "Pertimbangan risiko, skala prioritas, batas kewenangan, dan validasi dalam menetapkan keputusan (Judgment)",
+        "Keputusan efektif meredam masalah dengan dampak penyelesaian yang jelas dan terukur"
       ]
     },
     {
       id: "bod5-cap6",
       no: 6,
-      competency: "Valuing Differences",
-      prompt: "Ceritakan pengalaman Anda bekerja bersama individu yang memiliki latar belakang, generasi, gaya komunikasi, atau cara pandang berbeda dari Anda. Jelaskan bagaimana Anda:",
+      competency: "Managing Work",
+      prompt: "Ketika sumber daya yang tersedia terbatas sementara target pekerjaan tetap harus dicapai, bagaimana Anda mengatur pembagian waktu, tenaga, dan sumber daya lainnya agar pekerjaan dapat diselesaikan secara efektif?",
       bullets: [
-        "Menghargai perbedaan dan memastikan setiap rekan dapat berpartisipasi secara nyaman",
-        "Berinteraksi secara positif dan memanfaatkan perbedaan sudut pandang untuk menyelesaikan tugas"
+        "Kondisi keterbatasan sumber daya (waktu, tenaga, personel, atau anggaran) dibanding target yang harus dicapai",
+        "Cara Anda memetakan dan menyusun skala prioritas tugas (mis. urgensi vs dampak/Eisenhower Matrix)",
+        "Langkah taktis mengatur waktu, mengoptimalkan alat bantu/templat, serta koordinasi pembagian beban kerja (cross-support)",
+        "Hasil akhir terhadap ketepatan waktu (deadline/SLA), efisiensi kerja, dan terjaganya mutu output"
       ],
       indicators: [
-        "Menghargai latar belakang, budaya, usia/generasi, dan cara pandang yang berbeda",
-        "Menunjukkan sikap terbuka tanpa prasangka saat berinteraksi dengan rekan berbeda gaya kerja",
-        "Memanfaatkan keunggulan atau sudut pandang berbeda untuk menghasilkan solusi lebih baik",
-        "Pekerjaan bersama tuntas dengan suasana kerja yang saling menghormati"
+        "Penetapan skala prioritas kerja yang jelas berdasarkan tingkat urgensi dan dampak target (Managing Work)",
+        "Pengaturan alokasi waktu, energi, serta pemanfaatan alat bantu/templat untuk mencegah bottleneck",
+        "Koordinasi transparan dengan rekan/atasan terkait batasan kapasitas dan dukungan silang (cross-support)",
+        "Target tercapai tepat waktu sesuai tenggat tanpa mengorbankan kualitas maupun memicu burnout"
       ]
     },
     {
       id: "bod5-cap7",
       no: 7,
-      competency: "Managing Work & Quality Orientation",
-      prompt: "Ceritakan pengalaman Anda dalam merencanakan dan menyelesaikan banyak pekerjaan dengan tenggat waktu ketat sambil menjaga ketelitian dan standar kualitas. Jelaskan bagaimana Anda:",
+      competency: "Continuous Improvement",
+      prompt: "Apa perbaikan proses kerja yang pernah Anda inisiasi untuk meningkatkan efektivitas atau efisiensi pekerjaan? Bagaimana Anda mengidentifikasi kebutuhan perbaikan, menerapkan solusi, dan mengevaluasi hasilnya?",
       bullets: [
-        "Menetapkan target dan urutan prioritas pekerjaan",
-        "Mengatur jadwal, waktu, dan alat bantu/checklist agar tidak ada tugas terlewat",
-        "Memeriksa ketelitian serta menjaga kesesuaian standar kualitas (Quality Orientation)",
-        "Memastikan pekerjaan selesai tepat waktu sesuai hasil yang diharapkan."
+        "Proses kerja lama yang lambat, repetitif, rawan human error, atau menimbulkan bottleneck",
+        "Cara Anda mengidentifikasi kebutuhan perbaikan dan merancang solusi (penyederhanaan alur, templat standar, atau otomatisasi)",
+        "Langkah penerapan solusi beserta sosialisasi/koordinasi dengan rekan kerja atau unit terkait",
+        "Cara Anda mengevaluasi hasil perbaikan secara berkala beserta dampak terukurnya (waktu, akurasi, kelancaran proses)"
       ],
       indicators: [
-        "Menetapkan urutan prioritas dan penjadwalan kerja secara terstruktur (Managing Work)",
-        "Mengelola waktu dan alat bantu/checklist secara efektif untuk menghindari backlog",
-        "Melakukan verifikasi ulang demi ketelitian, akurasi data, dan kepatuhan standar (Quality Orientation)",
-        "Pekerjaan selesai tepat waktu (SLA tercapai) dengan tingkat kesalahan nol / terukur"
+        "Kepekaan mengidentifikasi inefisiensi, pekerjaan berulang, atau titik hambatan proses lama (Continuous Improvement)",
+        "Inisiatif pribadi ('Saya...') merancang simplifikasi alur kerja, standardisasi templat, atau alat bantu baru",
+        "Implementasi nyata disertai komunikasi/sosialisasi agar perubahan berjalan lancar di tim",
+        "Evaluasi hasil secara berkala yang membuktikan peningkatan kecepatan, akurasi, atau konsistensi operasional"
+      ]
+    },
+    {
+      id: "bod5-cap8",
+      no: 8,
+      competency: "Adaptability",
+      prompt: "Ketika terjadi perubahan sistem, kebijakan, atau proses kerja yang berdampak pada tanggung jawab Anda, bagaimana Anda menyesuaikan pendekatan kerja agar tetap dapat mencapai target?",
+      bullets: [
+        "Perubahan sistem, kebijakan, atau prosedur kerja mendadak yang berdampak langsung pada tugas Anda",
+        "Cara Anda memahami tujuan perubahan dan memetakan aspek pekerjaan yang perlu disesuaikan",
+        "Penyesuaian strategi kerja (re-prioritas jadwal, mempelajari panduan/modul baru, koordinasi proaktif untuk klarifikasi)",
+        "Hasil adaptasi terhadap kelancaran transisi dan konsistensi pencapaian target sesuai tenggat waktu"
+      ],
+      indicators: [
+        "Sikap terbuka, tenang, dan objektif saat menganalisis perubahan sistem/kebijakan (Adaptability)",
+        "Kecepatan mempelajari prosedur/perangkat baru untuk menekan masa transisi (learning curve)",
+        "Penyesuaian prioritas kerja dan koordinasi proaktif untuk mengklarifikasi hal yang belum jelas",
+        "Target pekerjaan tetap tercapai konsisten tepat waktu selama dan sesudah masa perubahan"
+      ]
+    },
+    {
+      id: "bod5-cap9",
+      no: 9,
+      competency: "Valuing Differences",
+      prompt: "Ceritakan situasi ketika Anda bekerja dengan individu yang memiliki latar belakang, pengalaman, atau keahlian berbeda. Bagaimana Anda memanfaatkan keunikan masing-masing individu untuk mendukung pencapaian tujuan bersama?",
+      bullets: [
+        "Konteks kerja sama dengan rekan/tim yang beragam latar belakang, generasi, pengalaman, atau keahlian",
+        "Cara Anda mengenali, menghargai, dan membuka ruang dialog agar setiap sudut pandang dihormati",
+        "Strategi memadukan keunikan tiap individu (pembagian peran sesuai kekuatan, diskusi konstruktif, saling melengkapi)",
+        "Dampak sinergi keberagaman tersebut terhadap kualitas solusi, efisiensi, dan iklim kerja tim"
+      ],
+      indicators: [
+        "Menghargai perbedaan latar belakang, pengalaman, gaya kerja, dan keahlian rekan tim (Valuing Differences)",
+        "Membangun komunikasi terbuka dan ruang aman agar seluruh anggota bebas berkontribusi gagasan",
+        "Memanfaatkan kekuatan unik masing-masing individu secara tepat dalam pembagian peran & solusi bersama",
+        "Menghasilkan solusi lebih komprehensif sekaligus memperkuat iklim kerja yang inklusif dan solid"
+      ]
+    },
+    {
+      id: "bod5-cap10",
+      no: 10,
+      competency: "Quality Orientation (Work Standards)",
+      prompt: "Ketika menemukan kesalahan atau hasil pekerjaan yang tidak sesuai dengan standar yang ditetapkan, bagaimana Anda menindaklanjuti kondisi tersebut dan memastikan kesalahan serupa tidak terulang?",
+      bullets: [
+        "Temuan kesalahan atau ketidaksesuaian standar mutu yang Anda hadapi pada hasil pekerjaan",
+        "Langkah pemeriksaan objektif, koreksi langsung (rework), serta penelusuran akar penyebab kesalahan (root cause)",
+        "Tindakan pencegahan jangka panjang (pembuatan checklist, pembaruan templat/panduan, berbagi evaluasi ke tim)",
+        "Hasil tindak lanjut terhadap pemulihan akurasi/kualitas output dan pencegahan kesalahan berulang"
+      ],
+      indicators: [
+        "Ketelitian dan objektivitas mendeteksi ketidaksesuaian terhadap standar kualitas (Quality Orientation)",
+        "Tindakan korektif segera (rework) disertai analisis akar penyebab kesalahan, bukan sekadar tambal sulam",
+        "Langkah preventif konkret (checklist, pembaruan templat/SOP, sharing pembelajaran tim) agar tidak terulang",
+        "Output kembali memenuhi standar mutu tinggi dan tingkat kesalahan serupa menurun/nol pada periode berikutnya"
       ]
     }
   ],
