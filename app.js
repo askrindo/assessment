@@ -472,6 +472,64 @@
     return (nipOverride || (state.currentUser && state.currentUser.nip) || "__guest__").trim().toLowerCase();
   }
 
+  // Anti-Repeat Question Bank Engine for multi-attempt BOD-5 practice
+  const BOD5_SEEN_BANK_KEY = "simeta_bod5_seen_bank_v1";
+
+  function loadBod5SeenStore() {
+    const uKey = getActiveUserKey();
+    try {
+      const all = JSON.parse(localStorage.getItem(BOD5_SEEN_BANK_KEY) || "{}");
+      return all && typeof all[uKey] === "object" && all[uKey] ? all[uKey] : {};
+    } catch {
+      return {};
+    }
+  }
+
+  function markBod5BankSeen(bucket, ids = []) {
+    if (!bucket || !Array.isArray(ids) || !ids.length) return;
+    const uKey = getActiveUserKey();
+    try {
+      const all = JSON.parse(localStorage.getItem(BOD5_SEEN_BANK_KEY) || "{}");
+      if (!all[uKey] || typeof all[uKey] !== "object") all[uKey] = {};
+      const prev = Array.isArray(all[uKey][bucket]) ? all[uKey][bucket] : [];
+      const merged = [...prev];
+      ids.forEach((id) => {
+        const s = String(id || "");
+        if (s && !merged.includes(s)) merged.push(s);
+      });
+      all[uKey][bucket] = merged;
+      localStorage.setItem(BOD5_SEEN_BANK_KEY, JSON.stringify(all));
+    } catch {}
+  }
+
+  function pickUnseenFromBank(bucket, pool, count, getId = (x) => x.id) {
+    const list = Array.isArray(pool) ? [...pool] : [];
+    if (list.length <= count) return shuffleArray(list);
+    const store = loadBod5SeenStore();
+    const seenArr = Array.isArray(store[bucket]) ? store[bucket] : [];
+    const seenSet = new Set(seenArr);
+    const unseen = shuffleArray(list.filter((x) => !seenSet.has(String(getId(x)))));
+    if (unseen.length >= count) {
+      return unseen.slice(0, count);
+    }
+    const picked = [...unseen];
+    const pickedIds = new Set(picked.map((x) => String(getId(x))));
+    const remainder = shuffleArray(list.filter((x) => !pickedIds.has(String(getId(x)))));
+    while (picked.length < count && remainder.length > 0) {
+      picked.push(remainder.shift());
+    }
+    try {
+      const uKey = getActiveUserKey();
+      const all = JSON.parse(localStorage.getItem(BOD5_SEEN_BANK_KEY) || "{}");
+      if (all[uKey]) {
+        all[uKey][bucket] = [];
+        localStorage.setItem(BOD5_SEEN_BANK_KEY, JSON.stringify(all));
+      }
+    } catch {}
+    return picked;
+  }
+  window.SimetaBod5Bank = { loadBod5SeenStore, markBod5BankSeen, pickUnseenFromBank };
+
   function getCompletedThemes(nipOverride) {
     const uKey = getActiveUserKey(nipOverride);
     let store = {};
@@ -2236,15 +2294,14 @@
     const isWrittenOnly = mode === "written-only";
     const genCases = window.DATA_GENERAL ? window.DATA_GENERAL.casestudy_bod5 : [];
     const combinedCases = [...data.casestudy, ...genCases];
-    const completedThemes = getCompletedThemes();
     const unitFilteredCases = filterPoolByUnit(combinedCases, state.unitFilter);
-    const unseenUnitCases = shuffleArray(unitFilteredCases.filter((c) => !isThemeCompleted(c, completedThemes)));
-    const unseenOtherCases = shuffleArray(
-      combinedCases.filter((c) => !isThemeCompleted(c, completedThemes) && !unseenUnitCases.some((u) => u.id === c.id))
-    );
     const desiredCases = isWrittenOnly ? 1 : 2;
-    let pool = [...unseenUnitCases, ...unseenOtherCases].slice(0, desiredCases);
-    if (pool.length === 0) pool = shuffleArray(unitFilteredCases).slice(0, desiredCases);
+    let pool = pickUnseenFromBank(
+      "bod5_casestudy",
+      unitFilteredCases.length >= desiredCases ? unitFilteredCases : combinedCases,
+      desiredCases
+    );
+    if (pool.length === 0) pool = shuffleArray(combinedCases).slice(0, desiredCases);
     if (isFull) {
       pool = pool.map((c) => ({ ...c, prepSec: 5400, presentSec: 900 })); // 90 menit Case Study (Slide 34) + 15 mnt Presentasi
     }
@@ -2320,7 +2377,8 @@
                   <li><strong>Susun Analisis Terstruktur:</strong> Jawab ke-${totalQs} pertanyaan secara tajam, berbasis data angka dari kasus, menyebutkan prioritas, risiko, PIC, dan timeline (estimasi ~${perQMin} menit/pertanyaan).</li>
                 </ol>
               </div>
-              <div style="display:flex;justify-content:flex-end;margin-top:16px;">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-top:16px;flex-wrap:wrap;gap:10px;">
+                <button type="button" class="btn btn-outline-dark btn-sm" id="btnCsSwapCase">🔄 Ganti Kasus Lain (Pool ${combinedCases.length} Kasus)</button>
                 <button type="button" class="btn btn-primary" id="btnCsToCase">Lanjut ke Case Study →</button>
               </div>
             `
@@ -2446,6 +2504,19 @@
           });
         });
 
+        const btnSwapCase = document.getElementById("btnCsSwapCase");
+        if (btnSwapCase && combinedCases.length > 1) {
+          btnSwapCase.addEventListener("click", () => {
+            const others = combinedCases.filter((c) => c.id !== item.id);
+            const nextPick = pickUnseenFromBank("bod5_casestudy", others, 1)[0] || others[0];
+            if (nextPick) {
+              pool[idx] = isFull ? { ...nextPick, prepSec: 5400, presentSec: 900 } : { ...nextPick };
+              writtenAnswers = [];
+              csQIdx = 0;
+              draw();
+            }
+          });
+        }
         const btnToCase = document.getElementById("btnCsToCase");
         if (btnToCase) btnToCase.addEventListener("click", () => { csTab = "case"; draw(); });
         const btnBackInst = document.getElementById("btnCsBackInstruct");
@@ -2753,6 +2824,7 @@
         score
       };
       if (state.preFlow) state.preFlow.csEnd = new Date().toLocaleString("id-ID");
+      markBod5BankSeen("bod5_casestudy", [item.id]);
       persistPreProgress(gradeId);
 
       const csNotes = [];
@@ -2821,7 +2893,19 @@
     clearTimer();
     const data = GRADES[gradeId];
     const isFull = state.examMode === "full";
-    const items = [...(data.cap || [])]; // Tampilkan seluruh pertanyaan asli berurutan (BOD-3: 8, BOD-4: 8, BOD-5: 7)
+    const items = (data.cap || []).map((base) => {
+      const variants = data.capVariants && Array.isArray(data.capVariants[base.id]) ? data.capVariants[base.id] : [];
+      if (!variants.length) return { ...base, baseId: base.id, variantId: base.id };
+      const poolChoices = [{ id: base.id, prompt: base.prompt, bullets: base.bullets }, ...variants];
+      const chosen = pickUnseenFromBank(`cap_${base.id}`, poolChoices, 1)[0] || poolChoices[0];
+      return {
+        ...base,
+        baseId: base.id,
+        variantId: chosen.id,
+        prompt: chosen.prompt || base.prompt,
+        bullets: Array.isArray(chosen.bullets) && chosen.bullets.length ? chosen.bullets : base.bullets
+      };
+    });
     const startTimeStr = new Date().toLocaleString("id-ID");
     const draftKey = `simeta_cap_drafts_v2_${(state.currentUser && state.currentUser.nip) || "guest"}_${gradeId}`;
 
@@ -3020,6 +3104,9 @@
         : 0;
       state.flowResults.cap = avgCap;
       state.preAssessment.capDone = true;
+      items.forEach((it) => {
+        if (it.baseId && it.variantId) markBod5BankSeen(`cap_${it.baseId}`, [it.variantId]);
+      });
       if (state.preFlow) state.preFlow.capEnd = new Date().toLocaleString("id-ID");
       persistPreProgress(gradeId);
       try {
@@ -3414,16 +3501,16 @@
     const isFull = state.examMode === "full";
     const startTimeStr = new Date().toLocaleString("id-ID");
 
-    // Susun menjadi 3 halaman x 5 pernyataan (tiap halaman 1 O, 1 C, 1 E, 1 A, 1 N)
-    const byDim = { Openness: [], Conscientiousness: [], Extraversion: [], Agreeableness: [], Neuroticism: [] };
-    shuffleArray(data.personality).forEach((it) => {
-      if (byDim[it.dim]) byDim[it.dim].push(it);
+    // Susun menjadi 3 halaman x 5 pernyataan (tiap halaman 1 O, 1 C, 1 E, 1 A, 1 N) dengan rotasi anti-repeat
+    const dimsList = ["Openness", "Conscientiousness", "Extraversion", "Agreeableness", "Neuroticism"];
+    const byDim = {};
+    dimsList.forEach((d) => {
+      const dimPool = (data.personality || []).filter((it) => it.dim === d);
+      byDim[d] = pickUnseenFromBank(`dive_${gradeId}_${d}`, dimPool, 3);
     });
     const pages = [];
     for (let p = 0; p < 3; p++) {
-      const group = ["Openness", "Conscientiousness", "Extraversion", "Agreeableness", "Neuroticism"]
-        .map((d) => byDim[d][p])
-        .filter(Boolean);
+      const group = dimsList.map((d) => byDim[d][p]).filter(Boolean);
       if (group.length === 5) pages.push(shuffleArray(group));
     }
 
@@ -3476,6 +3563,11 @@
       };
       state.preAssessment.personalityDone = true;
       state.preAssessment.focusArea = lowestDim;
+      dimsList.forEach((d) => {
+        if (Array.isArray(byDim[d]) && byDim[d].length) {
+          markBod5BankSeen(`dive_${gradeId}_${d}`, byDim[d].map((x) => x.id));
+        }
+      });
       if (state.preFlow) state.preFlow.diveEnd = new Date().toLocaleString("id-ID");
       persistPreProgress(gradeId);
       oceanPhase = "done";
@@ -3761,7 +3853,11 @@
       let samplePicked = null;
       let preparedSections = sections.map((sec) => ({
         ...sec,
-        items: shuffleArray(sec.questions).slice(0, isFull ? sec.questions.length : Math.min(4, sec.questions.length)).map(shuffleQuizOptions),
+        items: pickUnseenFromBank(
+          `core_${sec.id}`,
+          sec.questions,
+          isFull ? Math.min(5, sec.questions.length) : Math.min(4, sec.questions.length)
+        ).map(shuffleQuizOptions),
         answers: {}
       }));
       let sectionResults = [];
@@ -3770,6 +3866,7 @@
       function finalizeSection() {
         clearTimer();
         const cur = preparedSections[secIdx];
+        markBod5BankSeen(`core_${cur.id}`, cur.items.map((q) => q.id));
         let secCorrect = 0;
         const missed = [];
         cur.items.forEach((q) => {
@@ -4140,10 +4237,21 @@
   function renderMoveTest(gradeId) {
     clearTimer();
     const data = GRADES[gradeId];
-    const pairs = Array.isArray(data.movePairs) && data.movePairs.length > 0 ? data.movePairs : null;
+    const allPairs = Array.isArray(data.movePairs) && data.movePairs.length > 0 ? data.movePairs : null;
 
-    if (pairs) {
+    if (allPairs) {
       const startedLabel = new Date().toLocaleString("id-ID");
+      // Bagi bank pasangan menjadi blok seimbang 12 pasang lalu pilih paket yang belum pernah dikerjakan
+      const setSize = 12;
+      const moveSets = [];
+      for (let s = 0; s < allPairs.length; s += setSize) {
+        const chunk = allPairs.slice(s, s + setSize);
+        if (chunk.length >= 6) moveSets.push({ id: `move_set_${Math.floor(s / setSize) + 1}`, items: chunk });
+      }
+      const chosenMoveSet = pickUnseenFromBank("bod5_move_sets", moveSets, 1)[0] || moveSets[0];
+      const pairs = shuffleArray(chosenMoveSet.items).map((p) =>
+        Math.random() < 0.5 ? { ...p, optionA: p.optionB, optionB: p.optionA } : p
+      );
       const perPage = 4;
       const totalPages = Math.ceil(pairs.length / perPage);
       let step = "intro"; // intro | quiz | done
@@ -4155,6 +4263,7 @@
 
       function finishMovePairs() {
         clearTimer();
+        markBod5BankSeen("bod5_move_sets", [chosenMoveSet.id]);
         endedLabel = new Date().toLocaleString("id-ID");
         const pillarCounts = {
           "Intrapersonal Needs": 0,
@@ -4489,9 +4598,19 @@
       Array.isArray(state.flowResults.casestudyTelemetry) && state.flowResults.casestudyTelemetry[0]
         ? state.flowResults.casestudyTelemetry[0]
         : null;
-    const topicTitle = lastCs
-      ? `Presentasi Rekomendasi Solusi — ${lastCs.title}`
-      : "Presentasi Mandiri: Profil Kontribusi, Analisis Masalah Kerja & Usulan Perbaikan Proses (BOD-5)";
+    const presBank = Array.isArray(data.presentationTopics) && data.presentationTopics.length ? data.presentationTopics : [];
+    let activePresTopic = lastCs
+      ? {
+          id: "pres-casestudy",
+          title: `Presentasi Rekomendasi Solusi — ${lastCs.title}`,
+          prompt: "Sampaikan secara runtut hasil analisis akar masalah, prioritas keputusan, mitigasi risiko, PIC, dan timeline dari Case Study yang baru Anda selesaikan."
+        }
+      : pickUnseenFromBank("bod5_pres_topics", presBank, 1)[0] || {
+          id: "pres-default",
+          title: "Presentasi Mandiri: Profil Kontribusi, Analisis Masalah Kerja & Usulan Perbaikan Proses (BOD-5)",
+          prompt: "Perkenalkan diri Anda, sampaikan analisis masalah kerja, rekomendasi perbaikan berbasis data, dan target KPI terukur."
+        };
+    let topicTitle = activePresTopic.title;
 
     let presStep = "prep"; // prep (Slides 38-40: 7 Aturan + Draft) | studio (Slides 41-43: Record + Retake + Upload)
     let draftNotes = "";
@@ -4640,6 +4759,9 @@
           score
         };
         if (state.preFlow) state.preFlow.presEnd = new Date().toLocaleString("id-ID");
+        if (activePresTopic && activePresTopic.id && activePresTopic.id !== "pres-casestudy") {
+          markBod5BankSeen("bod5_pres_topics", [activePresTopic.id]);
+        }
         persistPreProgress(gradeId);
 
         if (window.SupabaseService && state.currentUser && (uploadedMediaUrl || recordedVideoUrl || recordedAudioUrl)) {
@@ -4745,10 +4867,17 @@
             </div>
 
             <div class="memo-box" style="margin-bottom:14px;">
-              <div style="font-size:11.5px;font-weight:800;color:var(--primary-light);text-transform:uppercase;margin-bottom:4px;">PERTANYAAN / TOPIK SELF-PRESENTATION</div>
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px;">
+                <div style="font-size:11.5px;font-weight:800;color:var(--primary-light);text-transform:uppercase;">PERTANYAAN / TOPIK SELF-PRESENTATION</div>
+                ${
+                  presBank.length > 1
+                    ? `<button type="button" class="btn btn-outline-dark btn-sm" id="btnSwapPresTopic">🔄 Ganti Topik Lain (${presBank.length} Variasi)</button>`
+                    : ""
+                }
+              </div>
               <div style="font-size:15px;font-weight:800;color:var(--primary);line-height:1.5;">${topicTitle}</div>
               <div style="font-size:12.5px;color:var(--text-muted);margin-top:6px;">
-                Sampaikan secara runtut: <strong>(1) Perkenalan &amp; Ringkasan Masalah</strong> → <strong>(2) Analisis Data &amp; Rekomendasi Solusi</strong> → <strong>(3) Timeline, KPI &amp; Penutup</strong>. Anda mendapat jatah maksimal <strong>3 kali percobaan (2× Retake)</strong>.
+                ${activePresTopic.prompt || ""} Anda mendapat jatah maksimal <strong>3 kali percobaan (2× Retake)</strong>.
               </div>
             </div>
 
@@ -4760,6 +4889,19 @@
             </div>
           </div>
         `;
+        const btnSwapPres = document.getElementById("btnSwapPresTopic");
+        if (btnSwapPres && presBank.length > 1) {
+          btnSwapPres.addEventListener("click", () => {
+            draftNotes = (document.getElementById("presDraftBox")?.value || "").trim();
+            const others = presBank.filter((t) => t.id !== activePresTopic.id);
+            const nextT = pickUnseenFromBank("bod5_pres_topics", others, 1)[0] || others[0];
+            if (nextT) {
+              activePresTopic = nextT;
+              topicTitle = nextT.title;
+              draw();
+            }
+          });
+        }
         document.getElementById("btnEnterPresStudio").addEventListener("click", () => {
           draftNotes = (document.getElementById("presDraftBox")?.value || "").trim();
           presStep = "studio";

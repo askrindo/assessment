@@ -571,7 +571,7 @@
             key: "move",
             title: "MOVE — Motivation & Values (Pilihan Berpasangan)",
             sub: "Pilih 1 dari 2 pernyataan wajib (Intrapersonal, Interpersonal, Organizational Set-ups) • Durasi 20–30 menit.",
-            count: `${(data.movePairs && data.movePairs.length) || 12} Pasang`,
+            count: "12 Pasang / Sesi",
             start: pf.moveStart || "-",
             end: pf.moveEnd || "-",
             done: moveDone,
@@ -618,6 +618,12 @@
 
         const doneCount = bod5Rows.filter((r) => r.done).length;
         const allBod5Done = doneCount === 6;
+        const capBankTotal = (data.cap || []).length + Object.values(data.capVariants || {}).reduce((s, arr) => s + (Array.isArray(arr) ? arr.length : 0), 0);
+        const coreBankTotal = (data.cognitiveSections || []).reduce((s, sec) => s + (sec.questions ? sec.questions.length : 0), 0);
+        const diveBankTotal = (data.personality || []).length;
+        const moveBankTotal = (data.movePairs || []).length;
+        const csBankTotal = (data.casestudy || []).length + (window.DATA_GENERAL && Array.isArray(window.DATA_GENERAL.casestudy_bod5) ? window.DATA_GENERAL.casestudy_bod5.length : 0);
+        const presBankTotal = (data.presentationTopics || []).length;
 
         root.innerHTML = `
           <div class="card">
@@ -634,6 +640,12 @@
                 <span class="pill ${allBod5Done ? "pill-green" : "pill-amber"}">${doneCount} / 6 Tes Selesai</span>
                 ${connectionBadgeHtml()}
               </div>
+            </div>
+
+            <div style="margin-bottom:12px;padding:10px 14px;border-radius:10px;border:1px solid #a7f3d0;background:linear-gradient(135deg,#ecfdf5 0%,#f0fdf4 100%);font-size:12.5px;color:#065f46;line-height:1.5;">
+              <strong>🏦 Bank Soal Variatif &amp; Anti-Repeat Aktif (${capBankTotal + coreBankTotal + diveBankTotal + moveBankTotal + csBankTotal + presBankTotal} Butir):</strong>
+              ${capBankTotal} Variasi CAP • ${coreBankTotal} Soal CORE • ${diveBankTotal} Pernyataan DIVE • ${moveBankTotal} Pasang MOVE • ${csBankTotal} Kasus Study • ${presBankTotal} Topik Presentasi.
+              <span style="display:block;font-size:11.5px;color:#047857;margin-top:2px;">Setiap kali Anda mengulang simulasi, sistem otomatis menyajikan variasi soal berbeda yang belum pernah Anda kerjakan.</span>
             </div>
 
             <div class="feedback-box info" style="margin-top:0;margin-bottom:16px;font-size:13px;">
