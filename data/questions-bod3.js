@@ -214,7 +214,7 @@ window.DATA_BOD3 = {
     {
       id: "bod3-cap1",
       no: 1,
-      competency: "Digital Savvy",
+      competency: "Pemanfaatan Teknologi Digital (Digital Savvy)",
       prompt: "Ceritakan pengalaman Anda memanfaatkan teknologi digital untuk meningkatkan efektivitas kerja atau menyelesaikan permasalahan. Jelaskan pula bagaimana Anda:",
       bullets: [
         "Mengembangkan keahlian",
@@ -231,7 +231,7 @@ window.DATA_BOD3 = {
     {
       id: "bod3-cap2",
       no: 2,
-      competency: "Customer Orientation",
+      competency: "Pemahaman Kebutuhan Pelanggan (Customer Orientation)",
       prompt: "Ceritakan pengalaman Anda dalam memahami kebutuhan pelanggan (eksternal maupun internal) untuk meningkatkan kualitas pemenuhan kebutuhan. Jelaskan bagaimana Anda:",
       bullets: [
         "Cara mengidentifikasi kebutuhan dan keluhan",
@@ -249,7 +249,7 @@ window.DATA_BOD3 = {
     {
       id: "bod3-cap3",
       no: 3,
-      competency: "Building Partnerships",
+      competency: "Kolaborasi Internal & Eksternal (Building Partnerships)",
       prompt: "Ceritakan pengalaman Anda saat berkolaborasi dengan pihak lain, baik internal maupun eksternal, untuk mencapai hasil bersama. Jelaskan bagaimana Anda:",
       bullets: [
         "Membangun dan menjaga hubungan kerja sama",
@@ -266,24 +266,24 @@ window.DATA_BOD3 = {
     {
       id: "bod3-cap4",
       no: 4,
-      competency: "Business Acumen & Decision Making",
-      prompt: "Ceritakan pengalaman Anda ketika menggunakan informasi seperti situasi keuangan perusahaan, performa karyawan, maupun perkembangan industri dalam menentukan pengambilan suatu keputusan. Jelaskan bagaimana Anda:",
+      competency: "Inovasi & Manajemen Perubahan (Innovation & Facilitating Change)",
+      prompt: "Ceritakan pengalaman Anda dalam mendorong orang lain untuk mencari pendekatan yang berbeda dan inovatif dalam menghadapi masalah atau peluang kerja. Jelaskan bagaimana Anda:",
       bullets: [
-        "Mengolah informasi tersebut",
-        "Memanfaatkan informasi relevan lainnya",
-        "Langkah pengambilan keputusan dan siapa yang dilibatkan"
+        "Melibatkan orang lain dalam mengeksplorasi pendekatan baru",
+        "Menyikapi perbedaan pandangan dan respons terhadap perubahan",
+        "Mengidentifikasi peluang perbaikan dan mengelola proses perubahan hingga menghasilkan solusi yang memberikan manfaat."
       ],
       indicators: [
-        "Mengolah data keuangan, performa SDM, dan tren industri secara analitis",
-        "Memanfaatkan informasi pendukung relevan lainnya untuk melihat risiko & peluang menyeluruh",
-        "Langkah pengambilan keputusan yang terstruktur beserta pelibatan pemangku kepentingan tepat",
-        "Dampak bisnis/finansial atau kinerja organisasi yang terukur dari keputusan tersebut"
+        "Mendorong dan melibatkan tim/pihak lain mengeksplorasi ide atau pendekatan baru yang inovatif",
+        "Menyikapi perbedaan pandangan maupun resistensi terhadap perubahan secara bijak & persuasif",
+        "Mengidentifikasi peluang perbaikan dan mengelola proses implementasi perubahan secara terarah",
+        "Menghasilkan solusi baru dengan manfaat nyata dan terukur bagi organisasi"
       ]
     },
     {
       id: "bod3-cap5",
       no: 5,
-      competency: "Coaching and Developing Others & Inspiring Others",
+      competency: "Coaching & Pengembangan Pegawai (Coaching & Inspiring Others)",
       prompt: "Ceritakan pengalaman Anda ketika melakukan coaching atau terlibat dalam pengembangan pegawai. Jelaskan bagaimana Anda:",
       bullets: [
         "Memberikan dukungan dalam upaya pengembangan",
@@ -301,24 +301,7 @@ window.DATA_BOD3 = {
     {
       id: "bod3-cap6",
       no: 6,
-      competency: "Innovation & Facilitating Change",
-      prompt: "Ceritakan pengalaman Anda dalam mendorong orang lain untuk mencari pendekatan yang berbeda dan inovatif dalam menghadapi masalah atau peluang kerja. Jelaskan bagaimana Anda:",
-      bullets: [
-        "Melibatkan orang lain dalam mengeksplorasi pendekatan baru",
-        "Menyikapi perbedaan pandangan dan respons terhadap perubahan",
-        "Mengidentifikasi peluang perbaikan dan mengelola proses perubahan hingga menghasilkan solusi yang memberikan manfaat."
-      ],
-      indicators: [
-        "Mendorong dan melibatkan tim/pihak lain mengeksplorasi ide atau pendekatan baru yang inovatif",
-        "Menyikapi perbedaan pandangan maupun resistensi terhadap perubahan secara bijak & persuasif",
-        "Mengidentifikasi peluang perbaikan dan mengelola proses implementasi perubahan secara terarah",
-        "Menghasilkan solusi baru dengan manfaat nyata dan terukur bagi organisasi"
-      ]
-    },
-    {
-      id: "bod3-cap7",
-      no: 7,
-      competency: "Creating an Inclusive Environment",
+      competency: "Keberagaman & Inklusivitas (Creating an Inclusive Environment)",
       prompt: "Ceritakan pengalaman Anda dalam mendukung upaya atau inisiatif keberagaman dan inklusivitas di lingkungan kerja. Jelaskan bagaimana Anda:",
       bullets: [
         "Berkontribusi dalam upaya tersebut dan tindakan apa yang Anda lakukan untuk memastikan setiap individu dapat berpartisipasi dan memberikan kontribusi secara optimal",
@@ -332,9 +315,26 @@ window.DATA_BOD3 = {
       ]
     },
     {
+      id: "bod3-cap7",
+      no: 7,
+      competency: "Pengambilan Keputusan Berbasis Informasi (Business Acumen & Decision Making)",
+      prompt: "Ceritakan pengalaman Anda ketika menggunakan informasi seperti situasi keuangan perusahaan, performa karyawan, maupun perkembangan industri dalam menentukan pengambilan suatu keputusan. Jelaskan bagaimana Anda:",
+      bullets: [
+        "Mengolah informasi tersebut",
+        "Memanfaatkan informasi relevan lainnya",
+        "Langkah pengambilan keputusan dan siapa yang dilibatkan"
+      ],
+      indicators: [
+        "Mengolah data keuangan, performa SDM, dan tren industri secara analitis",
+        "Memanfaatkan informasi pendukung relevan lainnya untuk melihat risiko & peluang menyeluruh",
+        "Langkah pengambilan keputusan yang terstruktur beserta pelibatan pemangku kepentingan tepat",
+        "Dampak bisnis/finansial atau kinerja organisasi yang terukur dari keputusan tersebut"
+      ]
+    },
+    {
       id: "bod3-cap8",
       no: 8,
-      competency: "Planning & Organizing & Driving for Results",
+      competency: "Perencanaan & Penyelesaian Pekerjaan (Planning, Organizing & Driving for Results)",
       prompt: "Ceritakan pengalaman Anda dalam merencanakan dan menyelesaikan suatu pekerjaan. Jelaskan bagaimana Anda:",
       bullets: [
         "Menetapkan peluang, target, dan prioritas",

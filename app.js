@@ -2893,7 +2893,7 @@
     clearTimer();
     const data = GRADES[gradeId];
     const isFull = state.examMode === "full";
-    const items = (data.cap || []).map((base) => {
+    const fullPool = (data.cap || []).map((base) => {
       const variants = data.capVariants && Array.isArray(data.capVariants[base.id]) ? data.capVariants[base.id] : [];
       if (!variants.length) return { ...base, baseId: base.id, variantId: base.id };
       const poolChoices = [{ id: base.id, prompt: base.prompt, bullets: base.bullets }, ...variants];
@@ -2906,8 +2906,16 @@
         bullets: Array.isArray(chosen.bullets) && chosen.bullets.length ? chosen.bullets : base.bullets
       };
     });
+    // Versi Lengkap (full): seluruh soal resmi berurutan (BOD-3: 8, BOD-4: 8, BOD-5: 10)
+    // Versi Singkat (quick): separuh soal representatif (BOD-3/4: 4 soal, BOD-5: 5 soal) dengan rotasi anti-repeat
+    const quickTargetCount = Math.max(3, Math.ceil(fullPool.length / 2));
+    const items = isFull
+      ? fullPool
+      : pickUnseenFromBank(`cap_quick_${gradeId}`, fullPool, quickTargetCount, (x) => x.baseId).sort((a, b) => (a.no || 0) - (b.no || 0));
+    const capDurationSec = isFull ? (gradeId === "BOD-5" ? 3600 : 4500) : 1800;
+    const initialCapTimerStr = `${String(Math.floor(capDurationSec / 60)).padStart(2, "0")}:00`;
     const startTimeStr = new Date().toLocaleString("id-ID");
-    const draftKey = `simeta_cap_drafts_v2_${(state.currentUser && state.currentUser.nip) || "guest"}_${gradeId}`;
+    const draftKey = `simeta_cap_drafts_v2_${(state.currentUser && state.currentUser.nip) || "guest"}_${gradeId}_${isFull ? "full" : "quick"}`;
 
     let drafts = items.map(() => "");
     try {
@@ -3107,6 +3115,9 @@
       items.forEach((it) => {
         if (it.baseId && it.variantId) markBod5BankSeen(`cap_${it.baseId}`, [it.variantId]);
       });
+      if (!isFull) {
+        markBod5BankSeen(`cap_quick_${gradeId}`, items.map((it) => it.baseId || it.id));
+      }
       if (state.preFlow) state.preFlow.capEnd = new Date().toLocaleString("id-ID");
       persistPreProgress(gradeId);
       try {
@@ -3116,7 +3127,7 @@
       return avgCap;
     }
 
-    startTimer(isFull ? 4500 : 3600, "capTimer", () => {
+    startTimer(capDurationSec, "capTimer", () => {
       const hasAnyAnswer = drafts.some((d) => String(d || "").trim().length >= 15);
       if (!hasAnyAnswer) {
         if (window.SimetaDialog && typeof window.SimetaDialog.alert === "function") {
@@ -3209,12 +3220,13 @@
           ? `<ul class="cap-real-bullets">${item.bullets.map((b) => `<li>${b}</li>`).join("")}</ul>`
           : "";
 
+      const prevCapTimer = document.getElementById("capTimer")?.textContent || initialCapTimerStr;
       root.innerHTML = `
         <div class="card cap-real-shell">
           <!-- Authentic Top Header matching [Askrindo] Pre Assessment -->
           <div class="cap-real-header">
             <div>
-              <span class="grade-badge">${gradeId === "BOD-5" ? "[Askrindo] Virtual Assessment BOD-5" : `[Askrindo] Pre Assessment ${gradeId}`}</span>
+              <span class="grade-badge">${gradeId === "BOD-5" ? "[Askrindo] Virtual Assessment BOD-5" : `[Askrindo] Pre Assessment ${gradeId}`} • ${isFull ? `Versi Lengkap (${items.length} Soal)` : `Versi Singkat (${items.length}/${fullPool.length} Soal)`}</span>
               <h2 class="cap-real-title">Career Achievement Portfolio (CAP)</h2>
               <div class="cap-real-sub">Kompetensi Target: <strong>${item.competency}</strong> • ${data.title}</div>
             </div>
@@ -3236,7 +3248,7 @@
             <span>⚠ Sesi CAP berlangsung • <strong>${filledCount}/${items.length}</strong> pertanyaan terisi (Auto-Save aktif)</span>
             <div style="display:flex;align-items:center;gap:8px;">
               <span style="font-size:12px;">Sisa Waktu:</span>
-              <div class="timer-pill" id="capTimer" style="padding:3px 10px;font-size:12.5px;">60:00</div>
+              <div class="timer-pill" id="capTimer" style="padding:3px 10px;font-size:12.5px;">${prevCapTimer}</div>
             </div>
           </div>
 

@@ -522,8 +522,8 @@
             no: 1,
             key: "cap",
             title: "Career Achievement Portfolio (CAP)",
-            sub: "Menggali pengalaman kerja nyata (maks. 3 tahun terakhir) & pencapaian berbasis STAR • Durasi ±60 menit.",
-            count: `${(data.cap && data.cap.length) || 10} Pertanyaan`,
+            sub: "Menggali pengalaman kerja nyata (maks. 3 tahun terakhir) & pencapaian berbasis STAR • Durasi ±60 menit (penuh) / ±30 menit (singkat).",
+            count: state.examMode === "full" ? `${(data.cap && data.cap.length) || 10} Pertanyaan (Lengkap)` : `${Math.ceil(((data.cap && data.cap.length) || 10) / 2)} Pertanyaan (Singkat)`,
             start: pf.capStart || "-",
             end: pf.capEnd || "-",
             done: capDone,
@@ -828,7 +828,7 @@
                 </tr>
                 <tr>
                   <td><strong>Career Achievement Portofolio (CAP)</strong></td>
-                  <td>${(data.cap && data.cap.length) || 8} Pertanyaan</td>
+                  <td>${state.examMode === "full" ? `${(data.cap && data.cap.length) || 8} Pertanyaan (Lengkap)` : `${Math.ceil(((data.cap && data.cap.length) || 8) / 2)} Pertanyaan (Singkat)`}</td>
                   <td>${pf.capStart}</td>
                   <td>${pf.capEnd}</td>
                   <td>
