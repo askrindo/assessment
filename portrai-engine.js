@@ -67,6 +67,13 @@
           startedAt: ws.startedAt || Date.now(),
           emailReplies: ws.emailReplies || { 0: "", 1: "" },
           emailSentMap: ws.emailSentMap || { 0: false, 1: false },
+          emailThreads: (ws.emailThreads || []).map((t) => ({
+            id: t.id,
+            status: t.status,
+            trust: t.trust,
+            unread: Boolean(t.unread),
+            messages: t.messages || []
+          })),
           contacts: (ws.contacts || []).map((c) => ({
             messages: c.messages || [],
             turn: c.turn || 0,
@@ -127,6 +134,18 @@
       fresh.startedAt = d.startedAt || Date.now();
       if (d.emailReplies) fresh.emailReplies = { ...fresh.emailReplies, ...d.emailReplies };
       if (d.emailSentMap) fresh.emailSentMap = { ...fresh.emailSentMap, ...d.emailSentMap };
+      if (Array.isArray(d.emailThreads) && Array.isArray(fresh.emailThreads)) {
+        fresh.emailThreads.forEach((t, ti) => {
+          const savedT = d.emailThreads[ti];
+          if (savedT && Array.isArray(savedT.messages) && savedT.messages.length) {
+            t.messages = savedT.messages;
+            t.status = savedT.status || t.status;
+            if (savedT.trust != null) t.trust = savedT.trust;
+            t.unread = Boolean(savedT.unread);
+            t.thinking = false;
+          }
+        });
+      }
       if (Array.isArray(d.contacts)) {
         fresh.contacts.forEach((c, ci) => {
           const savedC = d.contacts[ci];
@@ -227,12 +246,18 @@
     }
 
     function getModuleCompletionFlags() {
-      const emailDone = ws.emailSentMap[0] || ws.emailReplies[0].trim().length >= 25;
+      const threads = Array.isArray(ws.emailThreads) ? ws.emailThreads : [];
+      const unresolvedEmailCount = threads.length
+        ? threads.filter((t) => t.status !== "resolved").length
+        : ws.emailSentMap[0]
+        ? 0
+        : 1;
+      const emailDone = threads.length ? unresolvedEmailCount === 0 : ws.emailSentMap[0] || ws.emailReplies[0].trim().length >= 25;
       const totalUserChats = ws.contacts.reduce((acc, c) => acc + c.messages.filter((m) => m.role === "user").length, 0);
       const chatDone = totalUserChats >= 2;
       const callDone = ws.callTranscript.filter((t) => t.speaker === "Anda").length >= 1 || ws.callResponse.trim().length >= 20;
       const docDone = (ws.docExecSummary + ws.docAnalysis + ws.docActionPlan).trim().length >= 30;
-      return { emailDone, chatDone, callDone, docDone };
+      return { emailDone, unresolvedEmailCount, chatDone, callDone, docDone };
     }
 
     function getCallLiveBadgeSpec() {
@@ -295,7 +320,7 @@
       if (!startedAssessment || activeMod === "eval" || secondsLeft == null || secondsLeft <= 0 || secondsLeft > 300) return "";
       const lvl = secondsLeft <= 120 ? 120 : 300;
       if (criticalDismissLevel && criticalDismissLevel <= lvl) return "";
-      const { emailDone, chatDone, callDone, docDone } = getModuleCompletionFlags();
+      const { emailDone, unresolvedEmailCount, chatDone, callDone, docDone } = getModuleCompletionFlags();
       const missing = [];
       if (!emailDone) missing.push({ mod: "email", label: "✉️ Email" });
       if (!chatDone) missing.push({ mod: "chat", label: "💬 Chat" });
@@ -1350,11 +1375,57 @@
     function createWorkspace(item) {
       const persona = getCallPartnerPersona(item);
       const openingSpeech = buildHumanCallOpening(item);
+      const primaryFrom = item.email.from || "Stakeholder Utama <stakeholder@perusahaan.co.id>";
+      const primarySenderName = primaryFrom.split("<")[0].trim() || "Stakeholder Utama";
       return {
         emailTab: "inbox", // inbox | draft
         selectedEmail: 0,
         emailReplies: { 0: "", 1: "" },
         emailSentMap: { 0: false, 1: false },
+        emailThreads: [
+          {
+            id: 0,
+            from: primaryFrom,
+            senderName: primarySenderName,
+            role: "Stakeholder Utama (Email)",
+            subject: item.email.subject,
+            time: "09:15 AM",
+            status: "open", // open | awaiting_reply | resolved
+            trust: 48,
+            unread: true,
+            thinking: false,
+            messages: [
+              {
+                sender: primarySenderName,
+                role: "ai",
+                time: "09:15 AM",
+                text: item.email.body,
+                isHtml: true
+              }
+            ]
+          },
+          {
+            id: 1,
+            from: "Divisi Kepatuhan & Tata Kelola <compliance@perusahaan.co.id>",
+            senderName: "Divisi Kepatuhan & Tata Kelola",
+            role: "Compliance & Tata Kelola",
+            subject: "Konfirmasi Kepatuhan SOP & Laporan Mitigasi Risiko",
+            time: "09:30 AM",
+            status: "open",
+            trust: 52,
+            unread: true,
+            thinking: false,
+            messages: [
+              {
+                sender: "Divisi Kepatuhan & Tata Kelola",
+                role: "ai",
+                time: "09:30 AM",
+                text: `<p>Yth. Pimpinan Unit,<br/>Mohon konfirmasi singkat langkah kontrol kepatuhan dan batas kewenangan yang Anda terapkan pada kasus "${item.title}" agar dapat kami catat dalam laporan tata kelola mingguan.</p>`,
+                isHtml: true
+              }
+            ]
+          }
+        ],
         activeContact: 0,
         chatDrafts: { 0: "", 1: "" },
         aiDraft: "",
@@ -1793,7 +1864,7 @@
         return;
       }
 
-      const { emailDone, chatDone, callDone, docDone } = getModuleCompletionFlags();
+      const { emailDone, unresolvedEmailCount, chatDone, callDone, docDone } = getModuleCompletionFlags();
 
       if (activeMod === "eval") {
         stopCallTimers();
@@ -1942,7 +2013,7 @@
             <button class="rail-btn ${activeMod === "email" ? "active" : ""}" data-mod="email">
               <span class="rail-icon">✉️</span>
               <span>Email</span>
-              <span class="rail-badge ${emailDone ? "done" : ""}">${emailDone ? "✓" : "2"}</span>
+              <span class="rail-badge ${emailDone ? "done" : ""}">${emailDone ? "✓" : String(unresolvedEmailCount)}</span>
             </button>
             <button class="rail-btn ${activeMod === "call" ? "active" : ""}" data-mod="call">
               <span class="rail-icon">📞</span>
@@ -2124,64 +2195,114 @@
         `;
       }
 
-      // SLIDE 3: EMAIL (Inbox & Draft tabs + Multiple Emails)
+      // SLIDE 3: EMAIL (Interactive Multi-Turn Thread — Balas Terus Hingga Kasus Selesai)
       if (activeMod === "email") {
-        const emails = [
-          {
-            from: item.email.from,
-            subject: item.email.subject,
-            time: "09:15 AM",
-            tag: ws.emailSentMap[0] ? "TERBALAS ✓" : "PRIORITAS TINGGI",
-            body: item.email.body
-          },
-          {
-            from: "Divisi Kepatuhan & Tata Kelola <compliance@perusahaan.co.id>",
-            subject: "Konfirmasi Kepatuhan SOP & Laporan Mitigasi Risiko",
-            time: "09:30 AM",
-            tag: ws.emailSentMap[1] ? "TERBALAS ✓" : "PERLU RESPON",
-            body: `<p>Yth. Pimpinan Unit,<br/>Mohon konfirmasi singkat langkah kontrol kepatuhan dan batas kewenangan yang Anda terapkan pada kasus "${item.title}" agar dapat kami catat dalam laporan tata kelola mingguan.</p>`
-          }
-        ];
-        const cur = emails[ws.selectedEmail];
+        const threads = ws.emailThreads || [];
+        const cur = threads[ws.selectedEmail] || threads[0];
+        const escMail = (s) => String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/\n/g, "<br/>");
+        const awaitingCount = threads.filter((t) => t.status === "awaiting_reply").length;
+        const resolvedCount = threads.filter((t) => t.status === "resolved").length;
+        const statusMeta = (t, i) => {
+          if (t.thinking) return { label: "⏳ MENUNGGU BALASAN...", bg: "#dbeafe", color: "#1d4ed8" };
+          if (t.status === "resolved") return { label: "✓ KASUS SELESAI", bg: "var(--emerald-soft)", color: "#065f46" };
+          if (t.status === "awaiting_reply") return { label: "📩 BALASAN BARU • JAWAB LAGI", bg: "#fee2e2", color: "#991b1b" };
+          return { label: i === 0 ? "PRIORITAS TINGGI" : "PERLU RESPON", bg: "#fef3c7", color: "#92400e" };
+        };
 
         return `
-          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
-            <div style="display:flex;gap:8px;">
-              <button class="btn ${ws.emailTab === "inbox" ? "btn-primary" : "btn-outline-dark"} btn-sm" id="btnTabInbox">📥 Inbox (${emails.length})</button>
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;flex-wrap:wrap;gap:8px;">
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button class="btn ${ws.emailTab === "inbox" ? "btn-primary" : "btn-outline-dark"} btn-sm" id="btnTabInbox">📥 Inbox (${threads.length})</button>
               <button class="btn ${ws.emailTab === "draft" ? "btn-primary" : "btn-outline-dark"} btn-sm" id="btnTabDraft">📝 Draft</button>
             </div>
-            <span style="font-size:12px;color:var(--text-muted);">Pastikan Anda membalas seluruh email yang masuk.</span>
+            <span style="font-size:12px;color:${awaitingCount > 0 ? "#b91c1c" : "var(--text-muted)"};font-weight:${awaitingCount > 0 ? "700" : "500"};">
+              ${
+                awaitingCount > 0
+                  ? `📩 Ada ${awaitingCount} balasan lanjutan dari stakeholder — jawab terus hingga kasus selesai!`
+                  : resolvedCount === threads.length
+                  ? "✓ Seluruh utas email telah selesai & disepakati stakeholder."
+                  : "Balas seluruh email & tanggapi setiap balasan lanjutan hingga kasus selesai."
+              }
+            </span>
           </div>
 
           <div class="email-layout">
             <div class="email-list">
-              ${emails
-                .map(
-                  (em, i) => `
+              ${threads
+                .map((em, i) => {
+                  const st = statusMeta(em, i);
+                  const lastMsg = em.messages[em.messages.length - 1];
+                  return `
                 <div class="email-item ${ws.selectedEmail === i ? "active" : ""}" data-email-idx="${i}">
                   <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--text-muted);">
-                    <span class="email-item-sender">${em.from.split("<")[0].trim()}</span>
-                    <span>${em.time}</span>
+                    <span class="email-item-sender">${em.senderName}</span>
+                    <span>${(lastMsg && lastMsg.time) || em.time}</span>
                   </div>
                   <div class="email-item-subj">${em.subject}</div>
-                  <span class="tag" style="margin-top:4px;display:inline-block;background:${ws.emailSentMap[i] ? "var(--emerald-soft)" : "#e2e8f0"};color:${ws.emailSentMap[i] ? "#065f46" : "#1e293b"};">${em.tag}</span>
+                  <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-top:5px;flex-wrap:wrap;">
+                    <span class="tag" style="background:${st.bg};color:${st.color};font-weight:700;">${st.label}</span>
+                    <span style="font-size:10.5px;color:var(--text-muted);">${em.messages.length} pesan</span>
+                  </div>
                 </div>
-              `
-                )
+              `;
+                })
                 .join("")}
             </div>
             <div>
-              <div class="memo-box" style="margin-bottom:12px;">
-                <div style="font-size:12px;color:var(--text-muted);"><strong>Dari:</strong> ${cur.from} • ${cur.time}</div>
-                <h4 style="margin-top:4px;">${cur.subject}</h4>
-                <div style="margin-top:8px;">${cur.body}</div>
+              <div style="margin-bottom:10px;padding:10px 14px;border-radius:10px;background:var(--ent-surface-subtle,#f8fafc);border:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+                <div>
+                  <h4 style="margin:0;font-size:15px;color:var(--primary);">${cur.subject}</h4>
+                  <div style="font-size:11.5px;color:var(--text-muted);margin-top:2px;"><strong>Dari:</strong> ${cur.from}</div>
+                </div>
+                <span class="tag" style="background:${statusMeta(cur, ws.selectedEmail).bg};color:${statusMeta(cur, ws.selectedEmail).color};font-weight:700;">
+                  ${statusMeta(cur, ws.selectedEmail).label}
+                </span>
               </div>
-              <label style="font-weight:700;font-size:13px;display:block;margin-bottom:6px;">
-                Balasan Email Anda ${ws.emailSentMap[ws.selectedEmail] ? '<span class="pill pill-green">✓ Terkirim</span>' : ""}:
+
+              <!-- Full Chronological Email Thread -->
+              <div id="emailThreadBox" style="display:flex;flex-direction:column;gap:10px;max-height:320px;overflow-y:auto;margin-bottom:12px;padding-right:2px;">
+                ${cur.messages
+                  .map(
+                    (m, mi) => `
+                  <div class="memo-box" style="margin:0;border-left-color:${m.role === "user" ? "#0284c7" : mi > 0 ? "#d97706" : "var(--primary)"};background:${m.role === "user" ? "linear-gradient(135deg,#eff6ff 0%,#f8fafc 100%)" : mi > 0 ? "linear-gradient(135deg,#fffbeb 0%,#ffffff 100%)" : "#ffffff"};">
+                    <div style="display:flex;justify-content:space-between;align-items:center;font-size:11.5px;color:var(--text-muted);margin-bottom:6px;">
+                      <strong>${m.role === "user" ? "📤 Anda (Balasan Terkirim)" : mi > 0 ? `📩 Re: ${m.sender}` : `📨 ${m.sender}`}</strong>
+                      <span>${m.time || ""}</span>
+                    </div>
+                    <div style="font-size:13px;line-height:1.58;color:var(--ent-text,#0f172a);">${m.isHtml ? m.text : escMail(m.text)}</div>
+                  </div>
+                `
+                  )
+                  .join("")}
+                ${
+                  cur.thinking
+                    ? `<div class="memo-box" style="margin:0;border-left-color:#3b82f6;background:#eff6ff;font-size:12.5px;color:#1e40af;">
+                         ✉️ <em>${cur.senderName} sedang membaca balasan Anda dan mengetik respon email...</em>
+                       </div>`
+                    : ""
+                }
+              </div>
+
+              ${
+                cur.status === "awaiting_reply"
+                  ? `<div class="feedback-box warn" style="margin:0 0 10px;padding:9px 12px;font-size:12.5px;">
+                       <strong>📩 Ada Balasan Lanjutan — Kasus Belum Selesai:</strong> Jawab poin klarifikasi/keberatan terbaru dari <strong>${cur.senderName}</strong> di bawah ini hingga disepakati &amp; tuntas.
+                     </div>`
+                  : cur.status === "resolved"
+                  ? `<div class="feedback-box" style="margin:0 0 10px;padding:9px 12px;font-size:12.5px;border-left-color:#10b981;background:#ecfdf5;color:#065f46;">
+                       <strong>✓ Kasus pada Utas Email Ini Selesai!</strong> Stakeholder telah menyepakati arahan Anda. Anda dapat beralih ke email/modul lain atau tetap mengirim catatan tambahan bila perlu.
+                     </div>`
+                  : ""
+              }
+
+              <label for="emailReplyInput" style="font-weight:700;font-size:13px;display:block;margin-bottom:6px;">
+                ${cur.status === "awaiting_reply" ? "Tulis Balasan Lanjutan Anda:" : "Balasan Email Anda:"}
               </label>
-              <textarea class="textarea-box" id="emailReplyInput" placeholder="Yth. Bapak/Ibu...\n\nMenindaklanjuti email di atas, berikut keputusan dan langkah kami...">${ws.emailReplies[ws.selectedEmail] || ""}</textarea>
+              <textarea class="textarea-box" id="emailReplyInput" style="min-height:110px;" placeholder="Yth. Bapak/Ibu...\n\nMenindaklanjuti email di atas, berikut keputusan, PIC, mitigasi risiko, dan timeline kami...">${ws.emailReplies[ws.selectedEmail] || ""}</textarea>
               <div style="display:flex;justify-content:flex-end;margin-top:10px;">
-                <button class="btn btn-primary btn-sm" id="btnSendEmail">${ws.emailSentMap[ws.selectedEmail] ? "Perbarui & Kirim Ulang" : "Kirim Balasan Email"}</button>
+                <button class="btn btn-primary btn-sm" id="btnSendEmail" ${cur.thinking ? "disabled" : ""}>
+                  ${cur.thinking ? "⏳ Mengirim..." : cur.status === "awaiting_reply" ? "Kirim Balasan Lanjutan ➤" : cur.status === "resolved" ? "Kirim Catatan Tambahan ➤" : "Kirim Balasan Email ➤"}
+                </button>
               </div>
             </div>
           </div>
@@ -2617,11 +2738,17 @@
       const bDraft = document.getElementById("btnTabDraft");
       if (bDraft) bDraft.addEventListener("click", () => { ws.emailTab = "draft"; draw(); });
 
+      const emailThreadBox = document.getElementById("emailThreadBox");
+      if (emailThreadBox) emailThreadBox.scrollTop = emailThreadBox.scrollHeight;
+
       const btnSendEmail = document.getElementById("btnSendEmail");
       if (btnSendEmail) {
-        btnSendEmail.addEventListener("click", () => {
+        btnSendEmail.addEventListener("click", async () => {
           saveDrafts();
-          if ((ws.emailReplies[ws.selectedEmail] || "").trim().length < 20) {
+          const curIdx = ws.selectedEmail;
+          const curThread = ws.emailThreads && ws.emailThreads[curIdx];
+          const replyTxt = (ws.emailReplies[curIdx] || "").trim();
+          if (replyTxt.length < 20) {
             window.SimetaDialog.alert({
               variant: "warning",
               icon: "edit",
@@ -2632,9 +2759,69 @@
             });
             return;
           }
-          ws.emailSentMap[ws.selectedEmail] = true;
+          if (!curThread || curThread.thinking) return;
+          const nowStr = new Date().toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" });
+          curThread.messages.push({ sender: "Anda", role: "user", time: nowStr, text: replyTxt, isHtml: false });
+          ws.emailReplies[curIdx] = "";
+          ws.emailSentMap[curIdx] = true;
+          curThread.thinking = true;
+          curThread.unread = false;
+          persistVoDraft(item);
           scheduleIncomingCall(3000, 12000);
           draw();
+
+          try {
+            let replyText = "";
+            let isResolved = false;
+            if (window.SimetaAI && typeof window.SimetaAI.generateStakeholderReply === "function") {
+              const res = await window.SimetaAI.generateStakeholderReply({
+                channel: "email",
+                partnerName: curThread.senderName,
+                partnerRole: curThread.role,
+                item,
+                history: curThread.messages,
+                userText: replyTxt,
+                currentTrust: curThread.trust || 50,
+                gradeId
+              });
+              replyText = res.text;
+              curThread.trust = res.trust;
+              isResolved = Boolean(res.resolved);
+            } else {
+              const userTurns = curThread.messages.filter((m) => m.role === "user").length;
+              isResolved = userTurns >= 2;
+              replyText = isResolved
+                ? `Yth. Bapak/Ibu,\n\nTerima kasih atas klarifikasi lengkapnya. Arahan, PIC, dan jadwal eksekusi sudah sangat jelas dan segera kami jalankan. Kasus ini kami nyatakan selesai.\n\nSalam,\n${curThread.senderName}`
+                : `Yth. Bapak/Ibu,\n\nTerima kasih atas balasan awal Anda. Mohon konfirmasi lebih lanjut mengenai PIC pelaksana, batas waktu penyelesaian (SLA), serta mitigasi risiko kepatuhan agar tim dapat langsung mengeksekusi.\n\nSalam,\n${curThread.senderName}`;
+            }
+            const repTime = new Date().toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" });
+            curThread.messages.push({ sender: curThread.senderName, role: "ai", time: repTime, text: replyText, isHtml: false });
+            curThread.status = isResolved ? "resolved" : "awaiting_reply";
+            curThread.unread = activeMod !== "email" || ws.selectedEmail !== curIdx;
+            if (window.SimetaUX && typeof window.SimetaUX.showToast === "function" && (activeMod !== "email" || ws.selectedEmail !== curIdx)) {
+              window.SimetaUX.showToast({
+                title: isResolved ? `✓ Email Selesai: ${curThread.senderName}` : `📩 Balasan Email Baru: ${curThread.senderName}`,
+                message: isResolved
+                  ? `Utas "${curThread.subject}" telah disepakati & selesai.`
+                  : `Ada pertanyaan lanjutan pada "${curThread.subject}" — mohon balas hingga kasus selesai.`,
+                variant: isResolved ? "success" : "warning"
+              });
+            }
+          } catch {
+            const repTime = new Date().toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" });
+            curThread.messages.push({
+              sender: curThread.senderName,
+              role: "ai",
+              time: repTime,
+              text: `Yth. Bapak/Ibu,\n\nTerima kasih atas arahannya. Mohon konfirmasi ulang target waktu dan langkah mitigasi risikonya agar tim dapat segera menutup permasalahan ini.\n\nSalam,\n${curThread.senderName}`,
+              isHtml: false
+            });
+            curThread.status = "awaiting_reply";
+          } finally {
+            curThread.thinking = false;
+            persistVoDraft(item);
+            if (activeMod !== "eval") draw();
+          }
         });
       }
 
@@ -2965,6 +3152,9 @@
           liveInterimBuffer = "";
           ws.callResponse = "";
         }
+        const threads = ws.emailThreads || [];
+        const emailsResolved = threads.filter((t) => t.status === "resolved").length;
+        const emailsAwaiting = threads.filter((t) => t.status === "awaiting_reply").length;
         const emailsSent = (ws.emailSentMap[0] ? 1 : 0) + (ws.emailSentMap[1] ? 1 : 0);
         const emailDrafts =
           (!ws.emailSentMap[0] && (ws.emailReplies[0] || "").trim().length >= 10 ? 1 : 0) +
@@ -2978,10 +3168,12 @@
         const checklist = [
           {
             label: "📧 Email",
-            status: emailsSent >= 2 ? "done" : emailsSent > 0 || emailDrafts > 0 ? "warn" : "pending",
+            status: threads.length && emailsResolved >= threads.length ? "done" : emailsSent > 0 || emailDrafts > 0 ? "warn" : "pending",
             detail:
-              emailsSent >= 2
-                ? "2/2 Email terkirim"
+              threads.length && emailsResolved >= threads.length
+                ? `${emailsResolved}/${threads.length} Utas Email selesai & tuntas`
+                : emailsAwaiting > 0
+                ? `${emailsResolved}/${threads.length} Selesai • ${emailsAwaiting} balasan stakeholder menunggu dijawab!`
                 : emailsSent > 0
                 ? `${emailsSent}/2 Terkirim${emailDrafts ? ` • ${emailDrafts} Draft` : ""}`
                 : emailDrafts > 0
@@ -3036,9 +3228,15 @@
     function renderEval(item) {
       const countWords = (s) => (s || "").trim().split(/\s+/).filter(Boolean).length;
 
-      // 1. Analisis Email Aktual
-      const e1 = (ws.emailReplies[0] || "").trim();
-      const e2 = (ws.emailReplies[1] || "").trim();
+      // 1. Analisis Email Aktual (gabungan seluruh putaran balasan di thread + draf belum terkirim)
+      const t0Msgs = ((ws.emailThreads && ws.emailThreads[0] && ws.emailThreads[0].messages) || [])
+        .filter((m) => m.role === "user")
+        .map((m) => m.text);
+      const t1Msgs = ((ws.emailThreads && ws.emailThreads[1] && ws.emailThreads[1].messages) || [])
+        .filter((m) => m.role === "user")
+        .map((m) => m.text);
+      const e1 = [...t0Msgs, (ws.emailReplies[0] || "").trim()].filter(Boolean).join(" ").trim();
+      const e2 = [...t1Msgs, (ws.emailReplies[1] || "").trim()].filter(Boolean).join(" ").trim();
       const emailTxt = `${e1} ${e2}`.trim();
       const email1Words = countWords(e1);
       const email2Words = countWords(e2);

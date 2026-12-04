@@ -690,13 +690,33 @@ ${ragContext}`;
     const shift = evaluateStakeholderShift(cleanedUserText, currentTrust);
     const { nextTrust, delta, mood, psy } = shift;
     const turnCount = (history || []).filter((m) => m.role === "user" || m.speaker === "Anda").length;
+    const allUserCombined = [
+      ...(history || []).filter((m) => m.role === "user" || m.speaker === "Anda").map((m) => m.text || ""),
+      cleanedUserText
+    ].join(" ");
+    const hasEmailDecision = /(putus|rekomendasi|setuju|tolak|tunda|prioritas|strategi|langkah|tindak lanjut|eskalasi|mitigasi|solusi)/i.test(allUserCombined);
+    const hasEmailGov = /(sop|sla|audit|kepatuhan|risiko|mitigasi|regulasi|ojk|validasi|verifikasi|kewenangan|governance|kontrol)/i.test(allUserCombined);
+    const hasEmailExec = /(pic|tim|divisi|pukul|jam|hari ini|besok|minggu|target|deadline|jadwal|timeline|h\+\d|\d+%)/i.test(allUserCombined);
+    const emailResolved =
+      channel === "email"
+        ? !psy.isSpam &&
+          ((turnCount <= 1 && nextTrust >= 82 && hasEmailDecision && hasEmailGov && hasEmailExec && psy.wordCount >= 55) ||
+            (turnCount === 2 && psy.wordCount >= 12 && (nextTrust >= 68 || (hasEmailDecision && (hasEmailGov || hasEmailExec)))) ||
+            (turnCount >= 3 && psy.wordCount >= 8))
+        : false;
 
     if (isLiveLlmReady()) {
       const replyLangRule =
         langProfile.code === "EN"
-          ? "Peserta berbicara dalam Bahasa Inggris penuh. Balaslah dalam Bahasa Inggris profesional yang hangat dan natural layaknya eksekutif di telepon/rapat (maksimal 2–3 kalimat, 25–48 kata, tanpa markdown)."
+          ? "Peserta berbicara dalam Bahasa Inggris penuh. Balaslah dalam Bahasa Inggris profesional yang hangat dan natural (maksimal 2–4 kalimat, tanpa markdown)."
           : channel === "call"
           ? "Ini adalah percakapan TELEPON LISAN sungguhan. Gunakan bahasa lisan percakapan kantor Indonesia yang hangat, akrab, dan natural seperti berbicara langsung di telepon (boleh memakai istilah korporat rapat yang natural seperti PIC, timeline, SLA, follow up). JANGAN pakai format daftar, tanda bintang, tanda kurung, titik dua, atau garis miring seperti 'Bapak/Ibu' — tulis 'Bapak atau Ibu'. Gunakan kalimat pendek berjeda koma agar terdengar persis seperti manusia saat dibacakan suara (maksimal 2–3 kalimat, 25–48 kata)."
+          : channel === "email"
+          ? `Ini adalah balasan EMAIL KORPORAT resmi di Virtual Office. Gunakan salam pembuka singkat ("Yth. Bapak/Ibu,") dan penutup singkat ("Salam, ${partnerName}"). Tulis 3–5 kalimat ringkas (45–90 kata), tanpa markdown. ${
+              emailResolved
+                ? "STATUS KASUS: SELESAI & DISEPAKATI. Seluruh poin penting sudah terjawab. Konfirmasikan bahwa arahan, mitigasi, dan jadwal sudah sangat jelas, nyatakan tim siap mengeksekusi segera, dan tutup utas email ini secara positif."
+                : "STATUS KASUS: MASIH PERLU KLARIFIKASI LANJUTAN. Apresiasi poin yang sudah disampaikan peserta, lalu ajukan 1–2 pertanyaan lanjutan / keberatan realistis yang masih menggantung (misalnya kejelasan PIC, batas waktu SLA, dampak klien, atau mitigasi risiko SOP/audit) sehingga peserta perlu membalas email ini lagi untuk menuntaskan kasus."
+            }`
           : "Ini adalah percakapan CHAT kerja internal (seperti Teams/Slack). Jawab natural, realistis, langsung menanggapi argumen/angka yang baru disampaikan peserta, maksimal 2–4 kalimat (35–65 kata).";
 
       const systemPrompt = `Anda sedang melakukan role-play Assessment Center sebagai "${partnerName}" (${partnerRole}) dalam skenario "${item ? item.title : "Operasional Perusahaan"}".
@@ -734,6 +754,7 @@ INSTRUKSI ROLE-PLAY ASESMEN:
           trust: nextTrust,
           delta,
           mood,
+          resolved: emailResolved,
           mode: "llm",
           engine: res.engine,
           latencyMs: res.latencyMs
@@ -757,6 +778,16 @@ INSTRUKSI ROLE-PLAY ASESMEN:
         channel === "call"
           ? "Mohon maaf Pak/Bu, situasi di lapangan sedang sangat genting dan kami butuh kepastian tata kelola yang aman. Jika kita abaikan prosedurnya, siapa yang akan menanggung risiko temuan audit nanti?"
           : "Pak/Bu, mohon pertimbangannya—jika langkah tersebut diambil tanpa kontrol risiko dan koordinasi, kami khawatir akan memicu eskalasi audit maupun keluhan mitra. Apa opsi jalan tengah yang lebih aman?";
+    } else if (channel === "email") {
+      if (emailResolved) {
+        reply = `Yth. Bapak/Ibu,\n\nTerima kasih atas konfirmasi dan arahan detail yang disampaikan${quotedMetric}${quotedDeadline}${quotedPic}. Seluruh langkah keputusan, pengamanan SOP/risiko, serta jadwal tindak lanjutnya kini sudah sangat jelas bagi kami. Tim kami segera mengeksekusi sesuai kesepakatan dan melaporkan progres berkala. Kasus ini kami catat selesai untuk ditindaklanjuti.\n\nSalam,\n${partnerName}`;
+      } else if (!hasEmailGov) {
+        reply = `Yth. Bapak/Ibu,\n\nTerima kasih atas respons awal terkait arahan${quotedMetric}. Sebelum tim mengeksekusi di lapangan, mohon klarifikasi lebih lanjut mengenai kontrol kepatuhan SOP, batas kewenangan, serta mitigasi risiko audit jika keputusan ini diterapkan. Mohon balasan Bapak/Ibu agar kami dapat segera menutup isu ini.\n\nSalam,\n${partnerName}`;
+      } else if (!hasEmailExec) {
+        reply = `Yth. Bapak/Ibu,\n\nKami memahami prinsip kehati-hatian dan arahan kebijakan yang Bapak/Ibu tetapkan${quotedMetric}. Agar tidak menimbulkan hambatan layanan di lapangan, mohon ditegaskan siapa PIC utama pelaksana, target angka/SLA, serta batas waktu penyelesaian tahap pertamanya.\n\nSalam,\n${partnerName}`;
+      } else {
+        reply = `Yth. Bapak/Ibu,\n\nArahan awal Bapak/Ibu${quotedMetric}${quotedDeadline} sudah kami terima. Masih ada satu kekhawatiran dari pihak terdampak terkait dampak transisi dan mekanisme eskalasi jika muncul kendala di luar rencana. Mohon konfirmasi langkah antisipasi dan komunikasinya agar tim dapat langsung bergerak.\n\nSalam,\n${partnerName}`;
+      }
     } else if (turnCount <= 1) {
       if (psy.signals.governance > 0 && psy.signals.execution === 0) {
         reply = `Baik Pak/Bu, saya sangat menghargai ketegasan Bapak/Ibu menjaga kepatuhan${quotedMetric}. Namun agar operasional di lapangan tidak tertahan terlalu lama, siapa PIC utamanya dan kapan batas waktu penyelesaian tahap pertamanya?`;
@@ -786,6 +817,7 @@ INSTRUKSI ROLE-PLAY ASESMEN:
       trust: nextTrust,
       delta,
       mood,
+      resolved: emailResolved,
       mode: "hybrid",
       engine: "Dynamic Stakeholder Psychology Engine",
       latencyMs: latency
