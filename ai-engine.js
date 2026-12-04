@@ -147,6 +147,153 @@
     }
   ];
 
+  // 11 Kompetensi BOD-3 & BOD-4 (In-Basket Assessment Penuh — Sesuai Matriks Evaluasi Resmi)
+  const FULL_BOD_COMPETENCIES = [
+    {
+      id: "digital_savvy",
+      name: "Digital Savvy",
+      shortName: "Digital Savvy",
+      ifgDomain: "System & Data Rigor",
+      anchors: {
+        1: "Mengabaikan anomali sistem/data digital atau membiarkan penggunaan file lokal/template lama.",
+        2: "Menyadari gangguan sistem namun hanya meminta perbaikan umum tanpa kontrol validitas data.",
+        3: "Mengidentifikasi kendala sistem/platform (ERP/sinkronisasi/visibilitas) dan mengarahkan pemulihan dasar.",
+        4: "Memastikan integritas data terpusat, mencegah rekayasa data riil, serta mengarahkan pemanfaatan teknologi cloud/pilot terukur.",
+        5: "Memimpin transformasi digital operasional secara menyeluruh: audit data real-time, integrasi sistem lintas unit, dan tata kelola IT/QA ketat."
+      }
+    },
+    {
+      id: "business_awareness",
+      name: "Business Awareness",
+      shortName: "Business Awareness",
+      ifgDomain: "Commercial & Market Insight",
+      anchors: {
+        1: "Keputusan mengabaikan kapasitas produksi, kontrak B2B, atau dampak finansial jangka menengah.",
+        2: "Menyebut aspek bisnis secara umum tanpa menimbang prioritas klien berbayar vs proyek pro-bono/sponsorship.",
+        3: "Mempertimbangkan dampak komersial dan reputasi dalam memilih opsi proyek atau merespon permintaan eksternal.",
+        4: "Menjaga keseimbangan profitabilitas, prioritas kontrak B2B, penetrasi pasar berkelanjutan, dan efisiensi biaya secara presisi.",
+        5: "Menunjukkan ketajaman bisnis eksekutif: mengoptimalkan portofolio produk, melindungi margin, dan menciptakan nilai strategis lintas lini."
+      }
+    },
+    {
+      id: "building_partnerships",
+      name: "Building Partnerships",
+      shortName: "Partnerships",
+      ifgDomain: "Cross-Functional Alignment",
+      anchors: {
+        1: "Bekerja dalam silo tanpa melibatkan lintas divisi (IT, QA, HR, Logistik, Eksternal).",
+        2: "Melibatkan pihak terkait secara terbatas tanpa kejelasan pembagian peran atau sinkronisasi jadwal.",
+        3: "Berkoordinasi dengan rekan internal dan eksternal secara konstruktif untuk menyelesaikan isu.",
+        4: "Membangun kolaborasi lintas fungsi & tokoh masyarakat/mitra dengan komunikasi paralel yang efektif meski ada kendala teknis.",
+        5: "Mengorkestrasi sinergi lintas divisi dan mitra eksternal secara mulus untuk mengubah tekanan krisis menjadi komitmen bersama."
+      }
+    },
+    {
+      id: "continuous_improvement",
+      name: "Continuous Improvement",
+      shortName: "Cont. Improvement",
+      ifgDomain: "Process & Innovation",
+      anchors: {
+        1: "Hanya memadamkan api sesaat tanpa memperbaiki SOP atau akar masalah operasional.",
+        2: "Mengusulkan perbaikan umum namun belum menyentuh mekanisme evaluasi atau pencegahan berulang.",
+        3: "Menetapkan langkah perbaikan proses (pelaporan berkala, pilot teknologi, atau evaluasi program).",
+        4: "Merancang evaluasi terstruktur, mendorong pilot inovasi terukur (waste/efisiensi energi), dan menutup celah SOP secara sistematis.",
+        5: "Membangun budaya perbaikan berkelanjutan: audit berkala, KPI pembelajaran, dan adopsi inovasi berbasis bukti ROI."
+      }
+    },
+    {
+      id: "adaptability",
+      name: "Adaptability",
+      shortName: "Adaptability",
+      ifgDomain: "Agility Under Constraints",
+      anchors: {
+        1: "Terhambat oleh kendala teknis (misal fitur CC rusak) atau perubahan situasi mendadak tanpa solusi alternatif.",
+        2: "Menyesuaikan diri secara lambat dan masih menunggu arahan saat menghadapi hambatan sistem/tekanan.",
+        3: "Tetap berjalan menghadapi perubahan prioritas dan kendala teknis dengan penyesuaian dasar.",
+        4: "Sigap mencari jalur alternatif (email terpisah/paralel saat CC rusak, pengiriman 2 tahap) dan menjaga ketenangan tim.",
+        5: "Sangat tangkas di bawah tekanan kompleks: memutar strategi seketika tanpa mengorbankan akurasi, kepatuhan, maupun tenggat."
+      }
+    },
+    {
+      id: "analysis_judgment",
+      name: "Analysis & Judgment",
+      shortName: "Analysis & Judgment",
+      ifgDomain: "Evidence-Based Decision",
+      anchors: {
+        1: "Keputusan tidak didukung angka kasus, verifikasi lapangan, atau perbandingan opsi yang objektif.",
+        2: "Mengutip sebagian fakta namun belum membandingkan risiko-manfaat antar opsi secara seimbang.",
+        3: "Menganalisis akar masalah dan membandingkan alternatif sebelum menetapkan keputusan utama.",
+        4: "Menguji validitas data (kapasitas, stok, keterlambatan, risiko B2B) untuk menghasilkan rekomendasi tegas dan terukur.",
+        5: "Analisis tajam dan berimbang lintas kasus: menyintesis fakta kuantitatif, risiko tersembunyi, dan konsekuensi strategis."
+      }
+    },
+    {
+      id: "managing_work",
+      name: "Managing Work",
+      shortName: "Managing Work",
+      ifgDomain: "Eisenhower Prioritization",
+      anchors: {
+        1: "Tidak membedakan urgensi (Kuadran I–IV); tugas kritis tertunda atau dokumen rencana kerja kosong.",
+        2: "Menangani sebagian tugas tanpa urutan prioritas Matriks Eisenhower, PIC, atau jadwal yang jelas.",
+        3: "Menyusun prioritas kerja dan mengisi rencana aksi dengan pembagian PIC serta tenggat dasar.",
+        4: "Disiplin menerapkan Matriks Eisenhower (Do First Kuadran I, Schedule Kuadran II, Quick Response III, Later IV) dan menuntaskan formulir.",
+        5: "Manajemen kerja berkelas eksekutif: seluruh 6 kasus email, 4 chat, panggilan, dan 2 template selesai terstruktur dengan kontrol SLA ketat."
+      }
+    },
+    {
+      id: "coaching",
+      name: "Coaching",
+      shortName: "Coaching",
+      ifgDomain: "GROW & People Growth",
+      anchors: {
+        1: "Mengabaikan kebutuhan coaching bawahan atau hanya memberi kritik tanpa solusi pengembangan.",
+        2: "Memberi nasihat singkat satu arah tanpa menggali akar kendala maupun mengapresiasi capaian tim.",
+        3: "Melakukan sesi komunikasi yang suportif dan menyampaikan area perbaikan kepada tim/bawahan.",
+        4: "Menerapkan metode GROW (Goal, Reality, Options, Will): mengapresiasi kekuatan, menggali kendala komunikasi/keberagaman, dan mengunci komitmen.",
+        5: "Coaching transformasional: memberdayakan bawahan merumuskan opsi nyata, menyediakan dukungan pelatihan/one-on-one, dan memantau progres."
+      }
+    },
+    {
+      id: "customer_orientation",
+      name: "Customer Orientation",
+      shortName: "Customer Focus",
+      ifgDomain: "Service Recovery & SLA",
+      anchors: {
+        1: "Mengabaikan komplain mitra/pelanggan atau tidak memberikan kepastian jadwal pemulihan layanan.",
+        2: "Merespon komplain secara normatif tanpa rencana pemulihan SLA maupun komunikasi berkala.",
+        3: "Menjaga kesopanan layanan dan menyampaikan rencana pengiriman/pemulihan kepada pelanggan.",
+        4: "Proaktif memulihkan kepercayaan pelanggan dengan jadwal pengiriman bertahap yang realistis, update berkala, dan perlindungan kuota kontrak.",
+        5: "Menjadikan kepuasan & retensi pelanggan sebagai kompas utama: pemulihan krisis cepat, transparan, dan berstandar SLA tinggi."
+      }
+    },
+    {
+      id: "valuing_differences",
+      name: "Valuing Differences",
+      shortName: "Valuing Differences",
+      ifgDomain: "Inclusive Leadership",
+      anchors: {
+        1: "Tidak peka terhadap perbedaan latar belakang, gaya komunikasi, atau aspirasi komunitas lokal/tim.",
+        2: "Menyebut aspek keberagaman/komunitas secara sepintas tanpa langkah inklusif yang konkret.",
+        3: "Menghargai perspektif anggota tim yang beragam maupun masukan tokoh masyarakat lokal.",
+        4: "Mendorong dialog terbuka (one-on-one inklusif, pelibatan tokoh adat/masyarakat) untuk menjembatani perbedaan perspektif tim.",
+        5: "Menjadikan keberagaman tim & kearifan lokal sebagai kekuatan kolaborasi dan kualitas keputusan bisnis."
+      }
+    },
+    {
+      id: "work_standards",
+      name: "Work Standards",
+      shortName: "Work Standards",
+      ifgDomain: "Integrity & Quality",
+      anchors: {
+        1: "Mengizinkan jalan pintas/rekayasa data atau mengabaikan standar mutu, HSE, dan tenggat pelaporan.",
+        2: "Menyinggung standar kerja namun belum menegakkan kepatuhan SOP atau validitas data secara tegas.",
+        3: "Menegakkan kepatuhan standar kerja, keselamatan (HSE), dan ketepatan waktu pelaporan.",
+        4: "Menolak tegas rekayasa data riil, menegakkan SOP/HSE, serta memastikan standar mutu di setiap kanal komunikasi dan dokumen.",
+        5: "Menjadi penjaga integritas dan standar kerja unggul: zero tolerance terhadap manipulasi data, kepatuhan penuh, dan dokumentasi presisi."
+      }
+    }
+  ];
+
   // Grounded Knowledge Base for RAG (AMBOJA 10-Page Simulation Booklet + Credit Insurance / IFG Domain)
   const RAG_CORPUS = [
     {
@@ -1165,10 +1312,19 @@ Kembalikan STRICT JSON sesuai skema berikut (Bahasa Indonesia profesional):
   }
 
   function buildHybridBarsAssessment({ item, ws, gradeId }) {
-    const e1 = (ws.emailReplies && ws.emailReplies[0] ? ws.emailReplies[0] : "").trim();
-    const e2 = (ws.emailReplies && ws.emailReplies[1] ? ws.emailReplies[1] : "").trim();
-    const emailTxt = `${e1} ${e2}`.trim();
-    const emailsSentCount = (ws.emailSentMap && ws.emailSentMap[0] ? 1 : 0) + (ws.emailSentMap && ws.emailSentMap[1] ? 1 : 0);
+    const threads = Array.isArray(ws.emailThreads) ? ws.emailThreads : [];
+    const totalEmails = Math.max(2, threads.length);
+    const perEmailTexts = threads.length
+      ? threads.map((t, ti) => {
+          const msgs = (t.messages || []).filter((m) => m.role === "user").map((m) => m.text);
+          const draft = ((ws.emailReplies && ws.emailReplies[ti]) || "").trim();
+          return [...msgs, draft].filter(Boolean).join(" ").trim();
+        })
+      : [(ws.emailReplies && ws.emailReplies[0] ? ws.emailReplies[0] : "").trim(), (ws.emailReplies && ws.emailReplies[1] ? ws.emailReplies[1] : "").trim()];
+    const emailTxt = perEmailTexts.filter(Boolean).join(" ").trim();
+    const emailsSentCount = threads.length
+      ? threads.filter((_, ti) => ws.emailSentMap && ws.emailSentMap[ti]).length
+      : (ws.emailSentMap && ws.emailSentMap[0] ? 1 : 0) + (ws.emailSentMap && ws.emailSentMap[1] ? 1 : 0);
 
     const userChatMsgs = (ws.contacts || []).flatMap((c) => c.messages.filter((m) => m.role === "user").map((m) => m.text));
     const chatTxt = userChatMsgs.join(" ").trim();
@@ -1181,8 +1337,10 @@ Kembalikan STRICT JSON sesuai skema berikut (Bahasa Indonesia profesional):
     const secExec = (ws.docExecSummary || "").trim();
     const secAnal = (ws.docAnalysis || "").trim();
     const secPlan = (ws.docActionPlan || "").trim();
-    const docTxt = `${secExec} ${secAnal} ${secPlan}`.trim();
-    const docParts = [secExec, secAnal, secPlan].filter((s) => s.length >= 15).length;
+    const formFilledEntries = Object.values(ws.formValues || {}).filter((v) => String(v || "").trim().length >= 3);
+    const formTxt = formFilledEntries.join(" ").trim();
+    const docTxt = `${secExec} ${secAnal} ${secPlan} ${formTxt}`.trim();
+    const docParts = [secExec, secAnal, secPlan].filter((s) => s.length >= 15).length + (formFilledEntries.length >= 8 ? 3 : formFilledEntries.length >= 4 ? 2 : formFilledEntries.length >= 1 ? 1 : 0);
 
     const emailPsy = analyzePsycholinguistics(emailTxt);
     const chatPsy = analyzePsycholinguistics(chatTxt);
@@ -1207,34 +1365,37 @@ Kembalikan STRICT JSON sesuai skema berikut (Bahasa Indonesia profesional):
       return Math.min(5.0, Math.max(1.0, +v.toFixed(1)));
     };
 
+    const emailRatio = emailsSentCount / Math.max(1, totalEmails);
+    const chatRatio = chatContactsReplied / Math.max(1, (ws.contacts || []).length || 2);
+
     const sDecision = clampBars(
       1.2 +
-        (emailsSentCount === 2 ? 1.1 : emailsSentCount === 1 ? 0.6 : 0.1) +
+        (emailRatio >= 1 ? 1.1 : emailRatio >= 0.5 ? 0.6 : emailRatio > 0 ? 0.35 : 0.1) +
         Math.min(1.1, allPsy.signals.decisiveness * 0.28) +
         Math.min(0.8, allPsy.signals.governance * 0.22) +
-        (secExec.length >= 25 ? 0.6 : 0) +
+        (secExec.length >= 25 || formFilledEntries.length >= 5 ? 0.6 : 0) +
         (kwRatio >= 0.45 ? 0.3 : 0)
     );
 
     const sAcumen = clampBars(
       1.1 +
         Math.min(1.4, allPsy.entities.metrics.length * 0.38) +
-        (secAnal.length >= 30 ? 0.9 : secAnal.length >= 15 ? 0.5 : 0) +
+        (secAnal.length >= 30 || formFilledEntries.length >= 6 ? 0.9 : secAnal.length >= 15 || formFilledEntries.length >= 2 ? 0.5 : 0) +
         Math.min(1.0, kwRatio * 1.6) +
         ((ws.openedFilesSet ? Object.keys(ws.openedFilesSet).length : 1) >= 2 ? 0.5 : 0.1)
     );
 
     const sExecution = clampBars(
       1.1 +
-        (emailsSentCount === 2 ? 0.8 : emailsSentCount === 1 ? 0.4 : 0) +
-        (docParts * 0.42) +
+        (emailRatio >= 1 ? 0.8 : emailRatio >= 0.5 ? 0.45 : emailRatio > 0 ? 0.25 : 0) +
+        Math.min(1.25, docParts * 0.42) +
         Math.min(0.9, allPsy.signals.execution * 0.25 + allPsy.entities.deadlines.length * 0.25) +
         Math.min(0.9, allPsy.signals.governance * 0.25)
     );
 
     const sPartnerships = clampBars(
       1.2 +
-        (chatContactsReplied >= (ws.contacts || []).length && chatContactsReplied > 0 ? 1.2 : chatContactsReplied > 0 ? 0.6 : 0) +
+        (chatRatio >= 1 && chatContactsReplied > 0 ? 1.2 : chatContactsReplied > 0 ? 0.65 : 0) +
         Math.min(1.0, allPsy.signals.empathy * 0.32) +
         (overallTrust >= 72 ? 1.0 : overallTrust >= 58 ? 0.6 : overallTrust >= 45 ? 0.2 : -0.3) +
         (ws.chatFirstReplySec !== null && ws.chatFirstReplySec <= 180 ? 0.5 : 0.1)
@@ -1257,18 +1418,33 @@ Kembalikan STRICT JSON sesuai skema berikut (Bahasa Indonesia profesional):
         (docPsy.wordCount >= 40 ? 0.8 : docPsy.wordCount >= 18 ? 0.4 : 0)
     );
 
-    const scoreMap = {
-      decision_making: sDecision,
-      business_acumen: sAcumen,
-      driving_execution: sExecution,
-      partnerships: sPartnerships,
-      coaching_leadership: sCoaching,
-      exec_communication: sComm
-    };
+    const scoreMap = item && item.isFullInBasket
+      ? {
+          digital_savvy: clampBars(0.5 * sAcumen + 0.5 * sExecution + (/sync|cloud|platform|sistem|data|it|qa|erp|iot|rekayasa/i.test(allTxt) ? 0.35 : -0.2)),
+          business_awareness: clampBars(0.6 * sAcumen + 0.4 * sDecision + (kwRatio >= 0.35 ? 0.3 : 0)),
+          building_partnerships: sPartnerships,
+          continuous_improvement: clampBars(0.5 * sExecution + 0.5 * sAcumen + (/evaluasi|pilot|sop|perbaikan|survei|fgd/i.test(allTxt) ? 0.3 : 0)),
+          adaptability: clampBars(0.5 * sDecision + 0.5 * sComm + (/terpisah|paralel|cc|tahap|alternatif|kendala/i.test(allTxt) ? 0.3 : 0)),
+          analysis_judgment: clampBars(0.5 * sDecision + 0.5 * sAcumen),
+          managing_work: clampBars(0.55 * sExecution + 0.45 * sDecision + (formFilledEntries.length >= 6 ? 0.3 : 0)),
+          coaching: clampBars(0.65 * sCoaching + 0.35 * sComm + (/grow|goal|reality|options|will|coaching|one-on-one|apresiasi/i.test(allTxt) ? 0.35 : 0)),
+          customer_orientation: clampBars(0.5 * sPartnerships + 0.5 * sDecision + (/sla|kirim|jadwal|pelanggan|update|3 jam|b2b/i.test(allTxt) ? 0.3 : 0)),
+          valuing_differences: clampBars(0.55 * sPartnerships + 0.45 * sCoaching + (/tokoh|masyarakat|komunitas|keberagaman|inklusif|litha|alina|rara/i.test(allTxt) ? 0.3 : 0)),
+          work_standards: clampBars(0.55 * sExecution + 0.45 * sDecision + (/sop|hse|audit|rekayasa|valid|standar|mutu/i.test(allTxt) ? 0.35 : 0))
+        }
+      : {
+          decision_making: sDecision,
+          business_acumen: sAcumen,
+          driving_execution: sExecution,
+          partnerships: sPartnerships,
+          coaching_leadership: sCoaching,
+          exec_communication: sComm
+        };
 
     const targetBench = gradeId === "BOD-3" ? 4.0 : gradeId === "BOD-4" ? 3.6 : 3.2;
+    const activeMatrix = item && item.isFullInBasket ? FULL_BOD_COMPETENCIES : BARS_COMPETENCIES;
 
-    const competencies = BARS_COMPETENCIES.map((c) => {
+    const competencies = activeMatrix.map((c) => {
       const val = scoreMap[c.id];
       const anchorLevel = Math.min(5, Math.max(1, Math.round(val)));
       let quote = null;

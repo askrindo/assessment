@@ -3074,3 +3074,86 @@ body.exam-focus-mode #btnMobileMenu {
     gap: 8px;
   }
 }
+
+/* Full In-Basket: Matriks Eisenhower & Interactive 2-Template Forms */
+.eisenhower-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.eisenhower-pill.q1 {
+  background: #fee2e2;
+  color: #991b1b;
+  border: 1px solid #fecaca;
+}
+.eisenhower-pill.q2 {
+  background: #dbeafe;
+  color: #1e40af;
+  border: 1px solid #bfdbfe;
+}
+.eisenhower-pill.q3 {
+  background: #fef3c7;
+  color: #92400e;
+  border: 1px solid #fde68a;
+}
+.eisenhower-pill.q4 {
+  background: #f1f5f9;
+  color: #475569;
+  border: 1px solid #cbd5e1;
+}
+
+.vo-tpl-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.vo-form-section {
+  margin-bottom: 16px;
+}
+.vo-form-sec-title {
+  margin: 0 0 8px;
+  font-size: 13.5px;
+  font-weight: 800;
+  color: var(--primary);
+}
+.vo-form-table th {
+  font-size: 12px;
+  background: #f8fafc;
+}
+.vo-form-table td {
+  vertical-align: top;
+  font-size: 12.5px;
+}
+.vo-form-input {
+  width: 100%;
+  min-height: 62px;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font-family: inherit;
+  font-size: 12.5px;
+  line-height: 1.45;
+  resize: vertical;
+  background: #ffffff;
+  color: #0f172a;
+}
+.vo-form-input:focus {
+  outline: none;
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px rgba(0, 43, 73, 0.12);
+}
+[data-theme="dark"] .vo-form-table th {
+  background: rgba(255, 255, 255, 0.06);
+}
+[data-theme="dark"] .vo-form-input {
+  background: rgba(15, 23, 42, 0.8);
+  color: #e2e8f0;
+  border-color: rgba(255, 255, 255, 0.15);
+}

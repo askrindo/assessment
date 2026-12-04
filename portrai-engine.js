@@ -86,6 +86,8 @@
           docAnalysis: ws.docAnalysis || "",
           docActionPlan: ws.docActionPlan || "",
           docSavedAt: ws.docSavedAt || null,
+          formValues: ws.formValues || {},
+          selectedTemplateIdx: ws.selectedTemplateIdx || 0,
           callTranscript: ws.callTranscript || [],
           callTrust: ws.callTrust,
           callMood: ws.callMood,
@@ -163,6 +165,8 @@
       if (typeof d.docAnalysis === "string") fresh.docAnalysis = d.docAnalysis;
       if (typeof d.docActionPlan === "string") fresh.docActionPlan = d.docActionPlan;
       fresh.docSavedAt = d.docSavedAt || null;
+      if (d.formValues && typeof d.formValues === "object") fresh.formValues = { ...d.formValues };
+      if (typeof d.selectedTemplateIdx === "number") fresh.selectedTemplateIdx = d.selectedTemplateIdx;
       if (Array.isArray(d.callTranscript) && d.callTranscript.length) fresh.callTranscript = d.callTranscript;
       if (d.callTrust != null) fresh.callTrust = d.callTrust;
       if (d.callMood) fresh.callMood = d.callMood;
@@ -254,9 +258,10 @@
         : 1;
       const emailDone = threads.length ? unresolvedEmailCount === 0 : ws.emailSentMap[0] || ws.emailReplies[0].trim().length >= 25;
       const totalUserChats = ws.contacts.reduce((acc, c) => acc + c.messages.filter((m) => m.role === "user").length, 0);
-      const chatDone = totalUserChats >= 2;
+      const chatDone = ws.contacts.length > 2 ? ws.contacts.every((c) => c.messages.some((m) => m.role === "user")) : totalUserChats >= 2;
       const callDone = ws.callTranscript.filter((t) => t.speaker === "Anda").length >= 1 || ws.callResponse.trim().length >= 20;
-      const docDone = (ws.docExecSummary + ws.docAnalysis + ws.docActionPlan).trim().length >= 30;
+      const formFilledCount = Object.values(ws.formValues || {}).filter((v) => String(v || "").trim().length >= 3).length;
+      const docDone = (ws.docExecSummary + ws.docAnalysis + ws.docActionPlan).trim().length >= 30 || formFilledCount >= 6;
       return { emailDone, unresolvedEmailCount, chatDone, callDone, docDone };
     }
 
@@ -1375,86 +1380,151 @@
     function createWorkspace(item) {
       const persona = getCallPartnerPersona(item);
       const openingSpeech = buildHumanCallOpening(item);
-      const primaryFrom = item.email.from || "Stakeholder Utama <stakeholder@perusahaan.co.id>";
-      const primarySenderName = primaryFrom.split("<")[0].trim() || "Stakeholder Utama";
+      const hasMultiEmails = Array.isArray(item.emails) && item.emails.length > 0;
+      const hasMultiChats = Array.isArray(item.chats) && item.chats.length > 0;
+      const hasFormTemplates = Array.isArray(item.formTemplates) && item.formTemplates.length > 0;
+
+      const emailThreads = hasMultiEmails
+        ? item.emails.map((em, ei) => {
+            const fromStr = em.from || "Stakeholder <stakeholder@perusahaan.co.id>";
+            const senderName = em.senderName || fromStr.split("<")[0].trim() || "Stakeholder";
+            return {
+              id: ei,
+              caseCode: em.caseCode || `Case ${ei + 1}`,
+              quadrant: em.quadrant || "",
+              quadrantType: em.quadrantType || "q2",
+              noCcNotice: Boolean(em.noCcNotice),
+              from: fromStr,
+              senderName,
+              role: em.role || "Stakeholder",
+              subject: em.subject || item.title,
+              time: em.time || "09:00 AM",
+              status: "open",
+              trust: typeof em.trust === "number" ? em.trust : 50,
+              unread: true,
+              thinking: false,
+              messages: [
+                {
+                  sender: senderName,
+                  role: "ai",
+                  time: em.time || "09:00 AM",
+                  text: em.body || "",
+                  isHtml: true
+                }
+              ]
+            };
+          })
+        : (() => {
+            const primaryFrom = (item.email && item.email.from) || "Stakeholder Utama <stakeholder@perusahaan.co.id>";
+            const primarySenderName = primaryFrom.split("<")[0].trim() || "Stakeholder Utama";
+            return [
+              {
+                id: 0,
+                from: primaryFrom,
+                senderName: primarySenderName,
+                role: "Stakeholder Utama (Email)",
+                subject: item.email.subject,
+                time: "09:15 AM",
+                status: "open", // open | awaiting_reply | resolved
+                trust: 48,
+                unread: true,
+                thinking: false,
+                messages: [
+                  {
+                    sender: primarySenderName,
+                    role: "ai",
+                    time: "09:15 AM",
+                    text: item.email.body,
+                    isHtml: true
+                  }
+                ]
+              },
+              {
+                id: 1,
+                from: "Divisi Kepatuhan & Tata Kelola <compliance@perusahaan.co.id>",
+                senderName: "Divisi Kepatuhan & Tata Kelola",
+                role: "Compliance & Tata Kelola",
+                subject: "Konfirmasi Kepatuhan SOP & Laporan Mitigasi Risiko",
+                time: "09:30 AM",
+                status: "open",
+                trust: 52,
+                unread: true,
+                thinking: false,
+                messages: [
+                  {
+                    sender: "Divisi Kepatuhan & Tata Kelola",
+                    role: "ai",
+                    time: "09:30 AM",
+                    text: `<p>Yth. Pimpinan Unit,<br/>Mohon konfirmasi singkat langkah kontrol kepatuhan dan batas kewenangan yang Anda terapkan pada kasus "${item.title}" agar dapat kami catat dalam laporan tata kelola mingguan.</p>`,
+                    isHtml: true
+                  }
+                ]
+              }
+            ];
+          })();
+
+      const emailReplies = {};
+      const emailSentMap = {};
+      emailThreads.forEach((_, ei) => {
+        emailReplies[ei] = "";
+        emailSentMap[ei] = false;
+      });
+
+      const contacts = hasMultiChats
+        ? item.chats.map((ch) => ({
+            name: ch.partnerName,
+            role: ch.role || "Stakeholder",
+            quadrant: ch.quadrant || "",
+            quadrantType: ch.quadrantType || "q3",
+            keywords: ch.keywords || [],
+            messages: [{ sender: ch.partnerName, role: "ai", text: ch.opening || "" }],
+            turn: 0,
+            trust: typeof ch.trust === "number" ? ch.trust : 50,
+            mood: ch.mood || { code: "kritis", label: "🤔 Menunggu Arahan", color: "#d97706" },
+            typing: false
+          }))
+        : [
+            {
+              name: item.chat.partnerName,
+              role: "Stakeholder Utama",
+              messages: [{ sender: item.chat.partnerName, role: "ai", text: item.chat.opening }],
+              turn: 0,
+              trust: 46,
+              mood: { code: "kritis", label: "😠 Menekan / Mendesak", color: "#dc2626" },
+              typing: false
+            },
+            {
+              name: "Grup Koordinasi Internal",
+              role: "Tim Operasional & Risiko",
+              messages: [
+                {
+                  sender: "Koordinator Tim",
+                  role: "ai",
+                  text: `Halo Pak/Bu, kami sudah membaca arahan awal terkait "${item.title}". Apa langkah prioritas yang harus tim kami eksekusi hari ini?`
+                }
+              ],
+              turn: 0,
+              trust: 56,
+              mood: { code: "kritis", label: "🤔 Menunggu Arahan", color: "#d97706" },
+              typing: false
+            }
+          ];
+
+      const chatDrafts = {};
+      contacts.forEach((_, ci) => {
+        chatDrafts[ci] = "";
+      });
+
       return {
         emailTab: "inbox", // inbox | draft
         selectedEmail: 0,
-        emailReplies: { 0: "", 1: "" },
-        emailSentMap: { 0: false, 1: false },
-        emailThreads: [
-          {
-            id: 0,
-            from: primaryFrom,
-            senderName: primarySenderName,
-            role: "Stakeholder Utama (Email)",
-            subject: item.email.subject,
-            time: "09:15 AM",
-            status: "open", // open | awaiting_reply | resolved
-            trust: 48,
-            unread: true,
-            thinking: false,
-            messages: [
-              {
-                sender: primarySenderName,
-                role: "ai",
-                time: "09:15 AM",
-                text: item.email.body,
-                isHtml: true
-              }
-            ]
-          },
-          {
-            id: 1,
-            from: "Divisi Kepatuhan & Tata Kelola <compliance@perusahaan.co.id>",
-            senderName: "Divisi Kepatuhan & Tata Kelola",
-            role: "Compliance & Tata Kelola",
-            subject: "Konfirmasi Kepatuhan SOP & Laporan Mitigasi Risiko",
-            time: "09:30 AM",
-            status: "open",
-            trust: 52,
-            unread: true,
-            thinking: false,
-            messages: [
-              {
-                sender: "Divisi Kepatuhan & Tata Kelola",
-                role: "ai",
-                time: "09:30 AM",
-                text: `<p>Yth. Pimpinan Unit,<br/>Mohon konfirmasi singkat langkah kontrol kepatuhan dan batas kewenangan yang Anda terapkan pada kasus "${item.title}" agar dapat kami catat dalam laporan tata kelola mingguan.</p>`,
-                isHtml: true
-              }
-            ]
-          }
-        ],
+        emailReplies,
+        emailSentMap,
+        emailThreads,
         activeContact: 0,
-        chatDrafts: { 0: "", 1: "" },
+        chatDrafts,
         aiDraft: "",
-        contacts: [
-          {
-            name: item.chat.partnerName,
-            role: "Stakeholder Utama",
-            messages: [{ sender: item.chat.partnerName, role: "ai", text: item.chat.opening }],
-            turn: 0,
-            trust: 46,
-            mood: { code: "kritis", label: "😠 Menekan / Mendesak", color: "#dc2626" },
-            typing: false
-          },
-          {
-            name: "Grup Koordinasi Internal",
-            role: "Tim Operasional & Risiko",
-            messages: [
-              {
-                sender: "Koordinator Tim",
-                role: "ai",
-                text: `Halo Pak/Bu, kami sudah membaca arahan awal terkait "${item.title}". Apa langkah prioritas yang harus tim kami eksekusi hari ini?`
-              }
-            ],
-            turn: 0,
-            trust: 56,
-            mood: { code: "kritis", label: "🤔 Menunggu Arahan", color: "#d97706" },
-            typing: false
-          }
-        ],
+        contacts,
         incomingCallActive: false,
         incomingCallShown: false,
         incomingCallShownAt: null,
@@ -1475,7 +1545,9 @@
         callAudioUrl: null,
         callAudioSavedLabel: "",
         callTranscript: [{ speaker: persona.fullLabel, text: openingSpeech }],
-        docView: "files", // files | editor
+        docView: hasFormTemplates ? "forms" : "files", // forms | files | editor
+        selectedTemplateIdx: 0,
+        formValues: {},
         openedFileIdx: 0,
         docExecSummary: "",
         docAnalysis: "",
@@ -2023,7 +2095,7 @@
             <button class="rail-btn ${activeMod === "documents" ? "active" : ""}" data-mod="documents">
               <span class="rail-icon">📁</span>
               <span>Docs</span>
-              <span class="rail-badge ${docDone ? "done" : ""}">${docDone ? "✓" : "4"}</span>
+              <span class="rail-badge ${docDone ? "done" : ""}">${docDone ? "✓" : Array.isArray(item.formTemplates) ? item.formTemplates.length + 3 : "4"}</span>
             </button>
             <div class="portrai-rail-divider" style="margin-top:auto;padding-top:12px;border-top:1px solid rgba(255,255,255,0.12);display:flex;flex-direction:column;gap:8px;width:100%;">
               <button class="rail-btn" type="button" id="btnRailOverview" title="Buka Latar Belakang Perusahaan (${activeCo.name} & 3 Perusahaan Lainnya)">
@@ -2127,7 +2199,10 @@
       // SLIDE 2 & 9: HOME DASHBOARD (Message from the Executives + Notification Center)
       if (activeMod === "home") {
         const uname = state.currentUser ? state.currentUser.full_name : "Peserta";
-        const simRole = gradeId === "BOD-3" ? "GM of Earth Manufacturing" : "AVP of Earth Operation";
+        const activeCo = getActiveCompany(item);
+        const simRole = activeCo ? activeCo.simRole : (gradeId === "BOD-3" ? "GM of Earth Manufacturing" : "AVP of Earth Operation");
+        const emailCount = (ws.emailThreads || []).length;
+        const tplCount = Array.isArray(item.formTemplates) ? item.formTemplates.length : 0;
         return `
           <div style="margin-bottom:16px;">
             <div style="font-size:13px;color:var(--text-muted);font-weight:600;">Hi ${uname}</div>
@@ -2138,17 +2213,17 @@
             <div class="card" style="padding:0;overflow:hidden;margin-bottom:0;">
               <div style="background:linear-gradient(135deg,#002B49,#0A3D62);color:#fff;padding:12px 16px;font-weight:700;font-size:13.5px;display:flex;justify-content:space-between;">
                 <span>📌 Message from the Executives</span>
-                <span style="font-size:11.5px;opacity:0.85;">Page 1 / 1</span>
+                <span style="font-size:11.5px;opacity:0.85;">${activeCo ? activeCo.name : "SIMETA"} • Page 1 / 1</span>
               </div>
               <div style="padding:18px;font-size:13.5px;line-height:1.65;">
                 <div style="font-weight:800;color:var(--primary);margin-bottom:8px;">President Director — Arahan Awal Sesi</div>
                 <p style="margin-bottom:10px;">Dear ${uname},</p>
                 <p style="margin-bottom:10px;">
-                  Selamat bergabung dalam peran Anda hari ini. Fokus utama kita adalah menangani isu strategis terkait:
+                  Selamat bergabung dalam peran Anda sebagai <strong>${simRole}</strong>. Fokus utama kita adalah menangani seluruh isu strategis terkait:
                   <strong>"${item.title}"</strong> (Unit: ${item.unit}).
                 </p>
                 <p style="margin-bottom:10px;">
-                  Mohon tinjau seluruh dokumen referensi di menu <strong>Docs</strong>, balas setiap <strong>Email</strong> dan <strong>Chat</strong> yang masuk secara tepat,
+                  Mohon tinjau seluruh dokumen referensi di menu <strong>Docs</strong>${tplCount ? ` (termasuk <strong>${tplCount} Template Formulir</strong> wajib isi)` : ""}, balas setiap <strong>Email (${emailCount} kasus)</strong> dan <strong>Chat (${ws.contacts.length} channel)</strong> yang masuk secara tepat menggunakan <strong>Matriks Eisenhower</strong>,
                   serta berikan arahan tegas pada sesi <strong>Call</strong> bersama rekan kerja Anda.
                 </p>
                 <p style="font-weight:700;color:var(--primary);">Best regards,<br/>President Director</p>
@@ -2160,26 +2235,26 @@
               <div style="display:flex;flex-direction:column;gap:10px;">
                 <div class="memo-box" style="margin:0;border-left-color:var(--primary-light);background:#fff;">
                   <div style="display:flex;justify-content:space-between;align-items:center;">
-                    <strong>💬 Chats (${ws.contacts.length} percakapan)</strong>
+                    <strong>💬 Chats (${ws.contacts.length} channel)</strong>
                     <button class="btn btn-outline-dark btn-sm" data-mod="chat">View Chats</button>
                   </div>
-                  <div style="font-size:12px;color:var(--text-muted);margin-top:4px;">${item.chat.partnerName}: pesan baru menunggu respon.</div>
+                  <div style="font-size:12px;color:var(--text-muted);margin-top:4px;">${ws.contacts.map((c) => c.name).slice(0, 3).join(", ")}${ws.contacts.length > 3 ? ` +${ws.contacts.length - 3} lainnya` : ""} menunggu respon.</div>
                 </div>
 
                 <div class="memo-box" style="margin:0;border-left-color:var(--accent);background:#fff;">
                   <div style="display:flex;justify-content:space-between;align-items:center;">
-                    <strong>✉️ Emails (2 pesan masuk)</strong>
+                    <strong>✉️ Emails (${emailCount} pesan masuk)</strong>
                     <button class="btn btn-outline-dark btn-sm" data-mod="email">View Mails</button>
                   </div>
-                  <div style="font-size:12px;color:var(--text-muted);margin-top:4px;">${item.email.subject}</div>
+                  <div style="font-size:12px;color:var(--text-muted);margin-top:4px;">${emailCount > 2 ? `${emailCount} Kasus In-Basket (Kuadran I, II, IV Matriks Eisenhower)` : item.email.subject}</div>
                 </div>
 
                 <div class="memo-box" style="margin:0;border-left-color:var(--emerald);background:#fff;">
                   <div style="display:flex;justify-content:space-between;align-items:center;">
-                    <strong>📁 New Document</strong>
+                    <strong>📁 Documents${tplCount ? ` &amp; ${tplCount} Template Formulir` : ""}</strong>
                     <button class="btn btn-outline-dark btn-sm" data-mod="documents">Open Docs</button>
                   </div>
-                  <div style="font-size:12px;color:var(--text-muted);margin-top:4px;">${item.documents.title}</div>
+                  <div style="font-size:12px;color:var(--text-muted);margin-top:4px;">${item.documents.title}${tplCount ? ` • ${tplCount} Formulir Kerja Interaktif` : ""}</div>
                 </div>
 
                 <div class="memo-box" style="margin:0;border-left-color:#ef4444;background:#fff;">
@@ -2235,13 +2310,13 @@
                   return `
                 <div class="email-item ${ws.selectedEmail === i ? "active" : ""}" data-email-idx="${i}">
                   <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--text-muted);">
-                    <span class="email-item-sender">${em.senderName}</span>
+                    <span class="email-item-sender">${em.caseCode ? `[${em.caseCode}] ` : ""}${em.senderName}</span>
                     <span>${(lastMsg && lastMsg.time) || em.time}</span>
                   </div>
                   <div class="email-item-subj">${em.subject}</div>
                   <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-top:5px;flex-wrap:wrap;">
                     <span class="tag" style="background:${st.bg};color:${st.color};font-weight:700;">${st.label}</span>
-                    <span style="font-size:10.5px;color:var(--text-muted);">${em.messages.length} pesan</span>
+                    ${em.quadrant ? `<span class="eisenhower-pill ${em.quadrantType || "q2"}">${em.quadrant}</span>` : `<span style="font-size:10.5px;color:var(--text-muted);">${em.messages.length} pesan</span>`}
                   </div>
                 </div>
               `;
@@ -2251,6 +2326,10 @@
             <div>
               <div style="margin-bottom:10px;padding:10px 14px;border-radius:10px;background:var(--ent-surface-subtle,#f8fafc);border:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
                 <div>
+                  <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:3px;">
+                    ${cur.caseCode ? `<span class="pill" style="background:#0f172a;color:#fff;font-size:10.5px;padding:2px 8px;">${cur.caseCode}</span>` : ""}
+                    ${cur.quadrant ? `<span class="eisenhower-pill ${cur.quadrantType || "q2"}">${cur.quadrant}</span>` : ""}
+                  </div>
                   <h4 style="margin:0;font-size:15px;color:var(--primary);">${cur.subject}</h4>
                   <div style="font-size:11.5px;color:var(--text-muted);margin-top:2px;"><strong>Dari:</strong> ${cur.from}</div>
                 </div>
@@ -2258,6 +2337,13 @@
                   ${statusMeta(cur, ws.selectedEmail).label}
                 </span>
               </div>
+              ${
+                cur.noCcNotice
+                  ? `<div class="feedback-box warn" style="margin:0 0 10px;padding:9px 12px;font-size:12px;">
+                       <strong>⚠ Kendala Teknis Sistem Email (Tanpa Fitur CC):</strong> Fitur <em>Carbon Copy (CC)</em> tidak berfungsi pada kasus ini. Pastikan Anda mengirimkan arahan secara terpisah/paralel kepada masing-masing pihak terkait agar koordinasi tetap sinkron.
+                     </div>`
+                  : ""
+              }
 
               <!-- Full Chronological Email Thread -->
               <div id="emailThreadBox" style="display:flex;flex-direction:column;gap:10px;max-height:320px;overflow-y:auto;margin-bottom:12px;padding-right:2px;">
@@ -2326,7 +2412,10 @@
                 <div class="email-item ${ws.activeContact === i ? "active" : ""}" data-contact-idx="${i}">
                   <div class="email-item-sender">${c.name}</div>
                   <div style="font-size:11.5px;color:var(--text-muted);">${c.role}</div>
-                  <span class="tag" style="margin-top:4px;display:inline-block;">${c.messages.filter((m) => m.role === "user").length} balasan</span>
+                  <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:4px;">
+                    <span class="tag" style="display:inline-block;">${c.messages.filter((m) => m.role === "user").length} balasan</span>
+                    ${c.quadrant ? `<span class="eisenhower-pill ${c.quadrantType || "q3"}">${c.quadrant}</span>` : ""}
+                  </div>
                 </div>
               `
                 )
@@ -2567,10 +2656,111 @@
         const activeCo = getActiveCompany(item);
         const files = getDocFiles(item);
         const opened = files[ws.openedFileIdx] || files[0];
+        const templates = Array.isArray(item.formTemplates) ? item.formTemplates : [];
+        const hasForms = templates.length > 0;
+        const activeTplIdx = Math.min(ws.selectedTemplateIdx || 0, Math.max(0, templates.length - 1));
+        const activeTpl = templates[activeTplIdx];
+        const escAttr = (v) => String(v || "").replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+        const escHtml = (v) => String(v || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+        const fv = ws.formValues || {};
+
+        const renderTemplateBody = (tpl) => {
+          if (!tpl) return "";
+          return (tpl.sections || [])
+            .map((sec) => {
+              if (sec.type === "comparison") {
+                return `
+                  <div class="vo-form-section">
+                    <h4 class="vo-form-sec-title">${sec.heading}</h4>
+                    <div class="mobile-table-wrap">
+                      <table class="data-table vo-form-table">
+                        <thead>
+                          <tr>
+                            <th style="width:18%;">Aspek Analisis</th>
+                            <th style="width:41%;">${sec.col1Title}</th>
+                            <th style="width:41%;">${sec.col2Title}</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          ${(sec.rows || [])
+                            .map(
+                              (r) => `
+                            <tr>
+                              <td><strong>${r.label}</strong></td>
+                              <td><textarea class="vo-form-input" data-form-field="${r.key}_c1" placeholder="${escAttr(r.ph1)}">${escHtml(fv[`${r.key}_c1`] || "")}</textarea></td>
+                              <td><textarea class="vo-form-input" data-form-field="${r.key}_c2" placeholder="${escAttr(r.ph2)}">${escHtml(fv[`${r.key}_c2`] || "")}</textarea></td>
+                            </tr>
+                          `
+                            )
+                            .join("")}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                `;
+              }
+              if (sec.type === "grid") {
+                return `
+                  <div class="vo-form-section">
+                    <h4 class="vo-form-sec-title">${sec.heading}</h4>
+                    <div class="mobile-table-wrap">
+                      <table class="data-table vo-form-table">
+                        <thead>
+                          <tr>${(sec.columns || []).map((col) => `<th>${col}</th>`).join("")}</tr>
+                        </thead>
+                        <tbody>
+                          ${(sec.rows || [])
+                            .map(
+                              (r) => `
+                            <tr>
+                              <td style="width:12%;font-weight:700;">${r.label}</td>
+                              ${(r.fields || [])
+                                .map(
+                                  (ph, fi) => `
+                                <td><textarea class="vo-form-input" data-form-field="${r.key}_f${fi}" placeholder="${escAttr(ph)}">${escHtml(fv[`${r.key}_f${fi}`] || "")}</textarea></td>
+                              `
+                                )
+                                .join("")}
+                            </tr>
+                          `
+                            )
+                            .join("")}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                `;
+              }
+              return `
+                <div class="vo-form-section">
+                  <h4 class="vo-form-sec-title">${sec.heading}</h4>
+                  <div class="mobile-table-wrap">
+                    <table class="data-table vo-form-table">
+                      <thead><tr><th style="width:28%;">Komponen Rencana</th><th>Isian Eksekutif Anda</th></tr></thead>
+                      <tbody>
+                        ${(sec.rows || [])
+                          .map(
+                            (r) => `
+                          <tr>
+                            <td><strong>${r.label}</strong></td>
+                            <td><textarea class="vo-form-input" data-form-field="${r.key}" placeholder="${escAttr(r.ph)}">${escHtml(fv[r.key] || "")}</textarea></td>
+                          </tr>
+                        `
+                          )
+                          .join("")}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              `;
+            })
+            .join("");
+        };
 
         return `
           <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;flex-wrap:wrap;gap:8px;">
             <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              ${hasForms ? `<button class="btn ${ws.docView === "forms" ? "btn-primary" : "btn-outline-dark"} btn-sm" id="btnDocForms">📋 Isi Formulir (${templates.length})</button>` : ""}
               <button class="btn ${ws.docView === "files" ? "btn-primary" : "btn-outline-dark"} btn-sm" id="btnDocFiles">📁 Folders &amp; All Files</button>
               <button class="btn ${ws.docView === "editor" ? "btn-primary" : "btn-outline-dark"} btn-sm" id="btnDocEditor">📝 Buat / Edit Dokumen Kerja</button>
               <button class="btn btn-accent btn-sm" type="button" id="btnDocOpenOverview">📖 Buka Latar Belakang Perusahaan (${activeCo.name} — 10 Halaman)</button>
@@ -2579,7 +2769,29 @@
           </div>
 
           ${
-            ws.docView === "files"
+            ws.docView === "forms" && hasForms
+              ? `
+            <div class="vo-tpl-tabs">
+              ${templates
+                .map(
+                  (t, ti) => `
+                <button type="button" class="btn ${activeTplIdx === ti ? "btn-primary" : "btn-outline-dark"} btn-sm" data-tpl-idx="${ti}">
+                  ${ti === 0 ? "📄 Template 1 (Case 1)" : `📄 Template ${ti + 1} (Case 6)`}
+                </button>
+              `
+                )
+                .join("")}
+            </div>
+            <div class="memo-box" style="margin:0 0 12px;border-left-color:var(--primary);background:#f8fafc;">
+              <div style="font-weight:800;color:var(--primary);font-size:14px;">${activeTpl.title}</div>
+              <div style="font-size:12px;color:var(--text-muted);margin-top:2px;">${activeTpl.subtitle}</div>
+            </div>
+            ${renderTemplateBody(activeTpl)}
+            <div style="display:flex;justify-content:flex-end;margin-top:12px;">
+              <button class="btn btn-primary btn-sm" id="btnSaveForms">💾 Simpan Isian Formulir</button>
+            </div>
+          `
+              : ws.docView === "files"
               ? `
             <div class="portrai-folders-grid">
               <div class="rubric-item" style="text-align:center;">📁 <strong>Company_Overview</strong></div>
@@ -2664,11 +2876,24 @@
       if (d2) ws.docAnalysis = d2.value;
       const d3 = document.getElementById("docPlanInput");
       if (d3) ws.docActionPlan = d3.value;
+      document.querySelectorAll("[data-form-field]").forEach((el) => {
+        const key = el.getAttribute("data-form-field");
+        if (!ws.formValues) ws.formValues = {};
+        if (key) ws.formValues[key] = el.value;
+      });
       persistVoDraft(pool[idx]);
     }
 
     function bindEvents(item) {
       bindTimerAndCallBarControls(item);
+      document.querySelectorAll("[data-form-field]").forEach((el) => {
+        el.addEventListener("input", () => {
+          const key = el.getAttribute("data-form-field");
+          if (!ws.formValues) ws.formValues = {};
+          if (key) ws.formValues[key] = el.value;
+          scheduleVoDraftPersist(item);
+        });
+      });
       ["emailReplyInput", "docExecInput", "docAnalInput", "docPlanInput", "chatInput"].forEach((id) => {
         const el = document.getElementById(id);
         if (!el) return;
@@ -3027,10 +3252,27 @@
         });
       }
 
+      const bDocForms = document.getElementById("btnDocForms");
+      if (bDocForms) bDocForms.addEventListener("click", () => { saveDrafts(); ws.docView = "forms"; draw(); });
       const bDocF = document.getElementById("btnDocFiles");
       if (bDocF) bDocF.addEventListener("click", () => { saveDrafts(); ws.docView = "files"; draw(); });
       const bDocE = document.getElementById("btnDocEditor");
       if (bDocE) bDocE.addEventListener("click", () => { saveDrafts(); ws.docView = "editor"; draw(); });
+      document.querySelectorAll("[data-tpl-idx]").forEach((b) => {
+        b.addEventListener("click", () => {
+          saveDrafts();
+          ws.selectedTemplateIdx = Number(b.getAttribute("data-tpl-idx")) || 0;
+          draw();
+        });
+      });
+      const btnSaveForms = document.getElementById("btnSaveForms");
+      if (btnSaveForms) {
+        btnSaveForms.addEventListener("click", () => {
+          saveDrafts();
+          ws.docSavedAt = new Date().toLocaleTimeString("id-ID");
+          draw();
+        });
+      }
 
       document.querySelectorAll("[data-open-file]").forEach((b) => {
         b.addEventListener("click", () => {
@@ -3153,17 +3395,18 @@
           ws.callResponse = "";
         }
         const threads = ws.emailThreads || [];
+        const totalEmails = threads.length || 2;
         const emailsResolved = threads.filter((t) => t.status === "resolved").length;
         const emailsAwaiting = threads.filter((t) => t.status === "awaiting_reply").length;
-        const emailsSent = (ws.emailSentMap[0] ? 1 : 0) + (ws.emailSentMap[1] ? 1 : 0);
-        const emailDrafts =
-          (!ws.emailSentMap[0] && (ws.emailReplies[0] || "").trim().length >= 10 ? 1 : 0) +
-          (!ws.emailSentMap[1] && (ws.emailReplies[1] || "").trim().length >= 10 ? 1 : 0);
+        const emailsSent = threads.filter((_, ei) => ws.emailSentMap && ws.emailSentMap[ei]).length;
+        const emailDrafts = threads.filter((_, ei) => !(ws.emailSentMap && ws.emailSentMap[ei]) && ((ws.emailReplies && ws.emailReplies[ei]) || "").trim().length >= 10).length;
         const chatTotal = (ws.contacts || []).length;
         const chatReplied = (ws.contacts || []).filter((c) => c.messages.some((m) => m.role === "user")).length;
         const callReplies = (ws.callTranscript || []).filter((t) => t.speaker === "Anda").length;
         const callHandled = ws.callStarted || ws.callEnded || callReplies > 0;
         const docParts = [ws.docExecSummary, ws.docAnalysis, ws.docActionPlan].filter((s) => (s || "").trim().length >= 10).length;
+        const filledFormCount = Object.values(ws.formValues || {}).filter((v) => String(v || "").trim().length >= 3).length;
+        const hasFormTemplates = Array.isArray(item.formTemplates) && item.formTemplates.length > 0;
 
         const checklist = [
           {
@@ -3175,7 +3418,7 @@
                 : emailsAwaiting > 0
                 ? `${emailsResolved}/${threads.length} Selesai • ${emailsAwaiting} balasan stakeholder menunggu dijawab!`
                 : emailsSent > 0
-                ? `${emailsSent}/2 Terkirim${emailDrafts ? ` • ${emailDrafts} Draft` : ""}`
+                ? `${emailsSent}/${totalEmails} Terkirim${emailDrafts ? ` • ${emailDrafts} Draft` : ""}`
                 : emailDrafts > 0
                 ? `${emailDrafts} Draft belum dikirim`
                 : "Belum dibalas"
@@ -3197,8 +3440,10 @@
           },
           {
             label: "📄 Documents",
-            status: docParts >= 3 ? "done" : docParts > 0 ? "warn" : "pending",
-            detail: docParts > 0 ? `${docParts}/3 Bagian terisi` : "Belum diisi"
+            status: hasFormTemplates ? (filledFormCount >= 8 ? "done" : filledFormCount > 0 || docParts > 0 ? "warn" : "pending") : (docParts >= 3 ? "done" : docParts > 0 ? "warn" : "pending"),
+            detail: hasFormTemplates
+              ? `${filledFormCount} sel formulir terisi${docParts > 0 ? ` • ${docParts}/3 Dokumen` : ""}`
+              : docParts > 0 ? `${docParts}/3 Bagian terisi` : "Belum diisi"
           }
         ];
 
@@ -3228,20 +3473,22 @@
     function renderEval(item) {
       const countWords = (s) => (s || "").trim().split(/\s+/).filter(Boolean).length;
 
-      // 1. Analisis Email Aktual (gabungan seluruh putaran balasan di thread + draf belum terkirim)
-      const t0Msgs = ((ws.emailThreads && ws.emailThreads[0] && ws.emailThreads[0].messages) || [])
-        .filter((m) => m.role === "user")
-        .map((m) => m.text);
-      const t1Msgs = ((ws.emailThreads && ws.emailThreads[1] && ws.emailThreads[1].messages) || [])
-        .filter((m) => m.role === "user")
-        .map((m) => m.text);
-      const e1 = [...t0Msgs, (ws.emailReplies[0] || "").trim()].filter(Boolean).join(" ").trim();
-      const e2 = [...t1Msgs, (ws.emailReplies[1] || "").trim()].filter(Boolean).join(" ").trim();
-      const emailTxt = `${e1} ${e2}`.trim();
+      // 1. Analisis Email Aktual (dinamis 2 atau 6 utas email + draf belum terkirim)
+      const threadsEval = ws.emailThreads || [];
+      const totalEmailsEval = threadsEval.length || 2;
+      const perThreadUserTexts = threadsEval.map((t, ti) => {
+        const msgs = (t.messages || []).filter((m) => m.role === "user").map((m) => m.text);
+        const draft = ((ws.emailReplies && ws.emailReplies[ti]) || "").trim();
+        return [...msgs, draft].filter(Boolean).join(" ").trim();
+      });
+      const e1 = perThreadUserTexts[0] || "";
+      const e2 = perThreadUserTexts[1] || "";
+      const emailTxt = perThreadUserTexts.filter(Boolean).join(" ").trim();
       const email1Words = countWords(e1);
       const email2Words = countWords(e2);
-      const emailsSentCount = (ws.emailSentMap[0] ? 1 : 0) + (ws.emailSentMap[1] ? 1 : 0);
-      const emailsDraftOnly = (!ws.emailSentMap[0] && e1.length >= 10 ? 1 : 0) + (!ws.emailSentMap[1] && e2.length >= 10 ? 1 : 0);
+      const emailTotalWords = countWords(emailTxt);
+      const emailsSentCount = threadsEval.filter((_, ti) => ws.emailSentMap && ws.emailSentMap[ti]).length;
+      const emailsDraftOnly = threadsEval.filter((_, ti) => !(ws.emailSentMap && ws.emailSentMap[ti]) && (perThreadUserTexts[ti] || "").length >= 10).length;
       const emailHasDecision = /(putus|rekomendasi|setuju|tolak|tunda|prioritas|strategi|langkah|tindak lanjut|eskalasi|mitigasi)/i.test(emailTxt);
       const emailHasPicTimeline = /(pic|tim|divisi|pukul|jam|hari ini|besok|minggu|target|deadline|sla|h\+\d)/i.test(emailTxt);
       const emailHasNumbers = /\d+/.test(emailTxt);
@@ -3296,13 +3543,14 @@
       const modulesCompleted = [emailOk, chatOk, callOk, docOk].filter(Boolean).length;
 
       // Skor benar-benar dihitung dari kualitas & kelengkapan nyata tiap modul (bukan angka asal)
+      const emailRatio = emailsSentCount / Math.max(1, totalEmailsEval);
       const emailScore =
-        (emailsSentCount === 2 ? 12 : emailsSentCount === 1 ? 7 : emailTxt.length >= 15 ? 4 : 0) +
+        (emailRatio >= 1 ? 12 : emailRatio >= 0.5 ? 7 : emailsSentCount > 0 || emailTxt.length >= 15 ? 4 : 0) +
         (emailHasDecision ? 5 : 0) +
         (emailHasPicTimeline ? 4 : 0) +
         (emailHasNumbers ? 4 : 0); // max 25
       const chatScore =
-        (chatContactsReplied === ws.contacts.length ? 10 : chatContactsReplied === 1 ? 6 : 0) +
+        (chatContactsReplied === ws.contacts.length ? 10 : chatContactsReplied >= 1 ? 6 : 0) +
         (userChatMsgs.length >= 2 ? 5 : userChatMsgs.length === 1 ? 3 : 0) +
         (chatAvgWords >= 6 && chatAvgWords <= 75 ? 5 : chatAvgWords > 75 ? 3 : chatAvgWords > 0 ? 2 : 0) +
         (chatFirstReplySec !== null && chatFirstReplySec <= 180 ? 5 : chatFirstReplySec !== null ? 2 : 0); // max 25
@@ -3310,9 +3558,10 @@
         (callHandled ? 8 : 0) +
         (callUserMsgs.length >= 1 && callWords >= 12 ? 7 : callWords > 0 ? 3 : 0) +
         (callHasAction ? 5 : 0); // max 20
+      const formFilledCountEval = Object.values(ws.formValues || {}).filter((v) => String(v || "").trim().length >= 3).length;
       const docScore =
-        docFilledSections.length * 4 + // max 12
-        (docWords >= 45 ? 4 : docWords >= 20 ? 2 : 0) +
+        Math.min(12, docFilledSections.length * 4 + Math.min(8, formFilledCountEval)) + // max 12
+        (docWords >= 45 || formFilledCountEval >= 8 ? 4 : docWords >= 20 || formFilledCountEval >= 3 ? 2 : 0) +
         (docFilesOpenedCount >= 2 ? 2 : 0); // max 18
       const substScore = Math.min(12, Math.round((matched.length / Math.max(5, item.keywords.length * 0.6)) * 12)); // max 12
 
@@ -3328,16 +3577,15 @@
       const improvements = [];
 
       // -- Evaluasi Email --
-      if (emailsSentCount === 2) {
+      if (emailsSentCount >= totalEmailsEval) {
         strengths.push({
           area: "Email (Decision Making)",
-          detail: `Seluruh email masuk (2/2) sudah Anda balas & kirim (${email1Words + email2Words} kata)${emailHasDecision ? " dengan arahan keputusan yang jelas" : ""}${emailHasPicTimeline ? " serta menyertakan PIC/timeline" : ""}.`
+          detail: `Seluruh email masuk (${emailsSentCount}/${totalEmailsEval}) sudah Anda balas & kirim (${emailTotalWords} kata)${emailHasDecision ? " dengan arahan keputusan yang jelas" : ""}${emailHasPicTimeline ? " serta menyertakan PIC/timeline" : ""}.`
         });
-      } else if (emailsSentCount === 1) {
-        const missingName = !ws.emailSentMap[0] ? "Email #1 (Utama)" : "Email #2 (Tindak Lanjut)";
+      } else if (emailsSentCount >= 1) {
         improvements.push({
-          area: "Email Belum Lengkap (1/2 Terkirim)",
-          detail: `${missingName} belum terkirim. Pada asesmen resmi, seluruh email di Inbox wajib dibalas agar semua indikator kompetensi tercatat.`
+          area: `Email Belum Lengkap (${emailsSentCount}/${totalEmailsEval} Terkirim)`,
+          detail: `Masih ada ${totalEmailsEval - emailsSentCount} email masuk yang belum dikirim balasannya. Pada asesmen resmi, seluruh email di Inbox wajib dibalas agar semua indikator kompetensi tercatat.`
         });
       } else {
         improvements.push({

@@ -1887,13 +1887,23 @@
         }
       }
 
+      if (isFull && window.SIMETA_FULL_INBASKET_SUITES && (gradeId === "BOD-3" || gradeId === "BOD-4")) {
+        const fullPool = gradeId === "BOD-3" ? window.SIMETA_FULL_INBASKET_SUITES.bod3 : window.SIMETA_FULL_INBASKET_SUITES.bod4;
+        if (Array.isArray(fullPool) && fullPool.length > 0) {
+          const prefFull = preferredId ? fullPool.find((s) => String(s.id) === String(preferredId)) : null;
+          const unseenFull = fullPool.filter((s) => !isThemeCompleted(s, completedThemes) && !skipSet.has(s.id));
+          const ambojaFirst = unseenFull.find((s) => s.companyId === "amboja") || unseenFull[0] || fullPool[0];
+          pool = [prefFull || ambojaFirst];
+        }
+      }
+
       if (pool.length === 0) {
         pool = shuffleArray(combinedPool).slice(0, desiredCount);
       }
     }
 
     if (isFull && !customScenario) {
-      pool = pool.map((p) => ({ ...p, durationSec: 3600 })); // 60 mnt/skenario x 3 = 180 mnt
+      pool = pool.map((p) => (p.isFullInBasket ? { ...p, durationSec: p.durationSec || 10800 } : { ...p, durationSec: 3600 })); // 180 mnt
     }
     if (typeof window.renderPortraiVirtualOffice === "function") {
       if (window.SimetaUX) {
