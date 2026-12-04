@@ -858,6 +858,24 @@
           </div>
 
           ${
+            (firstActDone || capDone) && window.SimetaAI && typeof window.SimetaAI.renderContinuitySynthesisHtml === "function"
+              ? `
+            <div style="margin-top:18px;">
+              ${window.SimetaAI.renderContinuitySynthesisHtml({
+                personality: state.flowResults && state.flowResults.personality ? state.flowResults.personality : null,
+                cap: state.flowResults && typeof state.flowResults.cap === "number" ? state.flowResults.cap : null,
+                capTelemetry: state.flowResults && state.flowResults.capTelemetry ? state.flowResults.capTelemetry : null,
+                gradeId
+              })}
+              <div style="display:flex;justify-content:flex-end;margin-top:8px;">
+                <button type="button" class="btn btn-outline-dark btn-sm" id="btnViewPreDetailsModal">🔍 Lihat Detail Lengkap Hasil Personality &amp; CAP</button>
+              </div>
+            </div>
+          `
+              : ""
+          }
+
+          ${
             gradeId !== "BOD-5"
               ? `
           <div class="home-playbook-banner" style="margin-top:18px;">
@@ -922,6 +940,42 @@
       if (bLobOv) {
         bLobOv.addEventListener("click", () => {
           if (window.SimetaOverview) window.SimetaOverview.openModal("overview", data.roleLabel || "GM of Earth Manufacturing", "amboja");
+        });
+      }
+      const btnViewPreDetails = document.getElementById("btnViewPreDetailsModal");
+      if (btnViewPreDetails && window.SimetaAI) {
+        btnViewPreDetails.addEventListener("click", () => {
+          const old = document.getElementById("simetaPreDetailOverlay");
+          if (old) old.remove();
+          const oceanBlock =
+            state.flowResults && state.flowResults.personality && typeof window.SimetaAI.renderPersonalityProfileHtml === "function"
+              ? window.SimetaAI.renderPersonalityProfileHtml(state.flowResults.personality, gradeId)
+              : "";
+          const capBlock =
+            state.flowResults && Array.isArray(state.flowResults.capTelemetry) && typeof window.SimetaAI.renderCapDetailHtml === "function"
+              ? window.SimetaAI.renderCapDetailHtml(state.flowResults.cap, state.flowResults.capTelemetry, gradeId)
+              : "";
+          const ov = document.createElement("div");
+          ov.id = "simetaPreDetailOverlay";
+          ov.className = "pb-modal-overlay";
+          ov.innerHTML = `
+            <div class="pb-modal-dialog" style="max-width:1040px;padding:24px;overflow-y:auto;">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+                <div>
+                  <span class="grade-badge">${gradeId} • PRE-ASSESSMENT DOSSIER</span>
+                  <h3 style="margin:4px 0 0;color:#002B49;">Rincian Hasil Personality Test (OCEAN) &amp; CAP (STAR)</h3>
+                </div>
+                <button type="button" class="btn btn-outline-dark btn-sm" id="btnClosePreDetailModal">✕ Tutup</button>
+              </div>
+              ${oceanBlock || `<div class="memo-box">Personality Test belum diselesaikan.</div>`}
+              ${capBlock || `<div class="memo-box">Career Achievement Portfolio (CAP) belum diselesaikan.</div>`}
+            </div>
+          `;
+          document.body.appendChild(ov);
+          document.getElementById("btnClosePreDetailModal").addEventListener("click", () => ov.remove());
+          ov.addEventListener("click", (e) => {
+            if (e.target === ov) ov.remove();
+          });
         });
       }
     }

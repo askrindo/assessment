@@ -695,7 +695,12 @@
         telemetry: dossier.telemetry,
         strengths: derivedStrengths,
         improvements: derivedImprovements,
-        scenariosCompleted: [{ id: item.id || "", title: item.title || "Simulasi PortrAI" }]
+        personality: state.flowResults && state.flowResults.personality ? state.flowResults.personality : null,
+        personalityOverall: state.flowResults && state.flowResults.personality ? state.flowResults.personality.overall : null,
+        oceanDimensions: state.flowResults && state.flowResults.personality ? state.flowResults.personality.dimensions : null,
+        capScore: state.flowResults && typeof state.flowResults.cap === "number" ? state.flowResults.cap : null,
+        capTelemetry: state.flowResults && Array.isArray(state.flowResults.capTelemetry) ? state.flowResults.capTelemetry : null,
+        scenariosCompleted: [{ id: item.id || "", title: item.title || "Simulasi Virtual Office" }]
       }
     };
 
@@ -3102,6 +3107,8 @@
         state.flowResults.capTelemetry[i] = ev
           ? {
               competency: it.competency,
+              question: it.question,
+              answerExcerpt: txt ? (txt.length > 210 ? `${txt.slice(0, 207)}...` : txt) : "",
               words: ev.local.totalWords,
               hasSituation: ev.local.hasSituation,
               hasTask: ev.local.hasTask,
@@ -3112,9 +3119,12 @@
               matchedIndCount: ev.local.matchedIndCount,
               totalIndCount: ev.local.totalIndCount,
               isSpammy: ev.local.isSpammy,
+              barsLevel: +(1 + (finalSc / 100) * 4).toFixed(1),
+              probingList: ev.local.probingList || [],
+              aiFeedback: ev.ai && (ev.ai.summary || ev.ai.feedback) ? String(ev.ai.summary || ev.ai.feedback).slice(0, 260) : "",
               score: finalSc
             }
-          : { competency: it.competency, words: 0, score: 0 };
+          : { competency: it.competency, question: it.question, answerExcerpt: "", words: 0, barsLevel: 1.0, probingList: ["Pertanyaan belum dijawab — siapkan cerita STAR terukur untuk verifikasi di Virtual Office."], score: 0 };
       });
       const answeredScores = scores.filter((s) => typeof s === "number" && s > 0);
       const avgCap = answeredScores.length
@@ -3168,43 +3178,49 @@
         const endTimeStr = new Date().toLocaleString("id-ID");
         const avgCap = Number(state.flowResults.cap) || 0;
         const tel = state.flowResults.capTelemetry || [];
+        const capDetailHtml =
+          window.SimetaAI && typeof window.SimetaAI.renderCapDetailHtml === "function"
+            ? window.SimetaAI.renderCapDetailHtml(avgCap, tel, gradeId)
+            : "";
+        const continuityHtml =
+          window.SimetaAI && typeof window.SimetaAI.renderContinuitySynthesisHtml === "function"
+            ? window.SimetaAI.renderContinuitySynthesisHtml({
+                personality: state.flowResults.personality || null,
+                cap: avgCap,
+                capTelemetry: tel,
+                gradeId
+              })
+            : "";
         root.innerHTML = `
           <div class="card">
-            <div class="feedback-box info" style="margin-top:0;margin-bottom:20px;">
-              Jika Anda telah sampai pada halaman ini, berarti Anda telah berhasil menyelesaikan aktivitas <strong>${gradeId === "BOD-5" ? "Virtual Assessment" : "Pre-Assessment"}: Career Achievement Portfolio (CAP) — ${data.title}</strong>. Silakan klik <strong>Next →</strong> untuk melanjutkan aktivitas berikutnya.
+            <div class="feedback-box info" style="margin-top:0;margin-bottom:16px;">
+              <strong>✓ Evaluasi Career Achievement Portfolio (CAP) Tersimpan!</strong> Berikut rincian lengkap struktur <strong>STAR</strong>, skor per kompetensi, serta keterhubungannya dengan profil kepribadian (OCEAN) dan pembuktian di <strong>Virtual Office</strong>.
             </div>
-            <div class="simeta-done-card" style="padding:28px 24px;">
-              <h2 style="color:var(--primary);margin-bottom:6px;">Selesai!</h2>
-              <p style="font-size:14px;color:var(--text-muted);margin-bottom:14px;">
-                Seluruh <strong>${items.length} Pertanyaan</strong> Career Achievement Portfolio (CAP) telah tersimpan &amp; dievaluasi berdasarkan struktur <strong>STAR</strong> serta kompetensi <strong>${gradeId}</strong>.
+            <div class="simeta-done-card" style="padding:20px 24px;margin-bottom:16px;">
+              <h2 style="color:var(--primary);margin-bottom:6px;">Hasil Evaluasi CAP — ${gradeId}</h2>
+              <p style="font-size:13.5px;color:var(--text-muted);margin-bottom:10px;">
+                Seluruh <strong>${items.length} Pertanyaan</strong> Career Achievement Portfolio (CAP) telah dievaluasi menggunakan standar <strong>STAR &amp; BARS (${gradeId})</strong>.
               </p>
-              <div class="score-big" style="margin-bottom:14px;">${avgCap}<span style="font-size:16px;color:var(--text-muted);">/100</span></div>
-              <div style="display:flex;justify-content:center;gap:36px;font-size:13px;color:var(--text);margin-bottom:20px;flex-wrap:wrap;">
-                <div><strong>Mulai:</strong><br/>${startTimeStr}</div>
-                <div><strong>Selesai:</strong><br/>${endTimeStr}</div>
+              <div class="score-big" style="margin-bottom:10px;">${avgCap}<span style="font-size:16px;color:var(--text-muted);">/100</span></div>
+              <div style="display:flex;justify-content:center;gap:36px;font-size:12.5px;color:var(--text);flex-wrap:wrap;">
+                <div><strong>Mulai:</strong> ${startTimeStr}</div>
+                <div><strong>Selesai:</strong> ${endTimeStr}</div>
               </div>
+            </div>
 
-              <div class="rubric-grid" style="text-align:left;margin-bottom:22px;">
-                ${items
-                  .map((it, i) => {
-                    const sc = Number(scores[i]) || 0;
-                    const t = tel[i] || {};
-                    const ok = sc >= 75;
-                    return `
-                      <div class="rubric-item" style="border-left:3px solid ${sc === 0 ? "#cbd5e1" : ok ? "#10b981" : "#f59e0b"};">
-                        <label style="color:${sc === 0 ? "#64748b" : ok ? "#047857" : "#b45309"};">Soal ${i + 1} • ${sc > 0 ? `${sc}/100` : "Belum Diisi"}</label>
-                        <div style="font-size:13px;font-weight:700;color:var(--primary);">${it.competency}</div>
-                        <div style="font-size:11.5px;color:var(--text-muted);margin-top:3px;">${t.words || 0} kata ${t.matchedIndCount !== undefined ? `• Indikator ${t.matchedIndCount}/${t.totalIndCount}` : ""}</div>
-                      </div>
-                    `;
-                  })
-                  .join("")}
-              </div>
+            ${capDetailHtml}
+            ${continuityHtml}
 
-              <button class="btn btn-accent" id="btnCapFinalNext" style="min-width:180px;">Next →</button>
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:16px;flex-wrap:wrap;">
+              <button type="button" class="btn btn-outline-dark" id="btnPrintCapDetail">🖨️ Cetak / Simpan PDF Hasil CAP</button>
+              <button class="btn btn-accent" id="btnCapFinalNext" style="min-width:220px;">
+                ${state.inPreLobby ? "Lanjut ke Lobi &amp; Masuk Virtual Office →" : "Next →"}
+              </button>
             </div>
           </div>
         `;
+        const bPrintCap = document.getElementById("btnPrintCapDetail");
+        if (bPrintCap) bPrintCap.addEventListener("click", () => window.print());
         document.getElementById("btnCapFinalNext").addEventListener("click", () => {
           if (state.preFlow) state.preFlow.capEnd = new Date().toLocaleString("id-ID");
           if (state.inPreLobby) {
@@ -3582,9 +3598,15 @@
           lowestDim = label;
         }
       });
+      const sortedDims = Object.entries(dimScore).sort((a, b) => b[1] - a[1]);
       state.flowResults.personality = {
         overall: Math.round(total / 5),
-        dimensions: dimScore
+        dimensions: dimScore,
+        topDim: sortedDims[0] ? { name: sortedDims[0][0], score: sortedDims[0][1] } : null,
+        lowestDim: sortedDims[sortedDims.length - 1] ? { name: sortedDims[sortedDims.length - 1][0], score: sortedDims[sortedDims.length - 1][1] } : null,
+        itemsAnswered: pages.length * 5,
+        mode: isFull ? "full" : "quick",
+        completedAt: new Date().toLocaleString("id-ID")
       };
       state.preAssessment.personalityDone = true;
       state.preAssessment.focusArea = lowestDim;
@@ -3698,25 +3720,46 @@
 
       if (oceanPhase === "done") {
         const endTimeStr = new Date().toLocaleString("id-ID");
+        const pRes = state.flowResults.personality || {};
+        const oceanHtml =
+          window.SimetaAI && typeof window.SimetaAI.renderPersonalityProfileHtml === "function"
+            ? window.SimetaAI.renderPersonalityProfileHtml(pRes, gradeId)
+            : "";
         root.innerHTML = `
           <div class="card">
-            <div class="feedback-box info" style="margin-top:0;margin-bottom:20px;">
-              Jika Anda telah sampai pada halaman ini, berarti Anda telah berhasil menyelesaikan aktivitas <strong>Pre-Assessment: Personality Test</strong>. Silakan klik <strong>Next →</strong> untuk melanjutkan ke aktivitas berikutnya.
+            <div class="feedback-box info" style="margin-top:0;margin-bottom:16px;">
+              <strong>✓ Hasil Personality Test (SIMETA-5P / OCEAN) Telah Direkam!</strong> Profil di bawah ini menggambarkan kecenderungan perilaku alami Anda dan menjadi acuan observasi asesor pada tahap <strong>CAP</strong> serta <strong>Simulasi Virtual Office</strong>.
             </div>
-            <div class="simeta-done-card">
-              <h2 style="color:var(--primary);margin-bottom:8px;">Selesai!</h2>
-              <p style="font-size:14px;color:var(--text-muted);margin-bottom:18px;">
-                Ini adalah akhir dari pengerjaan aktivitas Personality Test (OCEAN).<br/>
-                Jawaban Anda telah tersimpan. Area prioritas observasi untuk simulasi: <strong>${state.preAssessment.focusArea}</strong>.
+            <div class="simeta-done-card" style="padding:18px 22px;margin-bottom:16px;">
+              <h2 style="color:var(--primary);margin-bottom:6px;">Hasil Diagnosa Kepribadian Kerja (${pRes.itemsAnswered || pages.length * 5} Pernyataan)</h2>
+              <p style="font-size:13.5px;color:var(--text-muted);margin-bottom:10px;">
+                Fokus prioritas observasi untuk simulasi lanjutan: <strong style="color:var(--primary);">${state.preAssessment.focusArea}</strong>
               </p>
-              <div style="display:flex;justify-content:center;gap:36px;font-size:13px;color:var(--text);margin-bottom:24px;flex-wrap:wrap;">
-                <div><strong>Mulai:</strong><br/>${startTimeStr}</div>
-                <div><strong>Selesai:</strong><br/>${endTimeStr}</div>
+              <div style="display:flex;justify-content:center;gap:36px;font-size:12.5px;color:var(--text);flex-wrap:wrap;">
+                <div><strong>Mulai:</strong> ${startTimeStr}</div>
+                <div><strong>Selesai:</strong> ${endTimeStr}</div>
               </div>
-              <button class="btn btn-accent" id="btnOceanFinalNext" style="min-width:160px;">Next →</button>
+            </div>
+
+            ${oceanHtml}
+
+            <div class="memo-box" style="border-left-color:#0077B6;background:#f0f9ff;margin-bottom:16px;">
+              <h4 style="margin:0 0 6px;color:#002B49;">🔗 Keterhubungan ke Tahap Berikutnya (CAP &amp; Virtual Office)</h4>
+              <p style="margin:0;font-size:13px;line-height:1.55;">
+                Pada tahap berikutnya (<strong>CAP</strong> dan <strong>Virtual Office</strong>), asesor memverifikasi apakah kekuatan <strong>${(pRes.topDim && pRes.topDim.name) || "Kepribadian Utama"}</strong> benar-benar menghasilkan dampak kinerja nyata, serta bagaimana Anda mengelola area observasi <strong>${state.preAssessment.focusArea}</strong> saat menghadapi tekanan Email, Chat, Live Call, dan penyusunan Dokumen Kerja.
+              </p>
+            </div>
+
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+              <button type="button" class="btn btn-outline-dark" id="btnPrintOceanResult">🖨️ Cetak / Simpan PDF Profil OCEAN</button>
+              <button class="btn btn-accent" id="btnOceanFinalNext" style="min-width:220px;">
+                ${state.inPreLobby ? "Lanjut ke Lobi &amp; Kerjakan CAP →" : "Next →"}
+              </button>
             </div>
           </div>
         `;
+        const bPrintOc = document.getElementById("btnPrintOceanResult");
+        if (bPrintOc) bPrintOc.addEventListener("click", () => window.print());
         document.getElementById("btnOceanFinalNext").addEventListener("click", () => {
           if (state.preFlow) state.preFlow.diveEnd = new Date().toLocaleString("id-ID");
           if (state.inPreLobby) {
@@ -5274,7 +5317,7 @@
         workBreakdown.push({
           item: `Virtual Office — ${t.scenarioTitle || "Simulasi Kasus"}`,
           score: typeof t.score === "number" ? t.score : null,
-          detail: `Email: ${pt.emailsSentCount ?? "-"}/2 • Chat: ${pt.chatContactsReplied ?? "-"}/${pt.chatTotalContacts ?? "-"} (Trust ${pt.overallTrust ?? "-"}%) • Call: ${pt.callHandled ? `${pt.callTurns || 1} giliran` : "Belum"} • Docs: ${pt.docParts ?? "-"}/3 bagian • ${pt.totalWords ?? 0} kata`,
+          detail: `Email: ${pt.emailsSentCount ?? "-"}/${pt.totalEmails || 2} • Chat: ${pt.chatContactsReplied ?? "-"}/${pt.chatTotalContacts ?? "-"} (Trust ${pt.overallTrust ?? "-"}%) • Call: ${pt.callHandled ? `${pt.callTurns || 1} giliran` : "Belum"} • Docs: ${pt.formFilledCount ? `${pt.formFilledCount} sel formulir` : `${pt.docParts ?? "-"}/3 bagian`} • ${pt.totalWords ?? 0} kata`,
           status: t.compositeBars ? `BARS ${Number(t.compositeBars).toFixed(2)}/5.0` : "Selesai"
         });
         if (Array.isArray(t.channelAudit) && t.channelAudit.length) {
@@ -5552,13 +5595,32 @@
         ? aiHelper.renderTipsAndTricksHtml(state.selectedGrade, combinedTips)
         : "";
 
+    const continuityReportHtml =
+      aiHelper && typeof aiHelper.renderContinuitySynthesisHtml === "function"
+        ? aiHelper.renderContinuitySynthesisHtml({
+            personality: res.personality || null,
+            cap: typeof res.cap === "number" ? res.cap : null,
+            capTelemetry: res.capTelemetry || null,
+            potraiTelemetry: res.potraiTelemetry || null,
+            gradeId: state.selectedGrade
+          })
+        : "";
+    const oceanDetailHtml =
+      res.personality && aiHelper && typeof aiHelper.renderPersonalityProfileHtml === "function"
+        ? aiHelper.renderPersonalityProfileHtml(res.personality, state.selectedGrade)
+        : "";
+    const capReportHtml =
+      Array.isArray(res.capTelemetry) && res.capTelemetry.length && aiHelper && typeof aiHelper.renderCapDetailHtml === "function"
+        ? aiHelper.renderCapDetailHtml(res.cap, res.capTelemetry, state.selectedGrade)
+        : "";
+
     root.innerHTML = `
       <div class="card">
         <div class="assess-header">
           <div>
             <span class="grade-badge">${GRADES[state.selectedGrade].title}</span>
-            <h2 style="font-size:22px;color:var(--primary);">Laporan Hasil Simulasi Asesmen</h2>
-            <div style="font-size:13px;color:var(--text-muted);">Fokus Unit: ${state.unitFilter} • Evaluasi 100% Berbasis Bukti Pengerjaan Aktual</div>
+            <h2 style="font-size:22px;color:var(--primary);">Laporan Hasil Simulasi Asesmen Terpadu</h2>
+            <div style="font-size:13px;color:var(--text-muted);">Fokus Unit: ${state.unitFilter} • Kesinambungan Lintas Instrumen Berbasis Bukti Aktual</div>
           </div>
           <div style="text-align:right;">
             <div class="score-big">${totalAvg}<span style="font-size:16px;color:var(--text-muted);">/100</span></div>
@@ -5566,6 +5628,8 @@
             <div id="supaSaveInfo" style="margin-top:6px;"></div>
           </div>
         </div>
+
+        ${continuityReportHtml}
 
         <div class="grid-2" style="margin-bottom:14px;">
           <div>
@@ -5601,6 +5665,8 @@
           }
         </div>
 
+        ${oceanDetailHtml}
+        ${capReportHtml}
         ${workBreakdownHtml}
         ${channelAuditsHtml}
         ${gapAndImproveHtml}
@@ -5650,6 +5716,9 @@
           improvements: realImprovements,
           tipsAndTricks: combinedTips,
           scenariosCompleted,
+          personality: res.personality || null,
+          personalityOverall: res.personality ? res.personality.overall : null,
+          capScore: typeof res.cap === "number" ? res.cap : null,
           capTelemetry: res.capTelemetry || null,
           oceanDimensions: (res.personality && res.personality.dimensions) || null,
           psychometricTelemetry: res.psychometricTelemetry || null,

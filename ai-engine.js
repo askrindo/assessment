@@ -1513,20 +1513,22 @@ Kembalikan STRICT JSON sesuai skema berikut (Bahasa Indonesia profesional):
     const missingKeywords = (item.keywords || []).filter((k) => !allTxt.toLowerCase().includes(k.toLowerCase()));
     const openedRefs = ws.openedFilesSet ? Object.keys(ws.openedFilesSet).length : 0;
     const totalRefs = Array.isArray(item.referenceFiles) ? item.referenceFiles.length : 0;
+    const isFullSuite = Boolean(item && item.isFullInBasket);
+    const totalDocTarget = isFullSuite ? 2 : 3;
 
     const channelAudit = [
       {
         channel: "Email Masuk (Executive Decision)",
         icon: "📧",
-        status: emailsSentCount === 2 && emailPsy.wordCount >= 40 ? "strong" : emailsSentCount > 0 ? "developing" : "gap",
-        metric: `${emailsSentCount}/2 terkirim • ${emailPsy.wordCount} kata`,
+        status: emailsSentCount >= totalEmails && emailPsy.wordCount >= 40 ? "strong" : emailsSentCount > 0 ? "developing" : "gap",
+        metric: `${emailsSentCount}/${totalEmails} terkirim • ${emailPsy.wordCount} kata`,
         summary:
           emailsSentCount > 0
             ? `Menyertakan ${emailPsy.entities.metrics.length} angka/metrik, ${emailPsy.signals.decisiveness} sinyal ketegasan keputusan, dan ${emailPsy.signals.governance} sinyal kepatuhan/risiko.`
             : "Belum ada balasan Email yang dikirim.",
         missed:
-          emailsSentCount < 2
-            ? `Masih ada ${2 - emailsSentCount} email masuk yang belum dibalas.`
+          emailsSentCount < totalEmails
+            ? `Masih ada ${totalEmails - emailsSentCount} email masuk yang belum dibalas.`
             : emailPsy.wordCount < 55
             ? `Panjang jawaban (${emailPsy.wordCount} kata) masih terlalu ringkas; lengkapi alasan bisnis, PIC, SOP/risiko, dan SLA jam/tanggal.`
             : !emailPsy.entities.metrics.length
@@ -1570,13 +1572,19 @@ Kembalikan STRICT JSON sesuai skema berikut (Bahasa Indonesia profesional):
           : "Kontrol panggilan baik; pertahankan teknik rekap komitmen 4-W di akhir percakapan."
       },
       {
-        channel: "Dokumen Analisa & Data Referensi",
+        channel: isFullSuite ? "Dokumen Kerja & Formulir In-Basket (Docs)" : "Dokumen Analisa & Data Referensi",
         icon: "📄",
-        status: docParts >= 3 && docPsy.wordCount >= 60 ? "strong" : docParts > 0 ? "developing" : "gap",
-        metric: `${docParts}/3 bagian terisi • ${docPsy.wordCount} kata • Ref dibuka ${openedRefs}/${totalRefs}`,
-        summary: `Executive Summary (${secExec.length} kar), Analisa & Risiko (${secAnal.length} kar), Action Plan (${secPlan.length} kar).`,
+        status: (docParts >= 3 || formFilledEntries.length >= 8) && docPsy.wordCount >= 60 ? "strong" : (docParts > 0 || formFilledEntries.length > 0) ? "developing" : "gap",
+        metric: isFullSuite
+          ? `${formFilledEntries.length} sel formulir terisi • ${docParts}/3 dokumen • ${docPsy.wordCount} kata`
+          : `${docParts}/3 bagian terisi • ${docPsy.wordCount} kata • Ref dibuka ${openedRefs}/${totalRefs}`,
+        summary: isFullSuite
+          ? `Formulir Template (${formFilledEntries.length} isian) & Dokumen Analisa (${docPsy.wordCount} kata).`
+          : `Executive Summary (${secExec.length} kar), Analisa & Risiko (${secAnal.length} kar), Action Plan (${secPlan.length} kar).`,
         missed:
-          docParts < 3
+          isFullSuite && formFilledEntries.length < 8
+            ? `Baru ${formFilledEntries.length} sel pada 2 Template Formulir (Namatala & Evaluasi CSR) yang terisi; lengkapi semua kolom keputusan & jadwal.`
+            : !isFullSuite && docParts < 3
             ? `Bagian dokumen yang masih kosong/terlalu pendek: ${[
                 secExec.length < 15 ? "Executive Summary" : "",
                 secAnal.length < 15 ? "Analisa Akar Masalah & Risiko" : "",
@@ -1586,13 +1594,13 @@ Kembalikan STRICT JSON sesuai skema berikut (Bahasa Indonesia profesional):
                 .join(", ")}.`
             : totalRefs > 0 && openedRefs < totalRefs
             ? `Baru membuka ${openedRefs} dari ${totalRefs} dokumen referensi — ada data/ketentuan kasus yang berisiko terlewat.`
-            : "Ketiga struktur dokumen terisi lengkap."
+            : "Dokumen & formulir kerja terisi lengkap."
       }
     ];
 
     const shortcomings = [];
-    if (emailsSentCount < 2) {
-      shortcomings.push(`<strong>Email belum tuntas (${emailsSentCount}/2):</strong> Masih ada email penting yang belum dibalas sehingga keputusan manajerial Anda tidak tercatat lengkap.`);
+    if (emailsSentCount < totalEmails) {
+      shortcomings.push(`<strong>Email belum tuntas (${emailsSentCount}/${totalEmails}):</strong> Masih ada email penting yang belum dibalas sehingga keputusan manajerial Anda tidak tercatat lengkap.`);
     }
     if (chatContactsReplied < (ws.contacts || []).length) {
       shortcomings.push(`<strong>Stakeholder Chat terlewat (${chatContactsReplied}/${(ws.contacts || []).length}):</strong> Mengabaikan salah satu kontak menurunkan skor Partnerships & Trust.`);
@@ -1650,10 +1658,10 @@ Kembalikan STRICT JSON sesuai skema berikut (Bahasa Indonesia profesional):
         example: `"Agar ${kwHint} terkendali tanpa mengorbankan SLA layanan ≤ 3 hari kerja, tim Operasional memverifikasi 100% dokumen prioritas sementara tim Pemasaran menyepakati porsi pembagian risiko tertulis bersama mitra hari ini pukul 16.00 WIB."`
       }
     ];
-    if (emailsSentCount < 2 || chatContactsReplied < (ws.contacts || []).length || !callHandled || docParts < 3) {
+    if (emailsSentCount < totalEmails || chatContactsReplied < (ws.contacts || []).length || !callHandled || (docParts < 3 && formFilledEntries.length < 6)) {
       concreteImprovements.push({
         area: "Kelengkapan 4 Kanal Simulasi Virtual Office",
-        fix: `Selesaikan seluruh modul sebelum finalisasi: Email (${emailsSentCount}/2), Chat (${chatContactsReplied}/${(ws.contacts || []).length}), Call (${callHandled ? "Sudah" : "Belum"}), dan Dokumen (${docParts}/3 bagian).`,
+        fix: `Selesaikan seluruh modul sebelum finalisasi: Email (${emailsSentCount}/${totalEmails}), Chat (${chatContactsReplied}/${(ws.contacts || []).length}), Call (${callHandled ? "Sudah" : "Belum"}), dan ${isFullSuite ? `Formulir Docs (${formFilledEntries.length} isian)` : `Dokumen (${docParts}/3 bagian)`}.`,
         example: "Gunakan kerangka BLUF (Bottom Line Up Front) di Email: Paragraf 1 Keputusan Inti, Paragraf 2 Data & Risiko + Referensi File, Paragraf 3 PIC + Deadline + Jadwal Review."
       });
     }
@@ -1707,11 +1715,13 @@ Kembalikan STRICT JSON sesuai skema berikut (Bahasa Indonesia profesional):
         toneProfile: allPsy.toneProfile,
         totalWords: allPsy.wordCount,
         emailsSentCount,
+        totalEmails,
         chatContactsReplied,
         chatTotalContacts: (ws.contacts || []).length,
         callHandled,
         callTurns: callUserMsgs.length,
         docParts,
+        formFilledCount: formFilledEntries.length,
         openedRefs,
         totalRefs,
         chatFirstReplySec: ws.chatFirstReplySec,
@@ -2775,6 +2785,379 @@ Kembalikan STRICT JSON:
     `;
   }
 
+  function renderOceanRadarSvg(dims) {
+    if (!dims || typeof dims !== "object") return "";
+    const keys = Object.keys(dims);
+    const n = keys.length;
+    if (n < 3) return "";
+    const cx = 175, cy = 138, rMax = 88;
+    const pts = keys.map((k, i) => {
+      const ang = (Math.PI * 2 * i) / n - Math.PI / 2;
+      const val = Math.max(0, Math.min(100, Number(dims[k]) || 0)) / 100;
+      const x = cx + Math.cos(ang) * rMax * val;
+      const y = cy + Math.sin(ang) * rMax * val;
+      const lx = cx + Math.cos(ang) * (rMax + 26);
+      const ly = cy + Math.sin(ang) * (rMax + 22);
+      const ax = cx + Math.cos(ang) * rMax;
+      const ay = cy + Math.sin(ang) * rMax;
+      return { k, val: Math.round(val * 100), x, y, lx, ly, ax, ay };
+    });
+    const poly = pts.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(" ");
+    const gridRings = [0.25, 0.5, 0.75, 1]
+      .map((s) => {
+        const ringPts = keys
+          .map((_, i) => {
+            const ang = (Math.PI * 2 * i) / n - Math.PI / 2;
+            return `${(cx + Math.cos(ang) * rMax * s).toFixed(1)},${(cy + Math.sin(ang) * rMax * s).toFixed(1)}`;
+          })
+          .join(" ");
+        return `<polygon points="${ringPts}" fill="none" stroke="#dbeafe" stroke-width="1"/>`;
+      })
+      .join("");
+    return `
+      <svg viewBox="0 0 350 280" style="width:100%;max-width:330px;display:block;margin:0 auto;">
+        ${gridRings}
+        ${pts.map((p) => `<line x1="${cx}" y1="${cy}" x2="${p.ax.toFixed(1)}" y2="${p.ay.toFixed(1)}" stroke="#e2e8f0" stroke-width="1"/>`).join("")}
+        <polygon points="${poly}" fill="rgba(0, 119, 182, 0.22)" stroke="#002B49" stroke-width="2.2"/>
+        ${pts.map((p) => `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="4" fill="#F37021"/>`).join("")}
+        ${pts
+          .map(
+            (p) => `
+          <text x="${p.lx.toFixed(1)}" y="${p.ly.toFixed(1)}" text-anchor="middle" font-size="10.5" font-weight="700" fill="#002B49">
+            ${p.k === "Emotional Stability" ? "Emot. Stab" : p.k}
+          </text>
+          <text x="${p.lx.toFixed(1)}" y="${(p.ly + 12).toFixed(1)}" text-anchor="middle" font-size="10" font-weight="800" fill="#0077B6">${p.val}%</text>
+        `
+          )
+          .join("")}
+      </svg>
+    `;
+  }
+
+  function renderPersonalityProfileHtml(personality, gradeId = "BOD-4") {
+    const dims = personality && (personality.dimensions || (typeof personality === "object" && !personality.overall ? personality : null));
+    if (!dims || typeof dims !== "object") return "";
+    const esc = (s) => String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    const entries = Object.entries(dims).sort((a, b) => Number(b[1]) - Number(a[1]));
+    if (!entries.length) return "";
+    const overall =
+      typeof personality.overall === "number"
+        ? personality.overall
+        : Math.round(entries.reduce((acc, [, v]) => acc + (Number(v) || 0), 0) / entries.length);
+    const topDim = entries[0];
+    const lowDim = entries[entries.length - 1];
+
+    const dimMeta = {
+      Openness: {
+        role: "Inovasi, Digital Savvy & Keterbukaan Strategi",
+        high: "Proaktif menggagas solusi baru, terbuka pada transformasi digital (AmbojaSync/AI), dan fleksibel menghadapi perubahan.",
+        mid: "Cukup terbuka terhadap perbaikan proses sambil tetap menjaga stabilitas SOP yang berjalan.",
+        low: "Cenderung memilih metode konvensional — perlu mendorong diri mengusulkan opsi inovatif di Virtual Office.",
+        bridge: "Diukur nyata di Virtual Office pada kasus adopsi teknologi & opsi proyek baru."
+      },
+      Conscientiousness: {
+        role: "Managing Work, Work Standards & Disiplin Eksekusi",
+        high: "Sangat terstruktur, taat SLA, memverifikasi data kuantitatif, dan menuntaskan rencana aksi hingga detail PIC/timeline.",
+        mid: "Menjaga keteraturan tugas inti namun perlu pengawasan ekstra saat tekanan beban mendadak meningkat.",
+        low: "Berisiko melewatkan detail SOP/angka saat krisis — gunakan Matriks Eisenhower agar tidak ada email/dokumen terlewat.",
+        bridge: "Diukur nyata pada prioritas 6 Case Email & ketuntasan pengisian Template Formulir."
+      },
+      Extraversion: {
+        role: "Coaching, Pengarahan Lisan & Inisiatif Pemangku Kepentingan",
+        high: "Percaya diri memimpin rapat krisis, proaktif menyelaraskan lintas divisi di Chat, dan asertif saat Live Call.",
+        mid: "Komunikatif secara situasional; mampu berinteraksi baik ketika peran kepemimpinan menuntut kejelasan.",
+        low: "Lebih nyaman bekerja di balik layar — latih ketegasan di 15 detik awal Live Call & inisiatif coaching tim.",
+        bridge: "Diukur nyata pada sesi Live Call (Voice) & Chat Coaching bersama tim."
+      },
+      Agreeableness: {
+        role: "Building Partnerships, Valuing Differences & Customer Focus",
+        high: "Empatik, menjaga kepercayaan mitra, inklusif terhadap keberagaman tim, serta lihai menegosiasikan kesepakatan win-win.",
+        mid: "Mampu menyeimbangkan ketegasan aturan dengan hubungan baik pemangku kepentingan.",
+        low: "Nada komunikasi berisiko terdengar terlalu kaku/defensif saat mitra menekan — jaga empati tanpa mengorbankan prinsip.",
+        bridge: "Diukur nyata pada skor Kepercayaan (Trust %) Chat & Customer Orientation."
+      },
+      "Emotional Stability": {
+        role: "Adaptability & Ketahanan di Bawah Tekanan Krisis",
+        high: "Tetap tenang, objektif, dan jernih mengambil keputusan meski menerima komplain mendesak & kendala teknis bersamaan.",
+        mid: "Cukup stabil dalam situasi normal namun tetap membutuhkan jeda terstruktur saat eskalasi memuncak.",
+        low: "Rentan terburu-buru saat batas waktu menipis — ikuti urutan Kuadran I–IV agar fokus tetap terjaga.",
+        bridge: "Diukur nyata saat merespon panggilan darurat & batas waktu Virtual Office."
+      }
+    };
+
+    return `
+      <div class="ai-panel-card simeta-ocean-card" style="margin-bottom:14px;">
+        <div class="ai-panel-head">
+          <h4>🧠 Tahap 1 — Profil Kepribadian Kerja 5 Dimensi (SIMETA-5P / OCEAN)</h4>
+          <span class="pill pill-green" style="font-size:11.5px;">Skor Keseimbangan: ${overall}/100${personality.itemsAnswered ? ` • ${personality.itemsAnswered} Pernyataan` : ""}</span>
+        </div>
+        <div class="ai-analytics-grid" style="align-items:center;">
+          <div>
+            ${renderOceanRadarSvg(dims)}
+            <div style="text-align:center;font-size:12px;color:#475569;margin-top:4px;">
+              Kekuatan Alami: <strong style="color:#059669;">${esc(topDim[0])} (${topDim[1]}%)</strong> • Area Observasi: <strong style="color:#d97706;">${esc(lowDim[0])} (${lowDim[1]}%)</strong>
+            </div>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:10px;">
+            ${entries
+              .map(([k, rawVal]) => {
+                const v = Number(rawVal) || 0;
+                const info = dimMeta[k] || { role: "Kecenderungan Perilaku Kerja", high: "Cenderung kuat.", mid: "Cenderung seimbang.", low: "Perlu penguatan perilaku tampak.", bridge: "" };
+                const desc = v >= 78 ? info.high : v >= 62 ? info.mid : info.low;
+                const tierColor = v >= 78 ? "#059669" : v >= 62 ? "#0077B6" : "#d97706";
+                const tierText = v >= 78 ? "Dominan / Kuat" : v >= 62 ? "Seimbang / Adaptif" : "Area Observasi";
+                return `
+                  <div class="simeta-ocean-row">
+                    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:3px;">
+                      <div>
+                        <strong style="font-size:13px;color:#0f172a;">${esc(k)}</strong>
+                        <span style="font-size:11px;color:#64748b;margin-left:6px;">(${esc(info.role)})</span>
+                      </div>
+                      <span class="pill" style="background:${tierColor}18;color:${tierColor};font-size:11px;font-weight:800;">${v}/100 • ${tierText}</span>
+                    </div>
+                    <div style="height:7px;background:#e2e8f0;border-radius:99px;overflow:hidden;margin-bottom:4px;">
+                      <div style="height:100%;width:${Math.min(100, Math.max(4, v))}%;background:${tierColor};border-radius:99px;"></div>
+                    </div>
+                    <div style="font-size:11.5px;color:#334155;line-height:1.45;">${esc(desc)} <span style="color:#0369a1;font-weight:600;">${esc(info.bridge)}</span></div>
+                  </div>
+                `;
+              })
+              .join("")}
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  function renderCapDetailHtml(capScore, capTelemetry, gradeId = "BOD-4") {
+    const items = Array.isArray(capTelemetry) ? capTelemetry.filter(Boolean) : [];
+    if (!items.length) return "";
+    const esc = (s) => String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    const avg = typeof capScore === "number" ? Math.round(capScore) : Math.round(items.reduce((a, b) => a + (Number(b.score) || 0), 0) / items.length);
+    const avgBars = Math.min(5.0, Math.max(1.0, +(1 + (avg / 100) * 4).toFixed(2)));
+    const sitOk = items.filter((x) => x.hasSituation).length;
+    const fpOk = items.filter((x) => x.hasFirstPerson).length;
+    const actOk = items.filter((x) => x.hasAction).length;
+    const numOk = items.filter((x) => x.hasNumbers).length;
+    const resOk = items.filter((x) => x.hasResultWord).length;
+
+    return `
+      <div class="ai-panel-card" style="margin-bottom:14px;">
+        <div class="ai-panel-head">
+          <h4>📑 Tahap 2 — Evaluasi Rinci Career Achievement Portfolio (CAP — STAR)</h4>
+          <span class="pill ${avg >= 78 ? "pill-green" : avg >= 65 ? "pill-amber" : "pill-red"}" style="font-size:11.5px;">Rata-rata CAP: ${avg}/100 (≈ ${avgBars.toFixed(1)}/5.0 BARS) • ${items.length} Kompetensi</span>
+        </div>
+        <div class="simeta-star-pills">
+          <span class="pill ${sitOk >= items.length ? "pill-green" : "pill-amber"}">Situation: ${sitOk}/${items.length}</span>
+          <span class="pill ${fpOk >= items.length ? "pill-green" : "pill-amber"}">Peran "Saya": ${fpOk}/${items.length}</span>
+          <span class="pill ${actOk >= items.length ? "pill-green" : "pill-amber"}">Action Jelas: ${actOk}/${items.length}</span>
+          <span class="pill ${numOk >= items.length ? "pill-green" : "pill-amber"}">Metrik Angka: ${numOk}/${items.length}</span>
+          <span class="pill ${resOk >= items.length ? "pill-green" : "pill-amber"}">Result Dampak: ${resOk}/${items.length}</span>
+        </div>
+        <div class="simeta-cap-grid">
+          ${items
+            .map((c, idx) => {
+              const sc = Number(c.score) || 0;
+              const bars = c.barsLevel || +(1 + (sc / 100) * 4).toFixed(1);
+              const met = sc >= 78;
+              const notes = Array.isArray(c.probingList) && c.probingList.length
+                ? c.probingList[0]
+                : sc >= 80
+                ? "Cerita STAR kuat & terukur; pastikan perilaku yang sama terbukti langsung saat simulasi Virtual Office."
+                : "Perkuat peran pribadi ('Saya'), metrik Before→After, dan hasil kuantitatif saat verifikasi di Virtual Office.";
+              return `
+                <div class="simeta-cap-card ${met ? "met" : "gap"}">
+                  <div class="simeta-cap-top">
+                    <div>
+                      <div style="font-size:11px;font-weight:800;color:#64748b;">SOAL ${idx + 1} • ${esc(gradeId)}</div>
+                      <strong style="font-size:13.5px;color:#002B49;">${esc(c.competency)}</strong>
+                    </div>
+                    <div style="text-align:right;">
+                      <span class="pill ${sc === 0 ? "pill-red" : met ? "pill-green" : "pill-amber"}" style="font-size:11.5px;">${sc}/100</span>
+                      <div style="font-size:10.5px;color:#64748b;margin-top:2px;">BARS ≈ ${Number(bars).toFixed(1)}/5.0</div>
+                    </div>
+                  </div>
+                  <div class="simeta-cap-tags">
+                    <span>${c.words || 0} kata</span>
+                    <span class="${c.hasFirstPerson ? "ok" : "miss"}">${c.hasFirstPerson ? "✓" : "✗"} "Saya"</span>
+                    <span class="${c.hasNumbers ? "ok" : "miss"}">${c.hasNumbers ? "✓" : "✗"} Angka</span>
+                    <span class="${c.hasResultWord ? "ok" : "miss"}">${c.hasResultWord ? "✓" : "✗"} Hasil</span>
+                    ${c.totalIndCount ? `<span>Indikator ${c.matchedIndCount || 0}/${c.totalIndCount}</span>` : ""}
+                  </div>
+                  ${c.answerExcerpt ? `<div class="simeta-cap-excerpt">“${esc(c.answerExcerpt)}”</div>` : ""}
+                  <div class="simeta-cap-note"><strong>Probing &amp; Catatan Asesor:</strong> ${esc(c.aiFeedback || notes)}</div>
+                </div>
+              `;
+            })
+            .join("")}
+        </div>
+      </div>
+    `;
+  }
+
+  function renderContinuitySynthesisHtml({ personality = null, cap = null, capTelemetry = null, potraiTelemetry = null, gradeId = "BOD-4" } = {}) {
+    const dims = personality && (personality.dimensions || (typeof personality === "object" && !personality.overall ? personality : null));
+    const capItems = Array.isArray(capTelemetry) ? capTelemetry.filter(Boolean) : [];
+    const voList = Array.isArray(potraiTelemetry) ? potraiTelemetry.filter(Boolean) : [];
+    if (!dims && !capItems.length && !voList.length) return "";
+    const esc = (s) => String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+
+    // Stage 1 metrics
+    const dimEntries = dims ? Object.entries(dims).sort((a, b) => Number(b[1]) - Number(a[1])) : [];
+    const oceanOverall = dims
+      ? typeof personality.overall === "number"
+        ? personality.overall
+        : Math.round(dimEntries.reduce((a, [, v]) => a + (Number(v) || 0), 0) / Math.max(1, dimEntries.length))
+      : null;
+    const oceanTop = dimEntries[0];
+    const oceanLow = dimEntries[dimEntries.length - 1];
+
+    // Stage 2 metrics
+    const capAvg =
+      typeof cap === "number"
+        ? Math.round(cap)
+        : capItems.length
+        ? Math.round(capItems.reduce((a, b) => a + (Number(b.score) || 0), 0) / capItems.length)
+        : null;
+    const capSorted = [...capItems].sort((a, b) => (b.score || 0) - (a.score || 0));
+    const capTop = capSorted[0];
+    const capLow = capSorted[capSorted.length - 1];
+
+    // Stage 3 metrics
+    const voLatest = voList.length ? voList[voList.length - 1] : null;
+    const voAvg = voList.length ? Math.round(voList.reduce((a, v) => a + (Number(v.score) || 0), 0) / voList.length) : null;
+    const voBars = voLatest && voLatest.compositeBars ? Number(voLatest.compositeBars) : voAvg ? +(1 + (voAvg / 100) * 4).toFixed(2) : null;
+    const voComps = voLatest && Array.isArray(voLatest.competencies) ? [...voLatest.competencies].sort((a, b) => b.score - a.score) : [];
+    const voTop = voComps[0];
+    const voLow = voComps[voComps.length - 1];
+
+    // Cross-Stage Triangulation Insights
+    const insights = [];
+    if (dims && voLatest) {
+      const voT = voLatest.telemetry || {};
+      const lowName = oceanLow ? oceanLow[0] : "";
+      const lowScore = oceanLow ? Number(oceanLow[1]) : 0;
+      if (lowName === "Extraversion" && lowScore < 72) {
+        const callOk = Boolean(voT.callHandled) && (voT.callTurns || 0) >= 2;
+        insights.push({
+          tag: callOk ? "TERATASI DI SIMULASI" : "TERKONFIRMASI DI SIMULASI",
+          color: callOk ? "#059669" : "#d97706",
+          title: `Personality (${lowName} ${lowScore}%) → Interaksi Call & Chat`,
+          text: callOk
+            ? `Meskipun kecenderungan alami Extraversion Anda moderat (${lowScore}%), Anda tetap aktif menangani Live Call (${voT.callTurns || 1} giliran) dan merespons ${voT.chatContactsReplied || 0}/${voT.chatTotalContacts || 2} channel Chat.`
+            : `Skor Extraversion moderat (${lowScore}%) tampak selaras dengan minimnya interaksi lisan/chat (${voT.chatContactsReplied || 0}/${voT.chatTotalContacts || 2} Chat, ${voT.callHandled ? "Call singkat" : "Call belum ditangani"}).`
+        });
+      } else if (oceanTop) {
+        insights.push({
+          tag: "SINKRONISASI KEPRIBADIAN",
+          color: "#0077B6",
+          title: `Kekuatan ${oceanTop[0]} (${oceanTop[1]}%) → Perilaku Kerja Nyata`,
+          text: `Trait dominan ${oceanTop[0]} (${oceanTop[1]}%) menjadi penopang utama gaya kerja Anda${voTop ? `, tercermin pada kompetensi simulasi tertinggi "${voTop.name}" (${Number(voTop.score).toFixed(1)}/5.0)` : ""}.`
+        });
+      }
+    } else if (dims && capAvg !== null) {
+      insights.push({
+        tag: "JEMBATAN PRA-ASESMEN",
+        color: "#0077B6",
+        title: `OCEAN (${oceanOverall}/100) → Persiapan Pembuktian Virtual Office`,
+        text: `Area observasi kepribadian pada "${oceanLow ? oceanLow[0] : "-"}" dan kompetensi CAP "${capLow ? capLow.competency : "-"}" (${capLow ? capLow.score : "-"}/100) perlu dibuktikan secara aktif melalui keputusan Email, koordinasi Chat, Live Call, dan pengisian Dokumen di Virtual Office.`
+      });
+    }
+
+    if (capAvg !== null && voAvg !== null) {
+      const gap = capAvg - voAvg;
+      if (gap >= 10) {
+        insights.push({
+          tag: "SAY–DO GAP TERDETEKSI",
+          color: "#dc2626",
+          title: `Konsistensi CAP Masa Lalu (${capAvg}/100) vs Eksekusi Simulasi (${voAvg}/100)`,
+          text: `Skor narasi pengalaman masa lalu (CAP ${capAvg}/100) lebih tinggi ${gap} poin dibanding performa simulasi real-time Virtual Office (${voAvg}/100). Fokuskan latihan pada ketuntasan kanal kerja di bawah tekanan batas waktu.`
+        });
+      } else if (gap <= -10) {
+        insights.push({
+          tag: "UNGGUL DI PRAKTIK LANGSUNG",
+          color: "#059669",
+          title: `Eksekusi Simulasi (${voAvg}/100) Melampaui Narasi CAP (${capAvg}/100)`,
+          text: `Anda mengeksekusi simulasi Virtual Office lebih kuat (+${Math.abs(gap)} poin) dibanding skor tulisan CAP Anda. Tingkatkan dokumentasi angka dampak & peran "Saya" saat menulis portofolio STAR.`
+        });
+      } else {
+        insights.push({
+          tag: "KONSISTENSI TERVERIFIKASI",
+          color: "#059669",
+          title: `Keselarasan Rekam Jejak CAP (${capAvg}/100) & Simulasi (${voAvg}/100)`,
+          text: `Kompetensi yang Anda paparkan di CAP masa lalu terbukti konsisten saat dieksekusi langsung pada tekanan kasus Virtual Office${voLow ? ` (area lanjut yang tetap perlu dipoles: ${voLow.name})` : ""}.`
+        });
+      }
+    }
+
+    return `
+      <div class="simeta-continuity-card">
+        <div class="ai-panel-head" style="margin-bottom:12px;">
+          <div>
+            <span class="pill" style="background:#002B49;color:#fff;font-size:10.5px;margin-bottom:4px;display:inline-block;">CONTINUOUS ASSESSMENT THREAD • ${esc(gradeId)}</span>
+            <h4 style="margin:0;color:#002B49;font-size:16px;">🔗 Peta Kesinambungan Hasil: Personality Test → CAP → Virtual Office</h4>
+          </div>
+          ${voAvg !== null || capAvg !== null ? `<span class="pill pill-green">${[dims ? "1. OCEAN ✓" : "1. OCEAN -", capAvg !== null ? "2. CAP ✓" : "2. CAP -", voAvg !== null ? "3. Virtual Office ✓" : "3. Virtual Office (Berikutnya)"].join(" → ")}</span>` : ""}
+        </div>
+
+        <div class="simeta-stage-grid">
+          <div class="simeta-stage-box ${dims ? "done" : "pending"}">
+            <div class="simeta-stage-kicker">TAHAP 1 • PRE-ASSESSMENT</div>
+            <div class="simeta-stage-title">Personality Test (OCEAN)</div>
+            ${
+              dims
+                ? `<div class="simeta-stage-score">${oceanOverall}<span>/100</span></div>
+                   <div class="simeta-stage-meta">Kuat: <strong>${esc(oceanTop[0])}</strong> (${oceanTop[1]}%)<br/>Fokus: <strong>${esc(oceanLow[0])}</strong> (${oceanLow[1]}%)</div>`
+                : `<div class="simeta-stage-empty">Belum dikerjakan pada sesi ini.</div>`
+            }
+          </div>
+
+          <div class="simeta-stage-box ${capAvg !== null ? "done" : "pending"}">
+            <div class="simeta-stage-kicker">TAHAP 2 • REKAM JEJAK STAR</div>
+            <div class="simeta-stage-title">Career Achievement Portfolio</div>
+            ${
+              capAvg !== null
+                ? `<div class="simeta-stage-score">${capAvg}<span>/100</span></div>
+                   <div class="simeta-stage-meta">${capItems.length} Kompetensi • Kuat: <strong>${esc(capTop ? capTop.competency : "-")}</strong> (${capTop ? capTop.score : "-"})<br/>Probing: <strong>${esc(capLow ? capLow.competency : "-")}</strong> (${capLow ? capLow.score : "-"})</div>`
+                : `<div class="simeta-stage-empty">Belum dikerjakan pada sesi ini.</div>`
+            }
+          </div>
+
+          <div class="simeta-stage-box ${voAvg !== null ? "done" : "pending"}">
+            <div class="simeta-stage-kicker">TAHAP 3 • SIMULASI EKSEKUTIF</div>
+            <div class="simeta-stage-title">SIMETA Virtual Office</div>
+            ${
+              voAvg !== null
+                ? `<div class="simeta-stage-score">${voAvg}<span>/100</span> <small>(BARS ${voBars.toFixed(2)})</small></div>
+                   <div class="simeta-stage-meta">Kuat: <strong>${esc(voTop ? voTop.shortName : "-")}</strong> (${voTop ? Number(voTop.score).toFixed(1) : "-"}/5)<br/>Gap: <strong>${esc(voLow ? voLow.shortName : "-")}</strong> (${voLow ? Number(voLow.score).toFixed(1) : "-"}/5)</div>`
+                : `<div class="simeta-stage-empty">Tahap berikutnya: buktikan fokus observasi di simulasi Virtual Office.</div>`
+            }
+          </div>
+        </div>
+
+        ${
+          insights.length
+            ? `<div class="simeta-tri-list">
+                ${insights
+                  .map(
+                    (ins) => `
+                  <div class="simeta-tri-item" style="border-left-color:${ins.color};">
+                    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:3px;">
+                      <span class="pill" style="background:${ins.color}1a;color:${ins.color};font-size:10px;font-weight:800;">${esc(ins.tag)}</span>
+                      <strong style="font-size:13px;color:#0f172a;">${esc(ins.title)}</strong>
+                    </div>
+                    <div style="font-size:12.5px;color:#334155;line-height:1.5;">${esc(ins.text)}</div>
+                  </div>
+                `
+                  )
+                  .join("")}
+              </div>`
+            : ""
+        }
+      </div>
+    `;
+  }
+
   function renderWorkBreakdownHtml(items) {
     if (!Array.isArray(items) || !items.length) return "";
     const esc = (s) => String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
@@ -2941,10 +3324,10 @@ Kembalikan STRICT JSON:
             {
               channel: "Email Masuk",
               icon: "📧",
-              status: (t.emailsSentCount || 0) >= 2 ? "strong" : (t.emailsSentCount || 0) > 0 ? "developing" : "gap",
-              metric: `${t.emailsSentCount || 0}/2 terkirim`,
+              status: (t.emailsSentCount || 0) >= (t.totalEmails || 2) ? "strong" : (t.emailsSentCount || 0) > 0 ? "developing" : "gap",
+              metric: `${t.emailsSentCount || 0}/${t.totalEmails || 2} terkirim`,
               summary: `Terekam ${(t.metricsCount || 0)} metrik & ${t.deadlinesCount || 0} deadline di seluruh sesi.`,
-              missed: (t.emailsSentCount || 0) < 2 ? "Ada email belum terbalas." : "Terkirim semua."
+              missed: (t.emailsSentCount || 0) < (t.totalEmails || 2) ? "Ada email belum terbalas." : "Terkirim semua."
             },
             {
               channel: "Chat Stakeholder",
@@ -3010,6 +3393,15 @@ Kembalikan STRICT JSON:
           </div>
         </div>
 
+        ${renderContinuitySynthesisHtml({
+          personality: d.personality || (d.oceanDimensions ? { overall: d.personalityOverall, dimensions: d.oceanDimensions } : null),
+          cap: d.capScore,
+          capTelemetry: d.capTelemetry,
+          potraiTelemetry: [{ score: entry.score, compositeBars: d.compositeBars, competencies: d.competencies, telemetry: d.telemetry }],
+          gradeId: entry.grade
+        })}
+        ${renderPersonalityProfileHtml(d.personality || (d.oceanDimensions ? { overall: d.personalityOverall, dimensions: d.oceanDimensions } : null), entry.grade)}
+        ${renderCapDetailHtml(d.capScore, d.capTelemetry, entry.grade)}
         ${renderChannelAuditHtml(fallbackAudit, d.matchedKeywords || [], d.missingKeywords || [])}
 
         <div class="ai-analytics-grid" style="margin-top:14px;">
@@ -3101,9 +3493,18 @@ Kembalikan STRICT JSON:
             <div style="font-size:12px;font-weight:700;color:#0077B6;">${esc(entry.status)}</div>
           </div>
         </div>
+        ${renderContinuitySynthesisHtml({
+          personality: (d && d.personality) || (d && d.oceanDimensions ? { dimensions: d.oceanDimensions } : null),
+          cap: d && typeof d.capScore === "number" ? d.capScore : null,
+          capTelemetry: d && d.capTelemetry ? d.capTelemetry : null,
+          potraiTelemetry: d && Array.isArray(d.potraiTelemetry) ? d.potraiTelemetry : null,
+          gradeId: entry.grade
+        })}
+        ${d && d.oceanDimensions ? renderPersonalityProfileHtml((d.personality || { dimensions: d.oceanDimensions }), entry.grade) : ""}
+        ${d && Array.isArray(d.capTelemetry) && d.capTelemetry.length ? renderCapDetailHtml(d.capScore, d.capTelemetry, entry.grade) : ""}
         ${renderWorkBreakdownHtml(workItems)}
         ${
-          d && d.oceanDimensions && typeof d.oceanDimensions === "object"
+          d && d.oceanDimensions && typeof d.oceanDimensions === "object" && false
             ? `<div class="ai-panel-card" style="margin-bottom:12px;">
                  <h4 style="color:#002B49;margin-bottom:10px;">🧠 Profil 5 Dimensi Kepribadian Kerja (OCEAN)</h4>
                  <div style="display:flex;flex-direction:column;gap:9px;">
@@ -3632,6 +4033,9 @@ Kembalikan STRICT JSON:
     renderGapAndImproveHtml,
     renderTipsAndTricksHtml,
     renderSimulationDisclaimerHtml,
+    renderPersonalityProfileHtml,
+    renderCapDetailHtml,
+    renderContinuitySynthesisHtml,
     updateTopbarAiBadge,
     renderAdminAiSettingsPanel,
     openAiControlCenter,

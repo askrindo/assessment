@@ -3157,3 +3157,184 @@ body.exam-focus-mode #btnMobileMenu {
   color: #e2e8f0;
   border-color: rgba(255, 255, 255, 0.15);
 }
+
+/* Continuous Assessment Thread (Personality -> CAP -> Virtual Office) */
+.simeta-continuity-card {
+  background: linear-gradient(135deg, #f8fafc 0%, #eff6ff 100%);
+  border: 1.5px solid #bfdbfe;
+  border-radius: 14px;
+  padding: 16px 18px;
+  margin: 14px 0 16px;
+}
+.simeta-stage-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.simeta-stage-box {
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  border-top: 4px solid #94a3b8;
+  border-radius: 12px;
+  padding: 12px 14px;
+}
+.simeta-stage-box.done {
+  border-top-color: #059669;
+  box-shadow: 0 4px 12px rgba(5, 150, 105, 0.06);
+}
+.simeta-stage-box.pending {
+  border-top-color: #f59e0b;
+  opacity: 0.92;
+}
+.simeta-stage-kicker {
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  color: #64748b;
+  margin-bottom: 3px;
+}
+.simeta-stage-title {
+  font-size: 13.5px;
+  font-weight: 800;
+  color: #002B49;
+  margin-bottom: 6px;
+}
+.simeta-stage-score {
+  font-size: 24px;
+  font-weight: 900;
+  color: #002B49;
+  line-height: 1.1;
+  margin-bottom: 6px;
+}
+.simeta-stage-score span {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #64748b;
+}
+.simeta-stage-score small {
+  font-size: 11px;
+  font-weight: 800;
+  color: #6d28d9;
+}
+.simeta-stage-meta {
+  font-size: 11.5px;
+  color: #334155;
+  line-height: 1.45;
+}
+.simeta-stage-empty {
+  font-size: 12px;
+  color: #64748b;
+  font-style: italic;
+  margin-top: 4px;
+}
+.simeta-tri-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.simeta-tri-item {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-left: 4px solid #0077B6;
+  border-radius: 10px;
+  padding: 10px 12px;
+}
+.simeta-ocean-row {
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+}
+.simeta-star-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+.simeta-cap-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.simeta-cap-card {
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  border-left: 4px solid #10b981;
+  border-radius: 12px;
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.simeta-cap-card.gap {
+  border-left-color: #f59e0b;
+}
+.simeta-cap-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 8px;
+}
+.simeta-cap-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-size: 11px;
+}
+.simeta-cap-tags span {
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: #f1f5f9;
+  color: #334155;
+  font-weight: 700;
+}
+.simeta-cap-tags span.ok {
+  background: #dcfce7;
+  color: #166534;
+}
+.simeta-cap-tags span.miss {
+  background: #fee2e2;
+  color: #991b1b;
+}
+.simeta-cap-excerpt {
+  font-size: 11.5px;
+  color: #475569;
+  background: #f8fafc;
+  border-radius: 8px;
+  padding: 7px 9px;
+  font-style: italic;
+  line-height: 1.45;
+}
+.simeta-cap-note {
+  font-size: 12px;
+  color: #0f172a;
+  line-height: 1.45;
+}
+[data-theme="dark"] .simeta-continuity-card {
+  background: rgba(15, 23, 42, 0.85);
+  border-color: rgba(56, 189, 248, 0.3);
+}
+[data-theme="dark"] .simeta-stage-box,
+[data-theme="dark"] .simeta-tri-item,
+[data-theme="dark"] .simeta-ocean-row,
+[data-theme="dark"] .simeta-cap-card {
+  background: rgba(30, 41, 59, 0.85);
+  border-color: rgba(255, 255, 255, 0.14);
+}
+[data-theme="dark"] .simeta-stage-title,
+[data-theme="dark"] .simeta-stage-score,
+[data-theme="dark"] .simeta-cap-note {
+  color: #e2e8f0;
+}
+[data-theme="dark"] .simeta-stage-meta,
+[data-theme="dark"] .simeta-cap-excerpt {
+  color: #cbd5e1;
+  background: rgba(15, 23, 42, 0.55);
+}
+@media (max-width: 820px) {
+  .simeta-stage-grid,
+  .simeta-cap-grid {
+    grid-template-columns: 1fr;
+  }
+}

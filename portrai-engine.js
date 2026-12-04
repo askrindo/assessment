@@ -3886,12 +3886,27 @@
                   <div class="ai-bars-max">dari 5.00 BARS</div>
                 </div>
               </div>
-              <div class="ai-score-meta">
+            <div class="ai-score-meta">
                 <div>Konversi Skor: <strong>${dossier.overallScore100}/100</strong></div>
                 <div>Target ${escHtml(gradeId)}: <strong>${dossier.targetBench.toFixed(1)}/5.0</strong></div>
               </div>
             </div>
           </div>
+
+          ${
+            window.SimetaAI &&
+            typeof window.SimetaAI.renderContinuitySynthesisHtml === "function" &&
+            state.flowResults &&
+            (state.flowResults.personality || state.flowResults.capTelemetry)
+              ? window.SimetaAI.renderContinuitySynthesisHtml({
+                  personality: state.flowResults.personality || null,
+                  cap: typeof state.flowResults.cap === "number" ? state.flowResults.cap : null,
+                  capTelemetry: state.flowResults.capTelemetry || null,
+                  potraiTelemetry: state.flowResults.potraiTelemetry || null,
+                  gradeId
+                })
+              : ""
+          }
 
           <!-- Behavioral & Psycholinguistic Telemetry Strip -->
           <div class="ai-tele-grid">
@@ -4104,7 +4119,7 @@
               <button type="button" class="btn btn-accent btn-sm" id="btnGenerateAnotherAiCase">⚡ Latih Kasus Baru Buatan AI</button>
             </div>
             <button class="btn btn-emerald" id="btnNextPortrai">
-              ${idx + 1 < pool.length ? "Skenario Berikutnya →" : state.fullFlow ? "Lanjut ke Laporan Akhir →" : "Lihat Ringkasan Hasil →"}
+              ${idx + 1 < pool.length ? "Skenario Berikutnya →" : state.fullFlow ? "Lanjut ke Laporan Terpadu (OCEAN + CAP + Virtual Office) →" : "Lihat Ringkasan Hasil →"}
             </button>
           </div>
         </div>
