@@ -553,9 +553,9 @@
           {
             no: 3,
             key: "dive",
-            title: "DIVE — Personality (5 Dimensi OCEAN)",
-            sub: "Drag & drop 5 pernyataan per halaman (1 Paling Menggambarkan, 3 Netral, 1 Paling Sedikit) • Durasi 20–30 menit.",
-            count: "15 (3 Halaman × 5)",
+            title: "SIMETA-5P — Personality (5 Dimensi OCEAN)",
+            sub: `Drag & drop 5 pernyataan per halaman (1 Paling Menggambarkan, 3 Netral, 1 Paling Sedikit) • Durasi ${state.examMode === "full" ? "45 menit" : "20–30 menit"}.`,
+            count: state.examMode === "full" ? "120 (24 Halaman × 5)" : "15 (3 Halaman × 5)",
             start: pf.diveStart || "-",
             end: pf.diveEnd || "-",
             done: diveDone,
@@ -620,7 +620,7 @@
         const allBod5Done = doneCount === 6;
         const capBankTotal = (data.cap || []).length + Object.values(data.capVariants || {}).reduce((s, arr) => s + (Array.isArray(arr) ? arr.length : 0), 0);
         const coreBankTotal = (data.cognitiveSections || []).reduce((s, sec) => s + (sec.questions ? sec.questions.length : 0), 0);
-        const diveBankTotal = (data.personality || []).length;
+        const diveBankTotal = (data.personality || []).length + (Array.isArray(window.SIMETA_PERSONALITY_BANK) ? window.SIMETA_PERSONALITY_BANK.length : 0);
         const moveBankTotal = (data.movePairs || []).length;
         const csBankTotal = (data.casestudy || []).length + (window.DATA_GENERAL && Array.isArray(window.DATA_GENERAL.casestudy_bod5) ? window.DATA_GENERAL.casestudy_bod5.length : 0);
         const presBankTotal = (data.presentationTopics || []).length;
@@ -815,7 +815,7 @@
               <tbody>
                 <tr>
                   <td><strong>${gradeId === "BOD-5" ? "Psychometric Test (Kognitif, Kepribadian, Motivasi)" : "Personality Test"}</strong></td>
-                  <td>${gradeId === "BOD-5" ? (state.examMode === "full" ? "10" : "6") : "15 (3 Halaman × 5)"}</td>
+                  <td>${gradeId === "BOD-5" ? (state.examMode === "full" ? "10" : "6") : (state.examMode === "full" ? "120 (24 Halaman × 5) • 45 Menit" : "15 (3 Halaman × 5)")}</td>
                   <td>${pf.diveStart}</td>
                   <td>${pf.diveEnd}</td>
                   <td>

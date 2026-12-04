@@ -3523,15 +3523,18 @@
     const isFull = state.examMode === "full";
     const startTimeStr = new Date().toLocaleString("id-ID");
 
-    // Susun menjadi 3 halaman x 5 pernyataan (tiap halaman 1 O, 1 C, 1 E, 1 A, 1 N) dengan rotasi anti-repeat
+    // Mode Penuh = 24 halaman x 5 pernyataan = 120 soal (45 menit); Latihan = 3 halaman x 5 = 15 soal
+    const targetPages = isFull ? 24 : 3;
     const dimsList = ["Openness", "Conscientiousness", "Extraversion", "Agreeableness", "Neuroticism"];
+    const extraBank = Array.isArray(window.SIMETA_PERSONALITY_BANK) ? window.SIMETA_PERSONALITY_BANK : [];
+    const combinedPersonality = [...(data.personality || []), ...extraBank];
     const byDim = {};
     dimsList.forEach((d) => {
-      const dimPool = (data.personality || []).filter((it) => it.dim === d);
-      byDim[d] = pickUnseenFromBank(`dive_${gradeId}_${d}`, dimPool, 3);
+      const dimPool = combinedPersonality.filter((it) => it.dim === d);
+      byDim[d] = pickUnseenFromBank(`dive_${gradeId}_${d}`, dimPool, targetPages);
     });
     const pages = [];
-    for (let p = 0; p < 3; p++) {
+    for (let p = 0; p < targetPages; p++) {
       const group = dimsList.map((d) => byDim[d][p]).filter(Boolean);
       if (group.length === 5) pages.push(shuffleArray(group));
     }
@@ -3640,7 +3643,8 @@
               <h2 style="color:var(--primary);letter-spacing:0.5px;margin-bottom:10px;">SELAMAT DATANG</h2>
               <p style="font-size:14px;color:var(--text-muted);max-width:560px;margin:0 auto 20px;">
                 Selamat datang di aktivitas <strong>Tes Kepribadian 5-Dimensi (SIMETA-5P)</strong>.
-                Tes ini bertujuan untuk memahami kecenderungan perilaku dan kepribadian Anda berdasarkan 5 dimensi <strong>OCEAN</strong>.
+                Tes ini bertujuan untuk memahami kecenderungan perilaku dan kepribadian Anda berdasarkan 5 dimensi <strong>OCEAN</strong>
+                (${isFull ? `<strong>120 pernyataan</strong> / 24 halaman, waktu <strong>45 menit</strong>` : `<strong>15 pernyataan</strong> / 3 halaman`}).
                 Tidak ada jawaban benar atau salah — jawablah secara jujur sesuai diri Anda.
               </p>
               <button class="btn btn-accent" id="btnWelcomeNext">Lanjut ke Instruksi Pengerjaan →</button>
@@ -3751,7 +3755,7 @@
             <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
               ${connPill}
               ${!isSample ? `<span class="pill" style="background:#f1f5f9;color:var(--primary);">${pageIdx + (pageComplete ? 1 : 0)} of ${pages.length} Sets</span>` : ""}
-              ${!isSample && isFull ? `<div class="timer-pill" id="oceanTimer">40:00</div>` : ""}
+              ${!isSample && isFull ? `<div class="timer-pill" id="oceanTimer">45:00</div>` : ""}
             </div>
           </div>
 
@@ -3847,7 +3851,7 @@
         if (!pageComplete) return;
         if (isSample) {
           oceanPhase = "test";
-          if (isFull) startTimer(2400, "oceanTimer", computeOceanResults);
+          if (isFull) startTimer(2700, "oceanTimer", computeOceanResults);
           draw();
         } else if (pageIdx + 1 < pages.length) {
           pageIdx++;
